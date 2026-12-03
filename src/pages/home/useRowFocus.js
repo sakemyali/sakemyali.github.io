@@ -7,8 +7,8 @@ export default function useRowFocus() {
   const handlersFor = (index) => ({
     onEnter: () => setFocus(index),
     onLeave: () => setFocus(held.current),
-    onFocus: () => {
-      held.current = index;
+    onFocus: (event) => {
+      held.current = event.target.matches(":focus-visible") ? index : null;
       setFocus(index);
     },
     onBlur: () => {
