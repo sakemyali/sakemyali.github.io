@@ -74,13 +74,19 @@ function partPresence(part, month) {
 }
 
 export function runningWeight(role, month) {
-  return Math.max(...role.parts.map((part) => partWeight(part, month)))
+  let highest = -Infinity
+  for (const part of role.parts) highest = Math.max(highest, partWeight(part, month))
+  return highest
 }
 
 export function chaos(role, month) {
-  return Math.min(...role.parts.map((part) => partChaos(part, month)))
+  let lowest = Infinity
+  for (const part of role.parts) lowest = Math.min(lowest, partChaos(part, month))
+  return lowest
 }
 
 export function presence(role, month) {
-  return Math.max(...role.parts.map((part) => partPresence(part, month)))
+  let highest = -Infinity
+  for (const part of role.parts) highest = Math.max(highest, partPresence(part, month))
+  return highest
 }
