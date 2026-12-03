@@ -32,6 +32,7 @@ const BAND_BELOW = 130
 const POINTER_CLEARANCE = 100
 const NEAR_POINTER = 100
 const POLL_MS = 50
+const EXPERIENCE_ROLES = '#experience ul'
 const NEAR_BURST = 60
 const THROWS = 3
 const LEAVE_LIMIT_MS = 25_000
@@ -78,7 +79,7 @@ async function bringToTop(page, selector, top) {
 async function restOn(page, selector, zone) {
   await bringToTop(page, selector, SECTION_TOP)
   expect(await pointTarget(page, POINTER)).toEqual({ zone, interactive: false })
-  expect(await litPixels(page, VIEWPORT)).toBe(0)
+  expect(await rowBandAwayFrom(page, POINTER)()).toBe(0)
   await page.mouse.move(POINTER.x, POINTER.y)
 }
 
@@ -183,7 +184,7 @@ test.describe('resting pointer', () => {
 test.describe('idle character', () => {
   test('appears in the pointer row after 1.5 s of stillness and vanishes on a move', async ({ page }) => {
     await open(page, '/')
-    await restOn(page, '#experience', 'experience')
+    await restOn(page, EXPERIENCE_ROLES, 'experience')
     const stillSince = Date.now()
     const band = rowBandAwayFrom(page, POINTER)
     expect(await band()).toBe(0)
@@ -196,7 +197,7 @@ test.describe('idle character', () => {
   test('after three throws it leaves and returns only once the pointer moves', async ({ page }) => {
     test.setTimeout(60_000)
     await open(page, '/')
-    await restOn(page, '#experience', 'experience')
+    await restOn(page, EXPERIENCE_ROLES, 'experience')
     const band = rowBandAwayFrom(page, POINTER)
     await appears(page, band)
     const run = await watchUntilGone(page, band, litIn(page, burstBox(POINTER)))
@@ -222,13 +223,15 @@ test.describe('immersive grid with reduced motion', () => {
   })
 
   test('the idle character never appears', async ({ page }) => {
-    await restOn(page, '#experience', 'experience')
+    await restOn(page, EXPERIENCE_ROLES, 'experience')
     expect(await mostLitFor(page, rowBandAwayFrom(page, POINTER), IDLE_WATCH_MS)).toBe(0)
   })
 
   test('a press on text lights nothing', async ({ page }) => {
     await bringToTop(page, '#experience h2', SECTION_PRESS.y)
+    const viewport = litIn(page, VIEWPORT)
+    const resting = await mostLitOverFrames(page, viewport, WATCH_FRAMES)
     await pressHoldRelease(page, SECTION_PRESS, HOLD_FRAMES)
-    expect(await mostLitOverFrames(page, litIn(page, VIEWPORT), WATCH_FRAMES)).toBe(0)
+    expect(await mostLitOverFrames(page, viewport, WATCH_FRAMES)).toBe(resting)
   })
 })

@@ -111,3 +111,13 @@ export async function pressHoldRelease(page, point, holdFrames) {
   await frames(page, holdFrames)
   await page.mouse.up()
 }
+
+export function pixelSignature(page, box) {
+  return page.evaluate(([x, y, width, height]) => {
+    const canvas = document.querySelector('canvas.page-grid')
+    const data = canvas.getContext('2d').getImageData(Math.round(x), Math.round(y), Math.round(width), Math.round(height)).data
+    let hash = 0
+    for (let i = 0; i < data.length; i++) hash = (hash * 31 + data[i]) | 0
+    return hash
+  }, box)
+}
