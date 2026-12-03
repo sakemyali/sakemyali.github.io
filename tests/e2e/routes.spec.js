@@ -4,22 +4,6 @@ import { MISSING, ROUTES, heading, open, watchErrors } from './site.js'
 
 const BLOCKING = ['serious', 'critical']
 
-const KNOWN_AXE = {
-  '/project/fyp':
-    'hash-chain entry buttons show text that is not in their aria-label, ' +
-    'label-content-name-mismatch in src/figures/HashChain.jsx',
-}
-
-function axeTitle(path) {
-  const title = `${path} has no serious or critical axe violation`
-  const known = KNOWN_AXE[path]
-  return known ? `${title} (expected failure: ${known})` : title
-}
-
-function axeTest(path) {
-  return KNOWN_AXE[path] ? test.fail : test
-}
-
 function blocking(violations) {
   return violations
     .filter((v) => BLOCKING.includes(v.impact))
@@ -53,7 +37,7 @@ test.describe('every route', () => {
 
 test.describe('accessibility', () => {
   for (const route of ROUTES) {
-    axeTest(route.path)(axeTitle(route.path), async ({ page }) => {
+    test(`${route.path} has no serious or critical axe violation`, async ({ page }) => {
       await open(page, route.path)
       const result = await new AxeBuilder({ page }).analyze()
       expect(blocking(result.violations)).toEqual([])

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ROUTES, frames, heading, loaderCover, settled } from './site.js'
+import { ROUTES, frames, heading, loaderCover, navLink, open, runStarted, settled } from './site.js'
 
 const NATURAL_END_MS = 12_000
 const SKIP_MS = 1_000
@@ -9,31 +9,40 @@ function marks(page) {
   return page.locator('canvas.loader-marks')
 }
 
-async function runStarted(page) {
-  await loaderCover(page).waitFor({ state: 'attached' })
-  await page.locator('.tool-strip[data-open]').waitFor({ state: 'attached' })
-}
-
-async function skipsWithin(page, act) {
-  await expect(async () => {
-    await act()
-    await expect(loaderCover(page)).toHaveCount(0, { timeout: SKIP_MS })
-  }).toPass({ timeout: 3_000 })
+async function skippedWithin(page) {
+  await expect(loaderCover(page)).toHaveCount(0, { timeout: SKIP_MS })
+  await expect(marks(page)).toHaveCount(0)
+  await settled(page)
 }
 
 async function recordLoaderMounts(page) {
   await page.addInitScript(() => {
     window.loaderMounted = false
     const seen = () => {
-      if (document.querySelector('.loader-cover, .loader-marks')) {
-        window.loaderMounted = true
-      }
+      if (document.querySelector('.loader-cover, .loader-marks')) window.loaderMounted = true
+    }
+    new MutationObserver(seen).observe(document, { childList: true, subtree: true })
+  })
+}
+
+async function recordRouteRun(page) {
+  await page.evaluate(() => {
+    window.routeRun = { marks: false, fill: false }
+    const seen = () => {
+      if (document.querySelector('canvas.loader-marks')) window.routeRun.marks = true
+      if (document.querySelector('[data-build="fill-quick"]')) window.routeRun.fill = true
     }
     new MutationObserver(seen).observe(document, {
       childList: true,
       subtree: true,
+      attributes: true,
+      attributeFilter: ['data-build'],
     })
   })
+}
+
+function routeRunSeen(page) {
+  return page.evaluate(() => window.routeRun)
 }
 
 test.describe('first-load loader', () => {
@@ -47,18 +56,18 @@ test.describe('first-load loader', () => {
     await expect(heading(page)).toBeInViewport()
   })
 
-  test('a click skips it', async ({ page }) => {
+  test('one click skips it', async ({ page }) => {
     await page.goto('/')
     await runStarted(page)
-    await skipsWithin(page, () => page.mouse.click(4, 796))
-    await settled(page)
+    await page.mouse.click(4, 796)
+    await skippedWithin(page)
   })
 
-  test('a key press skips it', async ({ page }) => {
+  test('one key press skips it', async ({ page }) => {
     await page.goto('/')
     await runStarted(page)
-    await skipsWithin(page, () => page.keyboard.press('Shift'))
-    await settled(page)
+    await page.keyboard.press('Shift')
+    await skippedWithin(page)
   })
 
   test('scrolling during it does not skip it', async ({ page }) => {
@@ -74,13 +83,26 @@ test.describe('first-load loader', () => {
   })
 })
 
+test.describe('route loader', () => {
+  test('a client navigation draws the route loader, then the page settles', async ({ page }) => {
+    await open(page, '/')
+    await recordRouteRun(page)
+    await navLink(page, 'Writing').click()
+    await expect(page).toHaveURL('/writing')
+    await expect(heading(page)).toContainText('Writing')
+    await expect.poll(() => routeRunSeen(page)).toEqual({ marks: true, fill: true })
+    await expect(marks(page)).toHaveCount(0)
+    await settled(page)
+  })
+})
+
 test.describe('with reduced motion', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await recordLoaderMounts(page)
   })
 
-  test('the page is visible at once and the loader never mounts', async ({ page }) => {
+  test('the page is visible at once and no loader ever mounts', async ({ page }) => {
     await page.goto('/')
     await expect(heading(page)).toBeVisible({ timeout: 3_000 })
     await expect(page.locator('[data-build="wait"]')).toHaveCount(0)
