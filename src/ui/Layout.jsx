@@ -47,7 +47,7 @@ export default function Layout() {
   const navType = useNavigationType()
   const [view, setView] = useState(null)
   const shown = useRef(null)
-  const scrolls = useRef(new Map())
+  const scrolls = useRef({ byKey: new Map(), byPath: new Map() })
   const grid = useRef(null)
   const loader = useRef(null)
 

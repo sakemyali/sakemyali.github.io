@@ -1,4 +1,4 @@
-import { INITIAL_FIELD } from '../figures/terrain/field.js'
+import { INITIAL_FIELD, inField } from '../figures/terrain/field.js'
 import { gaussian, seeded } from '../lib/pixel.js'
 
 const memo = new Map()
@@ -122,13 +122,7 @@ function chain(col, row, cols, rows) {
 }
 
 function inside(x, y) {
-  let hit = false
-  for (let i = 0; i < INITIAL_FIELD.length; i++) {
-    const [ax, ay] = INITIAL_FIELD[i]
-    const [bx, by] = INITIAL_FIELD[(i + INITIAL_FIELD.length - 1) % INITIAL_FIELD.length]
-    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit
-  }
-  return hit
+  return inField(x, y, INITIAL_FIELD)
 }
 
 function onBorder(across, down, cols, rows) {

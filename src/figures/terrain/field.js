@@ -4,7 +4,7 @@ export const INITIAL_FIELD = [[0.36, 0.28], [0.53, 0.23], [0.66, 0.4], [0.63, 0.
 
 const MAX_COORDINATE = 0.999;
 
-function inField(x, y, points) {
+export function inField(x, y, points) {
   let inside = false;
   for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
     const [ax, ay] = points[i];

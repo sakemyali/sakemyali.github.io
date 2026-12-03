@@ -10,7 +10,11 @@ function rowLink(box) {
   return box.matches('a[href]') ? box : box.querySelector('a[href]')
 }
 
-export function focusRowLink(box) {
-  const link = rowLink(box)
+function linkTo(pathname) {
+  return document.querySelector(`#content a[href="${CSS.escape(pathname)}"]`)
+}
+
+export function focusRowLink(box, fromPath) {
+  const link = rowLink(box) || linkTo(fromPath)
   if (link) link.focus({ preventScroll: true })
 }

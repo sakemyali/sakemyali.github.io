@@ -33,7 +33,7 @@ function fadeOffscreenMorph(transition) {
 }
 
 function focusAfterSwap(transition, box) {
-  if (transition.mode === 'back') focusRowLink(box)
+  if (transition.mode === 'back') focusRowLink(box, transition.fromPath)
   else focusHeading()
 }
 

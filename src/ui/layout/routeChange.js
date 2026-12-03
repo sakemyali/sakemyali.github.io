@@ -35,18 +35,20 @@ function transitionKey(mode, toKey, fromKey) {
   return morphKey()
 }
 
-function savedScroll(scrolls, location, returning) {
-  if (!returning) return undefined
-  return scrolls.get(location.key)
+function savedScroll(scrolls, location, navType) {
+  if (navType === 'POP') return scrolls.byKey.get(location.key)
+  if (location.state?.returning) return scrolls.byPath.get(location.pathname)
+  return undefined
 }
 
 function rememberScroll(scrolls, previous) {
-  scrolls.set(previous.key, window.scrollY)
+  scrolls.byKey.set(previous.key, window.scrollY)
+  scrolls.byPath.set(previous.pathname, window.scrollY)
 }
 
 function createTransition(navigation, next, reduced) {
   const { location, previous, navType, scrolls, setView } = navigation
-  const returning = navType === 'POP'
+  const returning = navType === 'POP' || Boolean(location.state?.returning)
   const toKey = ownKey(location.pathname)
   const fromKey = ownKey(previous.pathname)
   const mode = transitionMode(toKey, fromKey, returning)
@@ -56,9 +58,10 @@ function createTransition(navigation, next, reduced) {
     setView,
     mode,
     fromKey,
+    fromPath: previous.pathname,
     key: transitionKey(mode, toKey, fromKey),
     build: !reduced && mode !== 'back' && !outsideBuild(location.pathname),
-    saved: savedScroll(scrolls, location, returning),
+    saved: savedScroll(scrolls, location, navType),
     root: document.documentElement,
     viewTransition: null,
     restore: [],
