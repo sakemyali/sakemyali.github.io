@@ -2,6 +2,7 @@ import { chargeHeat } from '../zones/charge.js'
 import { profileForZone } from '../zones.js'
 import { HOLD_MS, SKIP_SELECTOR } from './constants.js'
 import { scrollTop } from './grid.js'
+import { isSkipArea } from './skip.js'
 import { zoneAt } from './zone.js'
 
 function chargeAt(engine, now) {
@@ -25,7 +26,7 @@ export function holdPress(engine, now, dt) {
 
 export function beginPress(engine, event) {
   if (event.button !== 0 || engine.grid.reduced) return false
-  if (event.target instanceof Element && event.target.closest(SKIP_SELECTOR)) return false
+  if (isSkipArea(event.target, SKIP_SELECTOR)) return false
   engine.press = { x: event.clientX, y: event.clientY + scrollTop(engine), at: performance.now(), zone: zoneAt(event.target, event.clientY) }
   return true
 }

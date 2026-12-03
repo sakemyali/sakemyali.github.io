@@ -1,4 +1,5 @@
 import { PITCH, SCATTER_MS } from './constants.js'
+import { contextFor } from './context.js'
 import { tileAt } from './grid.js'
 
 function revealProgress(held, reduced, now) {
@@ -29,16 +30,22 @@ function heatReader(engine, figure) {
 function instanceFor(engine, figure) {
   const held = engine.instances.get(figure.element)
   if (held && held.cols === figure.cols && held.rows === figure.rows) return held
-  const instance = { cols: figure.cols, rows: figure.rows, figure: figure.painter.create(figure.cols, figure.rows), stepped: false }
+  const instance = { cols: figure.cols, rows: figure.rows, figure: figure.painter.create(figure.cols, figure.rows), stepped: false, focus: null }
   engine.instances.set(figure.element, instance)
   return instance
 }
 
+function isSettled(engine, instance, context) {
+  return engine.grid.reduced && instance.stepped && instance.focus === context.focus
+}
+
 function stepInstance(engine, figure, dt) {
   const instance = instanceFor(engine, figure)
-  if (engine.grid.reduced && instance.stepped) return instance.figure
-  instance.figure.step(engine.grid.reduced ? 0 : dt, heatReader(engine, figure))
+  const context = contextFor(engine, figure)
+  if (isSettled(engine, instance, context)) return instance.figure
+  instance.figure.step(engine.grid.reduced ? 0 : dt, heatReader(engine, figure), context)
   instance.stepped = true
+  instance.focus = context.focus
   return instance.figure
 }
 
