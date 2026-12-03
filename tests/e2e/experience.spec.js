@@ -9,6 +9,10 @@ const STEADY_FRAMES = 10
 const STEADY_TRIES = 30
 const LAYOUT_FRAMES = 40
 const AWAY = { x: 1220, y: 40 }
+const CENTRE_HALF = 54
+const HEAT_COOL_FRAMES = 30
+const SAMPLE_FRAMES = 20
+const PARTED_SHARE = 0.4
 
 function figureBox(page) {
   return page.locator('[data-grid-figure="experience"]')
@@ -64,6 +68,23 @@ function blurInPlace(page, index) {
   return roleRow(page, index).evaluate((element) => element.blur())
 }
 
+function centreOf(box) {
+  return { x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 }
+}
+
+function squareAround(point) {
+  return [point.x - CENTRE_HALF, point.y - CENTRE_HALF, 2 * CENTRE_HALF, 2 * CENTRE_HALF]
+}
+
+async function litOverFrames(page, box, count) {
+  let total = 0
+  for (let k = 0; k < count; k++) {
+    await frames(page, 1)
+    total += await litPixels(page, box)
+  }
+  return total
+}
+
 async function moveAway(page) {
   await page.mouse.move(AWAY.x, AWAY.y)
 }
@@ -97,6 +118,19 @@ test.describe('Experience figure', () => {
     await expect(figureBox(page)).toHaveAttribute('data-grid-focus', String(last))
     await page.keyboard.press('Tab')
     await expect(figureBox(page)).not.toHaveAttribute('data-grid-focus')
+  })
+
+  test('the pointer resting over the centre parts the cells there', async ({ page }) => {
+    await moveAway(page)
+    const box = await showFigure(page)
+    const centre = centreOf(box)
+    const square = squareAround(centre)
+    const away = await litOverFrames(page, square, SAMPLE_FRAMES)
+    await page.mouse.move(centre.x, centre.y)
+    await frames(page, HEAT_COOL_FRAMES)
+    const resting = await litOverFrames(page, square, SAMPLE_FRAMES)
+    expect(away).toBeGreaterThan(0)
+    expect(resting).toBeLessThan(away * PARTED_SHARE)
   })
 
   test('the figure lights cells inside its box', async ({ page }) => {

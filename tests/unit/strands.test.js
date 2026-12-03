@@ -47,9 +47,20 @@ function stillFocused(focus) {
   return snapshot(figure)
 }
 
+function partStart(part) {
+  if (part.year < YEAR) return 0
+  if (part.year > YEAR) return MONTHS
+  return part.from - 1
+}
+
+function partEnd(part) {
+  if (part.year > YEAR || part.to === null) return MONTHS
+  if (part.year < YEAR) return 0
+  return part.to
+}
+
 function roleSpan(role) {
-  const span = role.months.find((part) => part.year === YEAR)
-  return { start: span.from - 1, end: span.to === null ? MONTHS : span.to }
+  return { start: Math.min(...role.months.map(partStart)), end: Math.max(...role.months.map(partEnd)) }
 }
 
 function monthOfCell(index) {
