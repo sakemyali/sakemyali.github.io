@@ -12,10 +12,19 @@ const TONES = {
   pale: 'bg-pale text-ink hover:bg-line',
 }
 
+function notchClassName(size, tone) {
+  return `notch relative inline-flex items-center justify-center whitespace-nowrap font-sans font-medium ${SIZES[size] || SIZES.md} ${TONES[tone] || TONES.ink}`
+}
+
+function externalLinkProps(href) {
+  if (!/^https?:/.test(href)) return { target: undefined, rel: undefined }
+  return { target: '_blank', rel: 'noreferrer' }
+}
+
 export function Notch({ as = 'button', href, to, onClick, size = 'md', tone = 'ink', children }) {
   const Tag = as
   const flicker = useFlicker()
-  const className = `notch relative inline-flex items-center justify-center whitespace-nowrap font-sans font-medium ${SIZES[size] || SIZES.md} ${TONES[tone] || TONES.ink}`
+  const className = notchClassName(size, tone)
   const events = { onPointerEnter: flicker.onPointerEnter, onPointerLeave: flicker.onPointerLeave, onClick }
   const inner = (
     <>
@@ -31,9 +40,8 @@ export function Notch({ as = 'button', href, to, onClick, size = 'md', tone = 'i
     )
   }
   if (href != null) {
-    const away = /^https?:/.test(href)
     return (
-      <a href={href} className={className} target={away ? '_blank' : undefined} rel={away ? 'noreferrer' : undefined} {...events}>
+      <a href={href} className={className} {...externalLinkProps(href)} {...events}>
         {inner}
       </a>
     )

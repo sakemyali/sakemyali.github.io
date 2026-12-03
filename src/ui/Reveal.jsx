@@ -1,6 +1,46 @@
+const WORD_SPREAD = 0.2
+const DELAY_SCALE = 0.5
+
+function isBlank(part) {
+  return !part || /^\s+$/.test(part)
+}
+
+function splitWords(text) {
+  const words = []
+  let charIndex = 0
+  for (const part of text.split(/(\s+)/)) {
+    if (isBlank(part)) {
+      words.push(part)
+      continue
+    }
+    const chars = [...part].map((char, offset) => ({ char, index: charIndex + offset }))
+    charIndex += chars.length
+    words.push(chars)
+  }
+  return words
+}
+
+function charDelay(base, index, count) {
+  const progress = count > 1 ? index / (count - 1) : 0
+  return `${(base + WORD_SPREAD * progress).toFixed(3)}s`
+}
+
+function renderWord(word, wordIndex, base, count) {
+  if (typeof word === 'string') return word
+  return (
+    <span key={wordIndex} className="reveal-word">
+      {word.map(({ char, index }, charOffset) => (
+        <span key={charOffset} className="reveal-char" style={{ '--d': charDelay(base, index, count) }}>
+          {char}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export function Reveal({ as = 'span', className, children, delay = 0 }) {
   const Tag = as
-  const base = 0.5 * delay
+  const base = DELAY_SCALE * delay
 
   if (typeof children !== 'string' && typeof children !== 'number') {
     return (
@@ -13,31 +53,12 @@ export function Reveal({ as = 'span', className, children, delay = 0 }) {
   }
 
   const text = String(children)
-  const parts = text.split(/(\s+)/)
   const count = Math.max(1, text.replace(/\s/g, '').length)
-  let n = 0
 
   return (
     <Tag className={className}>
       <span className="sr-only">{text}</span>
-      <span aria-hidden="true">
-        {parts.map((part, w) => {
-          if (!part || /^\s+$/.test(part)) return part
-          return (
-            <span key={w} className="reveal-word">
-              {[...part].map((ch, k) => {
-                const e = count > 1 ? n / (count - 1) : 0
-                n++
-                return (
-                  <span key={k} className="reveal-char" style={{ '--d': `${(base + 0.2 * e).toFixed(3)}s` }}>
-                    {ch}
-                  </span>
-                )
-              })}
-            </span>
-          )
-        })}
-      </span>
+      <span aria-hidden="true">{splitWords(text).map((word, wordIndex) => renderWord(word, wordIndex, base, count))}</span>
     </Tag>
   )
 }

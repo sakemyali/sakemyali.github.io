@@ -1,29 +1,41 @@
 import { useEffect, useState } from 'react'
+import { clamp } from '../lib/motion.js'
 
 const HEIGHT = 308
 
-export function EvalBar() {
+function scrollProgress() {
+  const max = document.documentElement.scrollHeight - window.innerHeight
+  if (max <= 0) return 0
+  return clamp(window.scrollY / max)
+}
+
+function useScrollProgress() {
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
-    let raf = 0
+    const pending = { frame: 0 }
     const measure = () => {
-      raf = 0
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
+      pending.frame = 0
+      setProgress(scrollProgress())
     }
     const request = () => {
-      if (!raf) raf = requestAnimationFrame(measure)
+      if (!pending.frame) pending.frame = requestAnimationFrame(measure)
     }
     measure()
     window.addEventListener('scroll', request, { passive: true })
     window.addEventListener('resize', request)
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(pending.frame)
       window.removeEventListener('scroll', request)
       window.removeEventListener('resize', request)
     }
   }, [])
+
+  return progress
+}
+
+export function EvalBar() {
+  const progress = useScrollProgress()
 
   return (
     <div aria-hidden="true" className="eval-bar" style={{ height: HEIGHT }}>
