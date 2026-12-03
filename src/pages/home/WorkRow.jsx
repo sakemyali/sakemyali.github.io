@@ -21,11 +21,11 @@ function revealIfOffScreen(row) {
 function WorkTitle({ project, isOpen, page, morphKey, morph, nameRef }) {
   return (
     <div className="flex items-baseline gap-4 lg:contents">
-      <span data-field-clear="" className={`label inline-flex items-center gap-2 transition-colors ${EASE} ${isOpen ? "text-ink" : "text-ink-soft"}`}>
+      <span className={`label inline-flex items-center gap-2 transition-colors ${EASE} ${isOpen ? "text-ink" : "text-ink-soft"}`}>
         <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 bg-accent transition-opacity ${EASE} ${isOpen ? "opacity-100" : "opacity-0"}`} />
         {project.no}
       </span>
-      <span data-field-clear="">
+      <span>
         <MorphLink ref={nameRef} to={page} morph={morphKey} style={morph.title} className="inline-block text-lg text-ink underline-offset-4 hover:underline">
           {project.name}
         </MorphLink>

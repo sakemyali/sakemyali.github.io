@@ -3,10 +3,10 @@ import { SectionHeading } from "../../ui";
 export default function Paper({ paper }) {
   return (
     <>
-      <div data-field-clear>
+      <div>
         <SectionHeading title="Papers" label="In submission" />
       </div>
-      <div data-field-clear className="border-b border-line pb-6">
+      <div className="border-b border-line pb-6">
         <h3 className="text-[18px] text-ink">{paper.title}</h3>
         <p className="mt-2 text-[13px] text-ink-soft">{paper.venue}</p>
         <p className="mt-4 max-w-[640px] text-[14px] leading-relaxed text-ink-soft">{paper.desc}</p>

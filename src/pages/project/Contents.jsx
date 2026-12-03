@@ -27,8 +27,8 @@ function ContentsItem({ section, index, current }) {
 export default function Contents({ sections, active }) {
   return (
     <nav aria-label="On this page" className="lg:sticky lg:top-24">
-      <div data-field-clear className="label mb-4 text-[12px] text-ink-faint">Contents</div>
-      <ol data-field-clear className="space-y-2">
+      <div className="label mb-4 text-[12px] text-ink-faint">Contents</div>
+      <ol className="space-y-2">
         {sections.map((section, index) => (
           <ContentsItem key={section.id} section={section} index={index} current={section.id === active} />
         ))}

@@ -14,21 +14,21 @@ export default function Writing() {
   }, []);
   return (
     <>
-      <div className={WRAP}>
+      <div className={WRAP} data-grid-zone="writing">
         <Plan name="title" as="header" className="pt-16">
-          <h1 data-field-clear className="text-[64px] leading-none tracking-[-0.02em] text-ink md:text-[88px]">
+          <h1 className="text-[64px] leading-none tracking-[-0.02em] text-ink md:text-[88px]">
             <Glitch>Writing</Glitch>
           </h1>
         </Plan>
 
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <Plan name="statement">
-            <p data-field-clear className="max-w-[480px] text-[18px] leading-snug text-ink">
+            <p className="max-w-[480px] text-[18px] leading-snug text-ink">
               Notes on the problems inside the projects. One idea per post, with the code that shows it.
             </p>
           </Plan>
           <Plan name="contact">
-            <p data-field-clear className="text-[14px] text-ink-soft">
+            <p className="text-[14px] text-ink-soft">
               To hear when a post is out,{" "}
               <EmailLink />
               .
@@ -48,7 +48,7 @@ export default function Writing() {
           <Paper paper={paper} />
         </Plan>
       </div>
-      <div className="mt-24">
+      <div data-grid-zone="contact" className="mt-24">
         <Footer />
       </div>
     </>

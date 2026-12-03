@@ -33,7 +33,7 @@ export default function Project() {
   return (
     <>
       <EvalBar />
-      <article style={own.box}>
+      <article style={own.box} data-grid-zone={`project-${project.slug}`}>
         <div className={WRAP}>
           <BackBar to="/" morph={`project-${project.slug}`} label="Work" number={project.no} total={projects.length} />
           <Header project={project} morph={own} />
@@ -61,7 +61,9 @@ export default function Project() {
           <NextProject next={next} total={projects.length} />
         </div>
       </article>
-      <Footer />
+      <div data-grid-zone="contact">
+        <Footer />
+      </div>
     </>
   );
 }

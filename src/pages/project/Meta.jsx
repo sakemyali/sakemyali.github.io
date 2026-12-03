@@ -29,7 +29,7 @@ function SourceValue({ source }) {
 
 export default function Meta({ project }) {
   return (
-    <dl data-field-clear className="grid grid-cols-2 gap-x-4 gap-y-6 border-t-2 border-ink pt-4 md:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 border-t-2 border-ink pt-4 md:grid-cols-5">
       {metaCells(project).map(([label, value]) => (
         <MetaCell key={label} label={label} value={value} />
       ))}

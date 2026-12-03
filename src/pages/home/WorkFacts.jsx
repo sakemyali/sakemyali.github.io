@@ -4,7 +4,7 @@ function Languages({ langs }) {
   return (
     <span className="flex flex-wrap gap-1">
       {langs.map((lang) => (
-        <span key={lang} className="notch notch-sm inline-flex h-6 items-center bg-pale px-2 font-mono text-xs text-ink-soft">
+        <span key={lang} className="notch notch-sm inline-flex h-6 items-center px-2 font-mono text-xs text-ink-soft">
           {lang}
         </span>
       ))}
@@ -35,7 +35,7 @@ function SourceLink({ source }) {
 
 export default function WorkFacts({ project, page, morphKey }) {
   return (
-    <div data-field-clear="" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <p className="text-sm text-ink-soft">{project.what}</p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Languages langs={project.langs} />
