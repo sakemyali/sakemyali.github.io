@@ -7,6 +7,11 @@ const FRAY_MONTHS = 2
 const OUTSIDE_SHARE = 0.15
 const SHARED_CELLS = 0.5
 const SAME_TONE_CELLS = 0.2
+const CLEAN_ROWS = 2
+const PART_MONTHS = [1, 2, 7, 8]
+const GAP_MONTHS = [4, 5]
+const EARLIER_MONTHS = [1, 2]
+const LATER_MONTHS = [5, 6]
 const DATA = '../../src/data/index.js'
 const PAINTERS = '../../src/lab/painters.js'
 
@@ -44,6 +49,34 @@ function accentByMonth(cells) {
     if (level === 4) months[monthOfCell(index)]++
   })
   return months
+}
+
+function rowOfCell(index) {
+  return Math.floor(index / COLS)
+}
+
+function accentRowsByMonth(cells) {
+  const months = Array.from({ length: MONTHS }, () => [])
+  cells.forEach((level, index) => {
+    if (level === 4) months[monthOfCell(index)].push(rowOfCell(index))
+  })
+  return months
+}
+
+function levelsByMonth(cells) {
+  const months = Array.from({ length: MONTHS }, () => [])
+  cells.forEach((level, index) => {
+    if (level > 0) months[monthOfCell(index)].push(level)
+  })
+  return months
+}
+
+function spread(rows) {
+  return Math.max(...rows) - Math.min(...rows)
+}
+
+function isCleanStrand(rows) {
+  return rows.length > 0 && spread(rows) <= CLEAN_ROWS
 }
 
 function sum(values) {
@@ -104,11 +137,22 @@ describe('Experience strands with other data', () => {
     expect(monthsWithout(accentByMonth(stillWith(figure, '0')), 0, MONTHS)).toEqual([])
   })
 
-  test('a role with two parts in the year covers from its first start to its last end', async () => {
+  test('a role with two parts in the year is clean inside each part and frayed in the gap', async () => {
     const figure = await figureFor([role('Split', [{ year: 2026, from: 2, to: 3 }, { year: 2026, from: 8, to: 9 }])])
-    const months = accentByMonth(stillWith(figure, '0'))
-    expect(monthsWithout(months, 1, 9)).toEqual([])
-    expect(shareOutside(months, 1, 9)).toBeLessThan(OUTSIDE_SHARE)
+    const rows = accentRowsByMonth(stillWith(figure, '0'))
+    const partCounts = PART_MONTHS.map((month) => rows[month].length)
+    expect(PART_MONTHS.filter((month) => !isCleanStrand(rows[month]))).toEqual([])
+    expect(GAP_MONTHS.filter((month) => rows[month].length >= Math.min(...partCounts))).toEqual([])
+    expect(GAP_MONTHS.filter((month) => isCleanStrand(rows[month]))).toEqual([])
+  })
+
+  test('two roles that hand over in neighbouring months get different tones', async () => {
+    const figure = await figureFor([role('Earlier', [{ year: 2026, from: 1, to: 4 }]), role('Later', [{ year: 2026, from: 5, to: 8 }])])
+    const toneRows = levelsByMonth(stillWith(figure, null))
+    const earlier = commonest(EARLIER_MONTHS.flatMap((month) => toneRows[month]))
+    const later = commonest(LATER_MONTHS.flatMap((month) => toneRows[month]))
+    expect([earlier, later].every((tone) => tone >= 1 && tone <= 3)).toBe(true)
+    expect(later).not.toBe(earlier)
   })
 
   test('with five roles running at once no two share the same cells and tone', async () => {

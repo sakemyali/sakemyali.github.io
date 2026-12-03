@@ -109,6 +109,27 @@ test.describe('Experience figure', () => {
     await expect(figureBox(page)).not.toHaveAttribute('data-grid-focus')
   })
 
+  test('a mouse click on a role row does not keep it in focus once the mouse leaves', async ({ page }) => {
+    await rowInView(page, 2)
+    await roleRow(page, 2).click()
+    await expect(roleRow(page, 2)).toBeFocused()
+    await expect(figureBox(page)).toHaveAttribute('data-grid-focus', '2')
+    await moveAway(page)
+    await expect(roleRow(page, 2)).toBeFocused()
+    await expect(figureBox(page)).not.toHaveAttribute('data-grid-focus')
+  })
+
+  test('keyboard focus holds while the mouse passes over another row', async ({ page }) => {
+    await rowInView(page, 1)
+    await roleRow(page, 0).focus()
+    await page.keyboard.press('Tab')
+    await expect(roleRow(page, 1)).toBeFocused()
+    await roleRow(page, 3).hover()
+    await expect(figureBox(page)).toHaveAttribute('data-grid-focus', '3')
+    await moveAway(page)
+    await expect(figureBox(page)).toHaveAttribute('data-grid-focus', '1')
+  })
+
   test('keyboard focus on a role row puts it in focus and moving on clears it', async ({ page }) => {
     const last = experience.length - 1
     await roleRow(page, last - 1).focus()
