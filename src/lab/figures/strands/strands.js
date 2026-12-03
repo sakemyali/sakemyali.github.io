@@ -1,4 +1,5 @@
-import { chaos, monthAt, presence, readRoles } from './timeline.js'
+import { chaos, hasStrand, monthAt, presence, readRoles } from './timeline.js'
+import { withTones } from './tones.js'
 import { rungSpan, strandPoint } from './shape.js'
 import { createParticles, createRungs, flowedPosition, flowOffset } from './flow.js'
 import { createParting, easeParting, partPoint } from './parting.js'
@@ -12,14 +13,15 @@ const SEED = 2026
 const BACK_THINNING = 0.6
 
 function createState(cols, rows) {
-  const roles = readRoles()
+  const everyRole = readRoles()
+  const roles = withTones(everyRole.filter(hasStrand).map((role, slot) => ({ ...role, slot })))
   return {
     size: { cols, rows },
     roles,
     particles: roles.map((role) => createParticles(cols, SEED + role.index * 101)),
     rungs: createRungs(cols),
     parting: createParting(),
-    focus: createFocus(roles.length),
+    focus: createFocus(everyRole.length),
     levels: createLevels(cols, rows),
     clock: 0,
   }
@@ -68,8 +70,8 @@ function placeRungs(state, offset) {
 function render(state, frame) {
   clearLevels(state.levels)
   placeRungs(state, frame.offset)
-  state.roles.forEach((role) => {
-    for (const particle of state.particles[role.index]) placeParticle(state, role, particle, frame)
+  state.roles.forEach((role, slot) => {
+    for (const particle of state.particles[slot]) placeParticle(state, role, particle, frame)
   })
 }
 

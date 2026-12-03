@@ -10,7 +10,6 @@ function isAlive(engine) {
   return engine.raf !== DESTROYED
 }
 
-
 function refreshSkip(engine) {
   const { pointer } = engine
   if (!pointer.inside) return

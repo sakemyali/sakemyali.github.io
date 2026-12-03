@@ -4,8 +4,8 @@ const LANE_TOP = 0.2
 const LANE_SPAN = 0.6
 const TWIST_RADIUS = 0.2
 
-export function laneRow(role, roleCount, rows) {
-  return rows * (LANE_TOP + (LANE_SPAN * role.index) / Math.max(1, roleCount - 1))
+function laneRow(role, roleCount, rows) {
+  return rows * (LANE_TOP + (LANE_SPAN * role.slot) / Math.max(1, roleCount - 1))
 }
 
 function twistPeriod(cols) {
@@ -27,7 +27,7 @@ export function strandPoint(role, roles, month, column, size) {
   const { cols, rows } = size
   const lane = laneRow(role, roles.length, rows)
   const overlap = overlapAt(roles, month, rows)
-  const angle = (2 * Math.PI * column) / twistPeriod(cols) + (role.index * Math.PI) / 2
+  const angle = (2 * Math.PI * column) / twistPeriod(cols) + (2 * Math.PI * role.slot) / roles.length
   const amount = overlap.twist * runningWeight(role, month)
   const twisted = overlap.centre + Math.sin(angle) * rows * TWIST_RADIUS
   return { row: lane + (twisted - lane) * amount, depth: Math.cos(angle) * amount }

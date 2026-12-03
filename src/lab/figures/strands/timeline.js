@@ -5,15 +5,29 @@ const MONTHS = 12
 const RUN_RAMP = 0.6
 const GATHER_MONTHS = 1.2
 const NOISE_REACH = 1.8
-const ROLE_TONES = [3, 1, 2, 3]
+
+function partStart(part) {
+  if (part.year < YEAR) return 0
+  if (part.year > YEAR) return MONTHS
+  return part.from - 1
+}
+
+function partEnd(part) {
+  if (part.year > YEAR || part.to === null) return MONTHS
+  if (part.year < YEAR) return 0
+  return part.to
+}
 
 function spanIn2026(months) {
-  const span = months.find((part) => part.year === YEAR)
-  return { start: span.from - 1, end: span.to === null ? MONTHS : span.to }
+  return { start: Math.min(...months.map(partStart)), end: Math.max(...months.map(partEnd)) }
 }
 
 export function readRoles() {
-  return experience.map((role, index) => ({ index, ...spanIn2026(role.months), tone: ROLE_TONES[index % ROLE_TONES.length] }))
+  return experience.map((role, index) => ({ index, ...spanIn2026(role.months) }))
+}
+
+export function hasStrand(role) {
+  return role.end > role.start
 }
 
 export function monthAt(position) {
