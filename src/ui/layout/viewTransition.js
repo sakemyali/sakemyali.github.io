@@ -7,12 +7,12 @@ import { centreOn, isOnScreen } from './scroll.js'
 const MORPH_PARTS = ['box', 'figure', 'title']
 
 function scrollAfterSwap(transition, box) {
-  if (transition.location.hash) {
-    window.scrollTo(0, window.scrollY)
-    return
-  }
   if (transition.saved != null) {
     window.scrollTo(0, transition.saved)
+    return
+  }
+  if (transition.location.hash) {
+    window.scrollTo(0, window.scrollY)
     return
   }
   if (box) {
@@ -45,7 +45,7 @@ function armBuild(transition) {
 export function swapView(transition) {
   if (transition.build) armBuild(transition)
   flushSync(() => {
-    if (transition.key) setMorphKey(transition.key)
+    setMorphKey(transition.key)
     transition.setView(transition.next)
   })
   const box = transition.mode === 'back' ? namedElements(transition.fromKey, 'box')[0] : null

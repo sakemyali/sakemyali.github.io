@@ -1,16 +1,8 @@
+import { INITIAL_FIELD } from '../figures/terrain/field.js'
 import { gaussian, seeded } from '../lib/pixel.js'
 
 const memo = new Map()
 const PERIOD = 9
-
-const FIELD = [
-  [0.36, 0.28],
-  [0.53, 0.23],
-  [0.66, 0.4],
-  [0.63, 0.69],
-  [0.43, 0.76],
-  [0.32, 0.56],
-]
 
 function remember(key, make) {
   let grid = memo.get(key)
@@ -131,9 +123,9 @@ function chain(col, row, cols, rows) {
 
 function inside(x, y) {
   let hit = false
-  for (let i = 0; i < FIELD.length; i++) {
-    const [ax, ay] = FIELD[i]
-    const [bx, by] = FIELD[(i + FIELD.length - 1) % FIELD.length]
+  for (let i = 0; i < INITIAL_FIELD.length; i++) {
+    const [ax, ay] = INITIAL_FIELD[i]
+    const [bx, by] = INITIAL_FIELD[(i + INITIAL_FIELD.length - 1) % INITIAL_FIELD.length]
     if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit
   }
   return hit

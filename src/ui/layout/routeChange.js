@@ -22,37 +22,43 @@ export function reloadOnce(pathname) {
   window.location.reload()
 }
 
-function transitionMode(toKey, fromKey) {
+function transitionMode(toKey, fromKey, returning) {
   if (toKey) return 'open'
-  if (fromKey) return 'back'
+  if (fromKey && returning) return 'back'
   return 'plain'
 }
 
-function savedScroll(scrolls, navType, location, mode) {
-  if (navType === 'POP') return scrolls.byKey.get(location.key)
-  if (mode === 'back') return scrolls.byPath.get(location.pathname)
-  return undefined
+function transitionKey(mode, toKey, fromKey) {
+  if (toKey) return toKey
+  if (mode === 'back') return fromKey
+  if (fromKey) return null
+  return morphKey()
+}
+
+function savedScroll(scrolls, location, returning) {
+  if (!returning) return undefined
+  return scrolls.get(location.key)
 }
 
 function rememberScroll(scrolls, previous) {
-  scrolls.byKey.set(previous.key, window.scrollY)
-  scrolls.byPath.set(previous.pathname, window.scrollY)
+  scrolls.set(previous.key, window.scrollY)
 }
 
 function createTransition(navigation, next, reduced) {
   const { location, previous, navType, scrolls, setView } = navigation
+  const returning = navType === 'POP'
   const toKey = ownKey(location.pathname)
   const fromKey = ownKey(previous.pathname)
-  const mode = transitionMode(toKey, fromKey)
+  const mode = transitionMode(toKey, fromKey, returning)
   return {
     location,
     next,
     setView,
     mode,
     fromKey,
-    key: toKey || fromKey || morphKey(),
+    key: transitionKey(mode, toKey, fromKey),
     build: !reduced && mode !== 'back' && !outsideBuild(location.pathname),
-    saved: savedScroll(scrolls, navType, location, mode),
+    saved: savedScroll(scrolls, location, returning),
     root: document.documentElement,
     viewTransition: null,
     restore: [],
@@ -63,7 +69,7 @@ export function commitRoute(navigation, target) {
   if (!navigation.live) return
   const { location, previous } = navigation
   navigation.shown.current = location
-  const next = { location, path: target.path, Page: loaded.get(target.path), settled: null }
+  const next = { location, path: target.path, Page: loaded.get(target.path), settled: null, restored: false }
   if (previous === null || previous.pathname === location.pathname) {
     navigation.setView(next)
     return
@@ -71,6 +77,7 @@ export function commitRoute(navigation, target) {
   rememberScroll(navigation.scrolls, previous)
   const reduced = reducedMotion()
   const transition = createTransition(navigation, next, reduced)
+  next.restored = transition.saved != null
   if (reduced || !document.startViewTransition) {
     swapView(transition)
     return

@@ -47,7 +47,7 @@ export default function Layout() {
   const navType = useNavigationType()
   const [view, setView] = useState(null)
   const shown = useRef(null)
-  const scrolls = useRef({ byKey: new Map(), byPath: new Map() })
+  const scrolls = useRef(new Map())
   const grid = useRef(null)
   const loader = useRef(null)
 
@@ -59,7 +59,7 @@ export default function Layout() {
   }, [view])
 
   useEffect(() => {
-    if (view && view.location.hash) return seekHash(view.location.hash, view.settled)
+    if (view && view.location.hash && !view.restored) return seekHash(view.location.hash, view.settled)
   }, [view])
 
   useGridMeasure(view, grid, loader)
