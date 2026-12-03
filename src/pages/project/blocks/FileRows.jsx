@@ -19,7 +19,7 @@ function FileRow({ row, source }) {
 
 export default function FileRows({ rows, source }) {
   return (
-    <div data-field-clear className="border-t border-line">
+    <div className="border-t border-line">
       {rows.map((row) => (
         <FileRow key={row.file} row={row} source={source} />
       ))}

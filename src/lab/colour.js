@@ -1,8 +1,3 @@
-const REST = '#FFFFFF'
-
-export const HUES = 32
-export const LEVELS = 16
-
 function toLinear(channel) {
   if (channel <= 0.04045) return channel / 12.92
   return ((channel + 0.055) / 1.055) ** 2.4
@@ -68,10 +63,6 @@ export function labToHex(lab) {
   return '#' + labToLinear(lab).map(channelToHex).join('')
 }
 
-function mix(from, to, amount) {
-  return [from[0] + (to[0] - from[0]) * amount, from[1] + (to[1] - from[1]) * amount, from[2] + (to[2] - from[2]) * amount]
-}
-
 export const PALETTES = [
   {
     key: 'q',
@@ -98,22 +89,6 @@ export const PALETTES = [
     stops: [oklch(0.42, 0.18, 300), oklch(0.55, 0.15, 250), oklch(0.66, 0.12, 195), oklch(0.74, 0.15, 150), oklch(0.82, 0.16, 100)],
   },
 ]
-
-function hueAt(stops, k) {
-  const position = (k / (HUES - 1)) * (stops.length - 1)
-  const index = Math.min(stops.length - 2, Math.floor(position))
-  return mix(stops[index], stops[index + 1], position - index)
-}
-
-export function buildLut(palette) {
-  const rest = hexToLab(REST)
-  const out = [REST]
-  for (let k = 0; k < HUES; k++) {
-    const colour = hueAt(palette.stops, k)
-    for (let level = 1; level <= LEVELS; level++) out.push(labToHex(mix(rest, colour, level / LEVELS)))
-  }
-  return out
-}
 
 export function swatches(palette) {
   return palette.stops.map(labToHex)

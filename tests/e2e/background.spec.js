@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { frames, open } from './site.js'
+import { litIn, litPixels, mostLitOverFrames, pressHoldRelease } from './grid.js'
+import { open } from './site.js'
 
 const PITCH = 9
 const PRESS = { x: 150, y: 500 }
@@ -7,30 +8,9 @@ const PRESS_BOX = [0, 260, 420, 540]
 const TRAIL = { from: { x: 60, y: 300 }, to: { x: 330, y: 300 } }
 const TRAIL_BOX = [20, 250, 300, 100]
 const AWAY = { x: 1220, y: 760 }
+const HOLD_FRAMES = 30
 const REST_MS = 8_000
 const WATCH_FRAMES = 45
-
-async function litPixels(page, box) {
-  return page.evaluate(([x, y, w, h]) => {
-    const canvas = document.querySelector('canvas.page-grid')
-    const data = canvas.getContext('2d').getImageData(x, y, w, h).data
-    const isRest = (i) =>
-      (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) ||
-      (data[i] === 250 && data[i + 1] === 250 && data[i + 2] === 248)
-    let lit = 0
-    for (let i = 0; i < data.length; i += 4) if (!isRest(i)) lit++
-    return lit
-  }, box)
-}
-
-async function mostLitOverFrames(page, box, count) {
-  let most = 0
-  for (let k = 0; k < count; k++) {
-    await frames(page, 1)
-    most = Math.max(most, await litPixels(page, box))
-  }
-  return most
-}
 
 async function offPattern(page, line) {
   return page.evaluate(
@@ -49,13 +29,6 @@ async function offPattern(page, line) {
     },
     { ...line, pitch: PITCH },
   )
-}
-
-async function pressHoldRelease(page) {
-  await page.mouse.move(PRESS.x, PRESS.y)
-  await page.mouse.down()
-  await frames(page, 30)
-  await page.mouse.up()
 }
 
 async function drawTrail(page) {
@@ -85,7 +58,7 @@ test.describe('background grid', () => {
 
   test('press, hold and release lights cells, then the grid rests', async ({ page }) => {
     expect(await litPixels(page, PRESS_BOX)).toBe(0)
-    await pressHoldRelease(page)
+    await pressHoldRelease(page, PRESS, HOLD_FRAMES)
     await expect.poll(() => litPixels(page, PRESS_BOX)).toBeGreaterThan(1_000)
     await moveAway(page)
     await backToRest(page, PRESS_BOX)
@@ -107,9 +80,9 @@ test.describe('background grid with reduced motion', () => {
   })
 
   test('nothing lights on press or pointer movement', async ({ page }) => {
-    await pressHoldRelease(page)
+    await pressHoldRelease(page, PRESS, HOLD_FRAMES)
     await drawTrail(page)
-    expect(await mostLitOverFrames(page, PRESS_BOX, WATCH_FRAMES)).toBe(0)
+    expect(await mostLitOverFrames(page, litIn(page, PRESS_BOX), WATCH_FRAMES)).toBe(0)
     expect(await offPattern(page, { horizontal: true, at: 3 })).toEqual([])
   })
 })

@@ -47,7 +47,7 @@ function YearRow({ year, timeline, role, hoveredMonth, onHoverMonth }) {
 
 export default function MonthGrid({ timeline, role, hoveredMonth, onHoverMonth }) {
   return (
-    <div data-field-clear="" className="mt-8 w-fit" onMouseLeave={() => onHoverMonth(null)}>
+    <div className="mt-8 w-fit" onMouseLeave={() => onHoverMonth(null)}>
       {timeline.years.map((year) => (
         <YearRow key={year} year={year} timeline={timeline} role={role} hoveredMonth={hoveredMonth} onHoverMonth={onHoverMonth} />
       ))}

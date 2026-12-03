@@ -1,8 +1,9 @@
 import { INITIAL_FIELD, inField } from '../figures/terrain/field.js'
 import { gaussian, seeded } from '../lib/pixel.js'
+import { widestSpread } from './figures/randomWalk.js'
+import { createMonteCarlo } from './figures/monteCarlo.js'
 
 const memo = new Map()
-const PERIOD = 9
 
 function remember(key, make) {
   let grid = memo.get(key)
@@ -24,12 +25,6 @@ function walkHeights(cols, random, knot) {
     heights.push(knots[k] + (knots[k + 1] - knots[k]) * fraction)
   }
   return heights
-}
-
-function widestSpread(walks) {
-  let spread = 0.001
-  for (const walk of walks) for (const height of walk) spread = Math.max(spread, Math.abs(height))
-  return spread
 }
 
 function walkTone(index) {
@@ -67,23 +62,6 @@ function fan(cols, rows, seed, count) {
   for (let col = 1; col < cols; col += 2) grid[start * cols + col] = 1
   for (let index = count - 1; index >= 0; index--) drawWalk(grid, walks[index], index, layout)
   return grid
-}
-
-function heroWalkCount(rows) {
-  if (rows >= 26) return 7
-  if (rows >= 18) return 6
-  return 5
-}
-
-function heroFan(cols, rows, epoch) {
-  return remember(`hero:${cols}:${rows}:${epoch}`, () => fan(cols, rows, 9001 + epoch * 7919, heroWalkCount(rows)))
-}
-
-function hero(col, row, cols, rows, time) {
-  const epoch = Math.floor(time / PERIOD)
-  const front = ((time - epoch * PERIOD) / (PERIOD * 0.55)) * cols
-  const grid = col < front ? heroFan(cols, rows, epoch) : heroFan(cols, rows, epoch - 1)
-  return grid[row * cols + col]
 }
 
 function options(col, row, cols, rows) {
@@ -177,7 +155,7 @@ function pipeline(col, row, cols, rows) {
 }
 
 export const PAINTERS = {
-  hero,
+  hero: { create: createMonteCarlo },
   'options-pricing': options,
   'layered-security-bench': layers,
   fyp: chain,

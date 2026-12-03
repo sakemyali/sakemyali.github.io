@@ -51,7 +51,7 @@ export default function MirroredPairs({ count = 28, lit = 7, height = 200, capti
         ))}
         <rect x="0" y="49.8" width="100" height="0.4" fill="var(--ink)" />
       </svg>
-      {caption && <figcaption data-field-clear className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">{caption}</figcaption>}
+      {caption && <figcaption className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">{caption}</figcaption>}
     </figure>
   );
 }

@@ -8,7 +8,6 @@ export default function PostRow({ post }) {
         to={`/writing/${post.slug}`}
         morph={`post-${post.slug}`}
         style={morph.box}
-        data-field-clear
         className="group grid grid-cols-1 gap-3 py-6 md:grid-cols-[40px_minmax(0,1fr)_auto_80px] md:gap-4"
       >
         <span className="label text-[12px] text-ink-faint">{post.no}</span>

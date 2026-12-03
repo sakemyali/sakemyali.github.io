@@ -1,4 +1,5 @@
-import { DESTROYED, WAIT_ATTRIBUTE } from './constants.js'
+import { IDLE_MS } from '../idle/schedule.js'
+import { BRUSH_SKIP_SELECTOR, DESTROYED, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
 import { beginPress, releasePress } from './press.js'
 import { measure, watchWaits } from './regions.js'
@@ -8,7 +9,25 @@ function isAlive(engine) {
   return engine.raf !== DESTROYED
 }
 
+function isSkipped(target) {
+  return target instanceof Element && Boolean(target.closest(BRUSH_SKIP_SELECTOR))
+}
+
+function refreshSkip(engine) {
+  const { pointer } = engine
+  if (!pointer.inside) return
+  pointer.skipped = isSkipped(document.elementFromPoint(pointer.x, pointer.y))
+}
+
+function markActive(engine) {
+  engine.pointer.activeAt = performance.now()
+  clearTimeout(engine.idleTimer)
+  engine.idleTimer = setTimeout(() => isAlive(engine) && wake(engine), IDLE_MS + 20)
+}
+
 function handleScroll(engine) {
+  markActive(engine)
+  refreshSkip(engine)
   if (!engine.page) {
     measure(engine)
     return
@@ -22,6 +41,13 @@ function handlePointerMove(engine, event) {
   engine.pointer.x = event.clientX
   engine.pointer.y = event.clientY
   engine.pointer.inside = true
+  engine.pointer.skipped = isSkipped(event.target)
+  markActive(engine)
+  wake(engine)
+}
+
+function handleKeyDown(engine) {
+  markActive(engine)
   wake(engine)
 }
 
@@ -32,11 +58,14 @@ function handlePointerOut(engine, event) {
 }
 
 function handlePointerDown(engine, event) {
+  engine.pointer.held = true
   if (beginPress(engine, event)) wake(engine)
 }
 
 function handlePointerUp(engine, event) {
   if (event.pointerType === 'touch') engine.pointer.inside = false
+  engine.pointer.held = false
+  markActive(engine)
   if (!engine.press) return
   releasePress(engine)
   wake(engine)
@@ -65,6 +94,7 @@ function windowListeners(engine) {
     ['pointerdown', (event) => handlePointerDown(engine, event)],
     ['pointerup', onPointerUp],
     ['pointercancel', onPointerUp],
+    ['keydown', () => handleKeyDown(engine)],
   ]
 }
 

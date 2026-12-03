@@ -14,7 +14,7 @@ export default function Work({ still = false }) {
   return (
     <div>
       <Heading title="Work" note={`${inWords(projects.length)} projects, strongest first.`} />
-      <div data-field-clear="" className={`label mt-10 hidden pb-3 text-ink-faint lg:grid ${WORK_COLS}`}>
+      <div className={`label mt-10 hidden pb-3 text-ink-faint lg:grid ${WORK_COLS}`}>
         <span>No.</span>
         <span>Project</span>
         <span>What it is</span>

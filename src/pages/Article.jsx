@@ -24,7 +24,7 @@ export default function Article() {
   return (
     <>
       <EvalBar />
-      <article style={own.box} className={WRAP}>
+      <article style={own.box} data-grid-zone="article" className={WRAP}>
         <BackBar to="/writing" morph={`post-${post.slug}`} label="Writing" number={post.no} total={posts.length} />
         <Headline post={post} morph={own} />
         <div className="mt-14 space-y-6">
@@ -34,7 +34,7 @@ export default function Article() {
         </div>
         <NextPost next={posts[index + 1]} />
       </article>
-      <div className="mt-24">
+      <div data-grid-zone="contact" className="mt-24">
         <Footer />
       </div>
     </>

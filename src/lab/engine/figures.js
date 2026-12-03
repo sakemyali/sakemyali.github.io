@@ -1,4 +1,3 @@
-import { PAINTERS } from '../painters.js'
 import { PITCH, SCATTER_MS } from './constants.js'
 import { tileAt } from './grid.js'
 
@@ -15,14 +14,48 @@ function advanceReveal(held, seen, reduced, now) {
   return shown
 }
 
-function paintFigure(engine, figure, firstRow, lastRow, shown, time) {
+function isStateful(figure) {
+  return typeof figure.painter === 'object'
+}
+
+function heatReader(engine, figure) {
+  const { grid } = engine
+  return (col, row) => {
+    const i = tileAt(grid, figure.firstCol + col, figure.firstRow + row)
+    return i < 0 ? 0 : grid.heat[i]
+  }
+}
+
+function instanceFor(engine, figure) {
+  const held = engine.instances.get(figure.element)
+  if (held && held.cols === figure.cols && held.rows === figure.rows) return held
+  const instance = { cols: figure.cols, rows: figure.rows, figure: figure.painter.create(figure.cols, figure.rows), stepped: false }
+  engine.instances.set(figure.element, instance)
+  return instance
+}
+
+function stepInstance(engine, figure, dt) {
+  const instance = instanceFor(engine, figure)
+  if (engine.grid.reduced && instance.stepped) return instance.figure
+  instance.figure.step(engine.grid.reduced ? 0 : dt, heatReader(engine, figure))
+  instance.stepped = true
+  return instance.figure
+}
+
+function levelReader(engine, figure, seen, dt, time) {
+  if (!isStateful(figure)) return (col, row) => figure.painter(col, row, figure.cols, figure.rows, time)
+  const stateful = seen ? stepInstance(engine, figure, dt) : instanceFor(engine, figure).figure
+  return (col, row) => stateful.level(col, row)
+}
+
+function paintFigure(engine, figure, rows, shown, levelAt) {
   const { grid, figureTone } = engine
   let changed = false
-  for (let row = firstRow; row <= lastRow; row++) {
+  for (let row = rows.first; row <= rows.last; row++) {
     for (let col = 0; col < figure.cols; col++) {
       const i = tileAt(grid, figure.firstCol + col, row)
       if (i < 0) continue
-      const tone = engine.reveal[i] < shown ? figure.paint(col, row - figure.firstRow, figure.cols, figure.rows, time) : 0
+      const tone = engine.reveal[i] < shown ? levelAt(col, row - figure.firstRow) : 0
       if (figureTone[i] === tone) continue
       figureTone[i] = tone
       changed = true
@@ -31,7 +64,11 @@ function paintFigure(engine, figure, firstRow, lastRow, shown, time) {
   return changed
 }
 
-export function paintFigures(engine) {
+function keepsDrawing(figure, seen) {
+  return seen && (figure.name === 'hero' || isStateful(figure))
+}
+
+export function paintFigures(engine, dt) {
   const { grid } = engine
   const time = grid.reduced ? 0 : (performance.now() - engine.born) / 1000
   const top = Math.floor(grid.view.top / PITCH) - 1
@@ -44,11 +81,10 @@ export function paintFigures(engine) {
     const seen = figure.firstRow <= bottom && lastFigureRow >= top
     const shown = advanceReveal(engine.waits.get(figure.element), seen, grid.reduced, now)
     if (shown >= 0 && shown < 1) live = true
-    const firstRow = Math.max(figure.firstRow, grid.base)
-    const lastRow = Math.min(lastFigureRow, grid.base + grid.rows - 1)
-    if (firstRow > lastRow) continue
-    if (figure.paint === PAINTERS.hero && seen) live = true
-    if (paintFigure(engine, figure, firstRow, lastRow, shown, time)) changed = true
+    const rows = { first: Math.max(figure.firstRow, grid.base), last: Math.min(lastFigureRow, grid.base + grid.rows - 1) }
+    if (rows.first > rows.last) continue
+    if (keepsDrawing(figure, seen)) live = true
+    if (paintFigure(engine, figure, rows, shown, levelReader(engine, figure, seen, dt, time))) changed = true
   }
   return { changed, live: live && !grid.reduced }
 }

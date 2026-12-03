@@ -39,10 +39,10 @@ export const FIRST = {
 
 export const ROUTE = { self: 0.22, selfSpread: 0.16, selfGap: 0.04, fillAt: 0.24, fill: 0.3, fillSpread: 0.18, fillGap: 0.05, fade: 0.25 }
 
-export const PARTS = '[data-part], h1, h2, h3, p, nav, hr, figure, [data-grid-figure], canvas:not(.notch-cells), .notch:not(.notch-tag), button, li'
+export const PARTS = '[data-part], h1, h2, h3, p, nav, hr, figure, [data-grid-figure], canvas:not(.notch-cells), .notch, button, li'
 export const GRID = '[data-grid-figure]'
 export const FIGURES = '[data-grid-figure], figure, canvas:not(.notch-cells)'
-export const BUTTONS = '.notch:not(.notch-tag), button'
+export const BUTTONS = '.notch, button'
 
 export const NEVER = 1e9
 

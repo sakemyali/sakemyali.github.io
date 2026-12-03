@@ -5,7 +5,7 @@ import Block from "./Blocks";
 function SectionTitle({ section, index }) {
   return (
     <Plan name={`${section.id}/title`}>
-      <h2 data-field-clear className="flex items-baseline gap-3 text-[26px] text-ink">
+      <h2 className="flex items-baseline gap-3 text-[26px] text-ink">
         <span className="inline-flex items-center gap-2 self-center font-mono text-[12px] text-ink-soft">
           <span className="inline-block size-[6px] shrink-0 bg-accent" aria-hidden="true" />
           {twoDigits(index + 1)}

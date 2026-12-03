@@ -7,7 +7,7 @@ export default function NextProject({ next, total }) {
   return (
     <Plan name="next">
       <MorphLink to={`/project/${next.slug}`} morph={`project-${next.slug}`} style={morph.box} className="group grid grid-cols-1 items-center gap-8 border-y-2 border-ink py-8 md:grid-cols-[minmax(0,1fr)_238px]">
-        <div data-field-clear>
+        <div>
           <div className="label text-[12px] text-ink-faint">
             Next · {next.no} / {twoDigits(total)}
           </div>

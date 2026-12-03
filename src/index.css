@@ -96,11 +96,6 @@
     transition: background-color 200ms var(--ease-out);
   }
 
-  .notch-tag {
-    --s: 3px;
-    cursor: default;
-  }
-
   .notch:focus-visible {
     clip-path: none;
   }
@@ -468,8 +463,9 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 0;
+  width: 100%;
   height: 0;
+  overflow-x: clip;
   z-index: 40;
   pointer-events: none;
 }

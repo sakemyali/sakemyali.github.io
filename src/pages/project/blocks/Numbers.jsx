@@ -9,7 +9,7 @@ function NumberCell({ item }) {
 
 export default function Numbers({ items }) {
   return (
-    <div data-field-clear className="grid grid-cols-1 gap-6 border-t-2 border-ink pt-5 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 border-t-2 border-ink pt-5 sm:grid-cols-3">
       {items.map((item) => (
         <NumberCell key={item.label} item={item} />
       ))}

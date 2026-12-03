@@ -10,17 +10,15 @@ export function createEngineState(canvas, { variant, palette, reduced, page }) {
     born: performance.now(),
     variant,
     look: shadesFor(palette),
-    clearance: new Uint8Array(0),
     grain: new Float32Array(0),
-    dropout: new Uint8Array(0),
     reveal: new Float32Array(0),
     figureTone: new Uint8Array(0),
-    clears: [],
+    overlay: new Uint8Array(0),
+    instances: new WeakMap(),
     figures: [],
     heroBottom: Infinity,
     trail: null,
     waits: new WeakMap(),
-    serial: 1,
     dpr: 1,
     raf: 0,
     last: 0,
@@ -30,8 +28,11 @@ export function createEngineState(canvas, { variant, palette, reduced, page }) {
     starts: new Int32Array(BAND_COUNT),
     order: new Int32Array(0),
     bucket: new Int32Array(0),
-    pointer: { x: -1e4, y: -1e4, inside: false },
+    pointer: { x: -1e4, y: -1e4, inside: false, skipped: false, held: false, activeAt: 0 },
+    fighter: null,
+    spentAt: -1,
+    idleTimer: 0,
   }
-  engine.grid = createGrid(engine, reduced)
+  engine.grid = createGrid(reduced)
   return engine
 }
