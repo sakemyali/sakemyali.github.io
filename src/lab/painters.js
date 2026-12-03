@@ -2,6 +2,7 @@ import { INITIAL_FIELD, inField } from '../figures/terrain/field.js'
 import { gaussian, seeded } from '../lib/pixel.js'
 import { widestSpread } from './figures/randomWalk.js'
 import { createMonteCarlo } from './figures/monteCarlo.js'
+import { createStrands } from './figures/strands/strands.js'
 
 const memo = new Map()
 
@@ -156,6 +157,7 @@ function pipeline(col, row, cols, rows) {
 
 export const PAINTERS = {
   hero: { create: createMonteCarlo },
+  experience: { create: createStrands },
   'options-pricing': options,
   'layered-security-bench': layers,
   fyp: chain,
