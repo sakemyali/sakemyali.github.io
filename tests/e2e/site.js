@@ -21,6 +21,30 @@ export function projectBySlug(slug) {
   return projects.find((project) => project.slug === slug)
 }
 
+export function workRow(page, project) {
+  return page.locator('#work li').filter({ has: page.locator(`a[href="/project/${project.slug}"]`) }).first()
+}
+
+function proofs(page, project) {
+  return workRow(page, project).locator('div:has(> ul)')
+}
+
+function proofsHeight(page, project) {
+  return proofs(page, project).evaluate((element) => element.getBoundingClientRect().height)
+}
+
+export async function expectProofsOpen(page, project) {
+  await expect(proofs(page, project)).not.toHaveAttribute('inert')
+  await expect(proofs(page, project)).toHaveCSS('opacity', '1')
+  await expect.poll(() => proofsHeight(page, project)).toBeGreaterThan(0)
+  await expect(proofs(page, project)).toContainText(project.proofs[0].claim)
+}
+
+export async function expectProofsClosed(page, project) {
+  await expect(proofs(page, project)).toHaveAttribute('inert')
+  await expect.poll(() => proofsHeight(page, project)).toBe(0)
+}
+
 export function loaderCover(page) {
   return page.locator('.loader-cover')
 }
@@ -31,6 +55,10 @@ export function heading(page) {
 
 export function navLink(page, name) {
   return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${name}`) })
+}
+
+export function siteNameLink(page) {
+  return page.locator('[data-topbar]').getByRole('link', { name: person.name })
 }
 
 export function hasLoader(path) {

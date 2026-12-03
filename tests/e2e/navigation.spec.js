@@ -1,8 +1,19 @@
 import { expect, test } from '@playwright/test'
-import { firstProject, heading, navLink, open } from './site.js'
+import {
+  expectProofsClosed,
+  expectProofsOpen,
+  firstProject,
+  heading,
+  navLink,
+  open,
+  projectBySlug,
+  siteNameLink,
+} from './site.js'
 
-const PROJECT_PATH = `/project/${firstProject.slug}`
+const LATER_ROW = projectBySlug('ichack26')
+const LAST_ROW = projectBySlug('minishell')
 const ROW_TOP = 150
+const SECTION_OFFSET = 96
 const MAX_TABS = 80
 
 const TARGETS = [
@@ -11,33 +22,53 @@ const TARGETS = [
   { name: 'Contact', url: '/writing#contact', section: '#contact' },
 ]
 
-function rowLink(page) {
-  return page.locator(`#work a[href="${PROJECT_PATH}"]`).first()
+function projectPath(project) {
+  return `/project/${project.slug}`
+}
+
+function rowLink(page, project) {
+  return page.locator(`#work a[href="${projectPath(project)}"]`).first()
 }
 
 function scrollY(page) {
   return page.evaluate(() => Math.round(window.scrollY))
 }
 
-async function placeRowNearTop(page) {
-  await rowLink(page).evaluate((el, top) => {
-    const y = el.getBoundingClientRect().top + window.scrollY - top
+function workTop(page) {
+  return page.locator('#work').evaluate((element) => Math.round(element.getBoundingClientRect().top))
+}
+
+async function placeRowNearTop(page, project) {
+  await rowLink(page, project).evaluate((element, top) => {
+    const y = element.getBoundingClientRect().top + window.scrollY - top
     window.scrollTo(0, y)
   }, ROW_TOP)
-  await expect(rowLink(page)).toBeInViewport()
+  await expect(rowLink(page, project)).toBeInViewport()
   return scrollY(page)
 }
 
-async function landsOnProject(page) {
-  await expect(page).toHaveURL(PROJECT_PATH)
-  await expect(heading(page)).toContainText(firstProject.title)
+async function openRowByFocus(page, project) {
+  await rowLink(page, project).focus()
+  await expectProofsOpen(page, project)
 }
 
-async function returnsToRow(page) {
+async function landsOnProject(page, project) {
+  await expect(page).toHaveURL(projectPath(project))
+  await expect(heading(page)).toContainText(project.title)
+}
+
+async function leaveThroughRow(page, project) {
+  const before = await placeRowNearTop(page, project)
+  await rowLink(page, project).click()
+  await landsOnProject(page, project)
+  return before
+}
+
+async function returnsToRow(page, project, url) {
   await page.goBack()
-  await expect(page).toHaveURL('/')
-  await expect(rowLink(page)).toBeFocused()
-  await expect(rowLink(page)).toBeInViewport()
+  await expect(page).toHaveURL(url)
+  await expect(rowLink(page, project)).toBeFocused()
+  await expect(rowLink(page, project)).toBeInViewport()
 }
 
 function focusedHref(page) {
@@ -61,20 +92,41 @@ async function reachesSection(page, target) {
 test.describe('project rows', () => {
   test('a click on a row opens its project and Back returns to the row', async ({ page }) => {
     await open(page, '/')
-    await placeRowNearTop(page)
-    await rowLink(page).click()
-    await landsOnProject(page)
-    await returnsToRow(page)
+    await leaveThroughRow(page, firstProject)
+    await returnsToRow(page, firstProject, '/')
   })
 
-  test('Back restores the exact scroll position', async ({ page }) => {
+  test('Back restores the exact scroll position and the row that was open', async ({ page }) => {
     await open(page, '/')
-    const before = await placeRowNearTop(page)
-    await rowLink(page).click()
-    await landsOnProject(page)
-    await page.goBack()
-    await expect(rowLink(page)).toBeFocused()
+    await openRowByFocus(page, LATER_ROW)
+    await expectProofsClosed(page, firstProject)
+    const before = await leaveThroughRow(page, LATER_ROW)
+    await returnsToRow(page, LATER_ROW, '/')
     await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
+    await expectProofsOpen(page, LATER_ROW)
+    await expectProofsClosed(page, firstProject)
+  })
+
+  test('Back to a /#work entry returns to the row, not to the top of the section', async ({ page }) => {
+    await open(page, '/#work')
+    await expect.poll(() => workTop(page)).toBe(SECTION_OFFSET)
+    await openRowByFocus(page, LAST_ROW)
+    const before = await leaveThroughRow(page, LAST_ROW)
+    await returnsToRow(page, LAST_ROW, '/#work')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
+    await expectProofsOpen(page, LAST_ROW)
+  })
+
+  test('going Home through the site name starts Home at the top with the first row open', async ({ page }) => {
+    await open(page, '/')
+    await openRowByFocus(page, LATER_ROW)
+    await leaveThroughRow(page, LATER_ROW)
+    await siteNameLink(page).click()
+    await expect(page).toHaveURL('/')
+    await expect(heading(page)).toBeInViewport()
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
+    await expectProofsOpen(page, firstProject)
+    await expectProofsClosed(page, LATER_ROW)
   })
 
   test('the keyboard reaches a row through the skip link and opens it', async ({ page }) => {
@@ -83,11 +135,11 @@ test.describe('project rows', () => {
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.locator('#content')).toBeFocused()
-    await tabTo(page, PROJECT_PATH)
+    await tabTo(page, projectPath(firstProject))
     await page.keyboard.press('Enter')
-    await landsOnProject(page)
+    await landsOnProject(page, firstProject)
     await expect(heading(page)).toBeFocused()
-    await returnsToRow(page)
+    await returnsToRow(page, firstProject, '/')
   })
 })
 

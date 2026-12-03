@@ -1,34 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { firstProject, open, projectBySlug } from './site.js'
+import { expectProofsClosed, expectProofsOpen, firstProject, open, projectBySlug, workRow } from './site.js'
 
 const OPTIONS = projectBySlug('options-pricing')
 const FIRST_ROW = firstProject
 const HOVER_ROW = projectBySlug('fyp')
 const FOCUS_ROW = projectBySlug('ichack26')
-
-function workRow(page, project) {
-  return page.locator('#work li').filter({ has: page.locator(`a[href="/project/${project.slug}"]`) }).first()
-}
-
-function proofs(page, project) {
-  return workRow(page, project).locator('div:has(> ul)')
-}
-
-function proofsHeight(page, project) {
-  return proofs(page, project).evaluate((element) => element.getBoundingClientRect().height)
-}
-
-async function expectProofsOpen(page, project) {
-  await expect(proofs(page, project)).not.toHaveAttribute('inert')
-  await expect(proofs(page, project)).toHaveCSS('opacity', '1')
-  await expect.poll(() => proofsHeight(page, project)).toBeGreaterThan(0)
-  await expect(proofs(page, project)).toContainText(project.proofs[0].claim)
-}
-
-async function expectProofsClosed(page, project) {
-  await expect(proofs(page, project)).toHaveAttribute('inert')
-  await expect.poll(() => proofsHeight(page, project)).toBe(0)
-}
 
 function firstCodeBlock(project) {
   return project.sections.flatMap((section) => section.blocks).find((block) => block.type === 'code')
