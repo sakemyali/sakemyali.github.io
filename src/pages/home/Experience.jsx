@@ -1,14 +1,14 @@
-import { useState } from "react";
 import { experience } from "../../data/index.js";
 import DrawRule from "./DrawRule.jsx";
 import Heading from "./Heading.jsx";
 import ExperienceRow from "./ExperienceRow.jsx";
+import useRowFocus from "./useRowFocus.js";
 import StrandsFigure from "./StrandsFigure.jsx";
 import { SPLIT } from "./layout.js";
 import { plural } from "./words.js";
 
 export default function Experience() {
-  const [focus, setFocus] = useState(null);
+  const { focus, handlersFor } = useRowFocus();
 
   return (
     <div className={SPLIT}>
@@ -23,8 +23,7 @@ export default function Experience() {
               entry={entry}
               active={focus === index}
               dim={focus !== null && focus !== index}
-              onFocus={() => setFocus(index)}
-              onClear={() => setFocus(null)}
+              {...handlersFor(index)}
             />
           ))}
         </ul>
