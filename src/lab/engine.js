@@ -20,6 +20,7 @@ function setVariant(engine, variant) {
 
 function destroy(engine, connection) {
   if (engine.raf) cancelAnimationFrame(engine.raf)
+  clearTimeout(engine.idleTimer)
   engine.raf = DESTROYED
   disconnect(connection)
 }

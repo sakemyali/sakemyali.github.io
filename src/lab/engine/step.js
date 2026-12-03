@@ -6,8 +6,15 @@ function decayShake(grid, dt) {
   if (grid.shake < 0.05) grid.shake = 0
 }
 
+function runEffects(grid, dt) {
+  const running = grid.effects
+  grid.effects = []
+  const kept = running.filter((effect) => effect.step(grid, dt))
+  grid.effects = [...kept, ...grid.effects]
+}
+
 export function stepTiles(grid, dt) {
-  grid.effects = grid.effects.filter((effect) => effect.step(grid, dt))
+  runEffects(grid, dt)
   decayShake(grid, dt)
   const cooling = coolingFactor(dt)
   let active = 0

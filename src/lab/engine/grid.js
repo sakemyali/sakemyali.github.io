@@ -44,6 +44,7 @@ function resetRow(engine, row) {
   const end = start + grid.cols
   for (const field of HEAT_FIELDS) grid[field].fill(0, start, end)
   engine.figureTone.fill(0, start, end)
+  engine.overlay.fill(0, start, end)
   for (let col = 0; col < grid.cols; col++) {
     grid.rx[start + col] = col * PITCH
     grid.ry[start + col] = row * PITCH
@@ -93,6 +94,7 @@ export function allocateTiles(engine) {
   engine.grain = new Float32Array(tileCount)
   engine.reveal = new Float32Array(tileCount)
   engine.figureTone = new Uint8Array(tileCount)
+  engine.overlay = new Uint8Array(tileCount)
   grid.effects = []
   for (let row = grid.base; row < grid.base + rows; row++) resetRow(engine, row)
 }

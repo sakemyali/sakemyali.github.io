@@ -55,7 +55,7 @@ function stepSchedule(play, grid, dt) {
 }
 
 export function playSchedule(grid, entries) {
-  entries.sort((a, b) => a.at - b.at)
+  entries.sort((earlier, later) => earlier.at - later.at)
   const play = { entries, lit: 0, settled: 0, time: 0 }
   grid.effects.push({ step: (current, dt) => stepSchedule(play, current, dt) })
 }

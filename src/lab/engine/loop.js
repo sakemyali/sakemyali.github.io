@@ -3,6 +3,7 @@ import { draw } from './draw.js'
 import { paintFigures } from './figures.js'
 import { scrollRows, scrollTop, targetBase } from './grid.js'
 import { holdPress } from './press.js'
+import { stepIdle } from '../idle/schedule.js'
 import { stepTiles } from './step.js'
 
 function isVisible() {
@@ -18,8 +19,8 @@ function brushes(engine) {
   return pointer.inside && !pointer.skipped && !engine.grid.reduced
 }
 
-function keepsRunning(engine, active, art) {
-  return Boolean(active || engine.grid.effects.length || engine.press || art.live)
+function keepsRunning(engine, active, art, fighting) {
+  return Boolean(active || engine.grid.effects.length || engine.press || art.live || fighting)
 }
 
 function frame(engine, now) {
@@ -30,13 +31,14 @@ function frame(engine, now) {
   grid.view.top = scrollTop(engine)
   scrollRows(engine, targetBase(engine))
   if (engine.press) holdPress(engine, now, dt)
-  if (brushes(engine)) paintBrush(engine, dt)
+  if (brushes(engine)) paintBrush(engine)
   else engine.trail = null
+  const fighting = stepIdle(engine, now, dt)
   const active = stepTiles(grid, dt)
-  const art = paintFigures(engine)
+  const art = paintFigures(engine, dt)
   if (active || engine.dirty || art.changed) draw(engine)
   engine.dirty = false
-  if (keepsRunning(engine, active, art) && isVisible()) requestFrame(engine)
+  if (keepsRunning(engine, active, art, fighting) && isVisible()) requestFrame(engine)
 }
 
 export function wake(engine) {

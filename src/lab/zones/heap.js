@@ -2,13 +2,13 @@ export function createHeap() {
   return { keys: [], values: [] }
 }
 
-function swap(heap, a, b) {
-  const key = heap.keys[a]
-  const value = heap.values[a]
-  heap.keys[a] = heap.keys[b]
-  heap.values[a] = heap.values[b]
-  heap.keys[b] = key
-  heap.values[b] = value
+function swap(heap, first, second) {
+  const key = heap.keys[first]
+  const value = heap.values[first]
+  heap.keys[first] = heap.keys[second]
+  heap.values[first] = heap.values[second]
+  heap.keys[second] = key
+  heap.values[second] = value
 }
 
 function siftUp(heap, index) {

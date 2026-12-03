@@ -4,16 +4,17 @@ import { scrollTop } from './grid.js'
 import { wake } from './loop.js'
 
 function figureFor(engine, element, top) {
-  const paint = PAINTERS[element.getAttribute(FIGURE_ATTRIBUTE)]
+  const name = element.getAttribute(FIGURE_ATTRIBUTE)
+  const painter = PAINTERS[name]
   const rect = element.getBoundingClientRect()
-  if (!paint) return null
+  if (!painter) return null
   const firstCol = Math.max(0, Math.ceil(rect.left / PITCH))
   const firstRow = Math.ceil((rect.top + top) / PITCH)
   const cols = Math.min(engine.grid.cols, Math.floor(rect.right / PITCH)) - firstCol
   const rows = Math.floor((rect.bottom + top) / PITCH) - firstRow
   if (cols < 2 || rows < 2) return null
   if (!engine.waits.has(element)) engine.waits.set(element, { waiting: !!element.closest(WAIT_SELECTOR), since: undefined })
-  return { element, paint, firstCol, firstRow, cols, rows }
+  return { element, name, painter, firstCol, firstRow, cols, rows }
 }
 
 function collectFigures(engine, top) {
@@ -26,7 +27,7 @@ function collectFigures(engine, top) {
 }
 
 function heroBottom(figures) {
-  const hero = figures.find((figure) => figure.paint === PAINTERS.hero)
+  const hero = figures.find((figure) => figure.name === 'hero')
   return hero ? (hero.firstRow + hero.rows) * PITCH : Infinity
 }
 
