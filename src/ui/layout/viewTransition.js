@@ -7,12 +7,12 @@ import { centreOn, isOnScreen } from './scroll.js'
 const MORPH_PARTS = ['box', 'figure', 'title']
 
 function scrollAfterSwap(transition, box) {
-  if (transition.location.hash) {
-    window.scrollTo(0, window.scrollY)
-    return
-  }
   if (transition.saved != null) {
     window.scrollTo(0, transition.saved)
+    return
+  }
+  if (transition.location.hash) {
+    window.scrollTo(0, window.scrollY)
     return
   }
   if (box) {
@@ -33,7 +33,7 @@ function fadeOffscreenMorph(transition) {
 }
 
 function focusAfterSwap(transition, box) {
-  if (transition.mode === 'back') focusRowLink(box)
+  if (transition.mode === 'back') focusRowLink(box, transition.fromPath)
   else focusHeading()
 }
 
@@ -45,7 +45,7 @@ function armBuild(transition) {
 export function swapView(transition) {
   if (transition.build) armBuild(transition)
   flushSync(() => {
-    if (transition.key) setMorphKey(transition.key)
+    setMorphKey(transition.key)
     transition.setView(transition.next)
   })
   const box = transition.mode === 'back' ? namedElements(transition.fromKey, 'box')[0] : null
@@ -72,6 +72,7 @@ export function runViewTransition(transition) {
   const stripped = dedupeNames()
   transition.root.dataset.morph = transition.mode
   transition.viewTransition = document.startViewTransition(() => swapView(transition))
+  transition.next.settled = transition.viewTransition.finished
   transition.viewTransition.ready.catch(() => {})
   transition.viewTransition.finished
     .finally(() => endViewTransition(transition, stripped))

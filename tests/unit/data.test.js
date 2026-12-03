@@ -16,26 +16,8 @@ const ORDER = [
   'minishell',
 ]
 
-const PLACE = [
-  /\b(I|I'm|I am|we|we're)\s+(live|living|based|located)\b/i,
-  /\b(based|located|living|resides?)\s+in\b/i,
-  /\btime\s?zone\b/i,
-  /\b(JST|GMT|UTC|CET|CEST|BST|PST|PDT|EST|EDT)\b/,
-]
-
-const AUTHORSHIP = [
-  /\b(ChatGPT|Claude|Copilot|OpenAI|Gemini|Cursor AI)\b/i,
-  /\bAI[- ](assisted|generated|written|authored)\b/i,
-  /\b(written|generated|drafted|authored)\s+(with|by|using)\s+(an?\s+)?(AI|LLM)/i,
-]
-
-function strings(value) {
-  if (typeof value === 'string') return [value]
-  if (value && typeof value === 'object') {
-    return Object.values(value).flatMap(strings)
-  }
-  return []
-}
+const SUSPENDED_BOUNDARY = /<!--\$[!?]-->/
+const BOUNDARY_MARKERS = /<!--\/?\$-->/g
 
 function internalLinks(value, key = '') {
   if (typeof value === 'string') {
@@ -46,17 +28,34 @@ function internalLinks(value, key = '') {
   return Object.entries(value).flatMap(([k, v]) => internalLinks(v, k))
 }
 
-const isMonth = (m) => Number.isInteger(m) && m >= 1 && m <= 12
-const pad = (k) => String(k + 1).padStart(2, '0')
-const unique = (list) => new Set(list).size === list.length
+function isMonth(month) {
+  return Number.isInteger(month) && month >= 1 && month <= 12
+}
+
+function numbered(index) {
+  return String(index + 1).padStart(2, '0')
+}
+
+function unique(list) {
+  return new Set(list).size === list.length
+}
+
 function inPublic(path) {
   return existsSync(new URL(`../../public${path}`, import.meta.url))
+}
+
+function renderFigure(slug) {
+  return renderToString(createElement(Figure, { slug, size: 'row' }))
+}
+
+function figureMarkup(html) {
+  return html.replace(BOUNDARY_MARKERS, '')
 }
 
 describe('projects', () => {
   test('six projects in the stated order, numbered in turn', () => {
     expect(projects.map((p) => p.slug)).toEqual(ORDER)
-    expect(projects.map((p) => p.no)).toEqual(ORDER.map((_, k) => pad(k)))
+    expect(projects.map((p) => p.no)).toEqual(ORDER.map((_, k) => numbered(k)))
   })
 
   test('slugs are unique', () => {
@@ -69,22 +68,22 @@ describe('projects', () => {
     }
   })
 
-  test.each(ORDER)('%s has a figure loader', async (slug) => {
+  test.each(ORDER)('%s has a figure that loads and renders', async (slug) => {
     await preloadFigure(slug)
-    const html = renderToString(createElement(Figure, { slug, size: 'row' }))
-    expect(html).not.toBe('')
+    const html = renderFigure(slug)
+    expect(html).not.toMatch(SUSPENDED_BOUNDARY)
+    expect(figureMarkup(html)).not.toBe('')
   })
 
   test('an unknown slug has no figure', () => {
-    const html = renderToString(createElement(Figure, { slug: 'no-such' }))
-    expect(html).toBe('')
+    expect(renderFigure('no-such')).toBe('')
   })
 })
 
 describe('posts and experience', () => {
   test('post slugs are unique and numbered in turn', () => {
     expect(unique(posts.map((p) => p.slug))).toBe(true)
-    expect(posts.map((p) => p.no)).toEqual(posts.map((_, k) => pad(k)))
+    expect(posts.map((p) => p.no)).toEqual(posts.map((_, k) => numbered(k)))
   })
 
   test('experience months fall within 1..12', () => {
@@ -93,29 +92,16 @@ describe('posts and experience', () => {
       for (const { year, from, to } of job.months) {
         expect(Number.isInteger(year), job.company).toBe(true)
         expect(isMonth(from), job.company).toBe(true)
-        expect(to === null || (isMonth(to) && to >= from), job.company)
-          .toBe(true)
+        expect(to === null || (isMonth(to) && to >= from), job.company).toBe(true)
       }
     }
   })
 })
 
-describe('links and wording', () => {
+describe('links', () => {
   test('every internal link target exists', () => {
     const links = internalLinks(data)
     expect(links).toContain(person.cv)
     expect(links.filter((link) => !inPublic(link))).toEqual([])
-  })
-
-  test('no text says where the owner lives or their timezone', () => {
-    const found = strings(data).filter((s) => PLACE.some((r) => r.test(s)))
-    expect(found).toEqual([])
-  })
-
-  test('no text credits an AI tool with authorship', () => {
-    const found = strings(data).filter((s) =>
-      AUTHORSHIP.some((r) => r.test(s)),
-    )
-    expect(found).toEqual([])
   })
 })

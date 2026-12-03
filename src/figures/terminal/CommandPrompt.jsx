@@ -7,15 +7,29 @@ function caretOf(target) {
   return { index: target.selectionStart || 0, scroll: target.scrollLeft };
 }
 
+function replaceInput(prompt, command) {
+  prompt.setInput(command);
+  prompt.setCursor({ index: command.length, scroll: 0 });
+}
+
+function recall(event, prompt) {
+  event.preventDefault();
+  const next = recallIndex(prompt.historyIndex, prompt.history.length, event.key);
+  prompt.setHistoryIndex(next);
+  replaceInput(prompt, recalledCommand(prompt.history, next));
+}
+
+function complete(event, prompt) {
+  const command = completeCommand(prompt.input);
+  if (command === null) return;
+  event.preventDefault();
+  replaceInput(prompt, command);
+}
+
 export function CommandPrompt({ history, onRun }) {
   const [input, setInput] = useState('');
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [cursor, setCursor] = useState(START_CURSOR);
-
-  function replaceInput(command) {
-    setInput(command);
-    setCursor({ index: command.length, scroll: 0 });
-  }
 
   function submit(event) {
     event.preventDefault();
@@ -26,23 +40,10 @@ export function CommandPrompt({ history, onRun }) {
     setHistoryIndex(-1);
   }
 
-  function recall(event) {
-    event.preventDefault();
-    const next = recallIndex(historyIndex, history.length, event.key);
-    setHistoryIndex(next);
-    replaceInput(recalledCommand(history, next));
-  }
-
-  function complete(event) {
-    const command = completeCommand(input);
-    if (command === null) return;
-    event.preventDefault();
-    replaceInput(command);
-  }
-
   function handleKeyDown(event) {
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') recall(event);
-    if (event.key === 'Tab') complete(event);
+    const prompt = { input, history, historyIndex, setInput, setCursor, setHistoryIndex };
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') recall(event, prompt);
+    if (event.key === 'Tab') complete(event, prompt);
   }
 
   function handleChange(event) {

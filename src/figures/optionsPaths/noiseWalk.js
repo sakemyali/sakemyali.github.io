@@ -1,7 +1,7 @@
 const float32 = Math.fround;
 
-function hash(n) {
-  const value = float32(float32(Math.sin(float32(n * float32(91.3458)))) * float32(47453.5453));
+function hash(position) {
+  const value = float32(float32(Math.sin(float32(position * float32(91.3458)))) * float32(47453.5453));
   return float32(value - Math.floor(value));
 }
 

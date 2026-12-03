@@ -1,37 +1,90 @@
 import { expect, test } from '@playwright/test'
-import { firstProject, heading, open } from './site.js'
+import {
+  expectProofsClosed,
+  expectProofsOpen,
+  firstProject,
+  heading,
+  navLink,
+  open,
+  postBySlug,
+  projectBySlug,
+  siteNameLink,
+} from './site.js'
 
-const PROJECT_PATH = `/project/${firstProject.slug}`
+const LATER_ROW = projectBySlug('ichack26')
+const LAST_ROW = projectBySlug('minishell')
+const LISTED_POST = postBySlug('the-cheapest-move')
 const ROW_TOP = 150
+const SECTION_OFFSET = 96
 const MAX_TABS = 80
 
-function rowLink(page) {
-  return page.locator(`#work a[href="${PROJECT_PATH}"]`).first()
+const TARGETS = [
+  { name: 'Work', url: '/#work', section: '#work' },
+  { name: 'Experience', url: '/#experience', section: '#experience' },
+  { name: 'Contact', url: '/writing#contact', section: '#contact' },
+]
+
+function projectPath(project) {
+  return `/project/${project.slug}`
+}
+
+function rowLink(page, project) {
+  return page.locator(`#work a[href="${projectPath(project)}"]`).first()
 }
 
 function scrollY(page) {
   return page.evaluate(() => Math.round(window.scrollY))
 }
 
-async function placeRowNearTop(page) {
-  await rowLink(page).evaluate((el, top) => {
-    const y = el.getBoundingClientRect().top + window.scrollY - top
+function workTop(page) {
+  return page.locator('#work').evaluate((element) => Math.round(element.getBoundingClientRect().top))
+}
+
+function postLink(page, post) {
+  return page.locator(`main li a[href="/writing/${post.slug}"]`)
+}
+
+function backLink(page, label) {
+  return page.getByRole('link', { name: `← ${label}` })
+}
+
+async function placeNearTop(page, link) {
+  await link.evaluate((element, top) => {
+    const y = element.getBoundingClientRect().top + window.scrollY - top
     window.scrollTo(0, y)
   }, ROW_TOP)
-  await expect(rowLink(page)).toBeInViewport()
+  await expect(link).toBeInViewport()
   return scrollY(page)
 }
 
-async function landsOnProject(page) {
-  await expect(page).toHaveURL(PROJECT_PATH)
-  await expect(heading(page)).toContainText(firstProject.title)
+async function expectReturnedTo(page, link, before) {
+  await expect(link).toBeFocused()
+  await expect(link).toBeInViewport()
+  await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
 }
 
-async function returnsToRow(page) {
+async function openRowByFocus(page, project) {
+  await rowLink(page, project).focus()
+  await expectProofsOpen(page, project)
+}
+
+async function landsOnProject(page, project) {
+  await expect(page).toHaveURL(projectPath(project))
+  await expect(heading(page)).toContainText(project.title)
+}
+
+async function leaveThroughRow(page, project) {
+  const before = await placeNearTop(page, rowLink(page, project))
+  await rowLink(page, project).click()
+  await landsOnProject(page, project)
+  return before
+}
+
+async function returnsToRow(page, project, url) {
   await page.goBack()
-  await expect(page).toHaveURL('/')
-  await expect(rowLink(page)).toBeFocused()
-  await expect(rowLink(page)).toBeInViewport()
+  await expect(page).toHaveURL(url)
+  await expect(rowLink(page, project)).toBeFocused()
+  await expect(rowLink(page, project)).toBeInViewport()
 }
 
 function focusedHref(page) {
@@ -46,84 +99,91 @@ async function tabTo(page, href) {
   throw new Error(`Tab never reached ${href}`)
 }
 
-function nav(page, name) {
-  return page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: new RegExp(`^${name}`) })
+async function reachesSection(page, target) {
+  await navLink(page, target.name).click()
+  await expect(page).toHaveURL(target.url)
+  await expect(page.locator(target.section)).toBeInViewport()
 }
 
 test.describe('project rows', () => {
   test('a click on a row opens its project and Back returns to the row', async ({ page }) => {
     await open(page, '/')
-    await placeRowNearTop(page)
-    await rowLink(page).click()
-    await landsOnProject(page)
-    await returnsToRow(page)
+    await leaveThroughRow(page, firstProject)
+    await returnsToRow(page, firstProject, '/')
   })
 
-  test.fail(
-    'Back restores the exact scroll position (expected failure: the ' +
-      'returning row re-centres itself with scrollIntoView in ' +
-      'src/pages/home/Work.jsx, overriding the scroll Layout restores)',
-    async ({ page }) => {
-      await open(page, '/')
-      const before = await placeRowNearTop(page)
-      await rowLink(page).click()
-      await landsOnProject(page)
-      await page.goBack()
-      await expect(rowLink(page)).toBeFocused()
-      await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
-    },
-  )
+  test('Back restores the exact scroll position and the row that was open', async ({ page }) => {
+    await open(page, '/')
+    await openRowByFocus(page, LATER_ROW)
+    await expectProofsClosed(page, firstProject)
+    const before = await leaveThroughRow(page, LATER_ROW)
+    await returnsToRow(page, LATER_ROW, '/')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
+    await expectProofsOpen(page, LATER_ROW)
+    await expectProofsClosed(page, firstProject)
+  })
+
+  test('Back to a /#work entry returns to the row, not to the top of the section', async ({ page }) => {
+    await open(page, '/#work')
+    await expect.poll(() => workTop(page)).toBe(SECTION_OFFSET)
+    await openRowByFocus(page, LAST_ROW)
+    const before = await leaveThroughRow(page, LAST_ROW)
+    await returnsToRow(page, LAST_ROW, '/#work')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
+    await expectProofsOpen(page, LAST_ROW)
+  })
+
+  test('going Home through the site name starts Home at the top with the first row open', async ({ page }) => {
+    await open(page, '/')
+    await openRowByFocus(page, LATER_ROW)
+    await leaveThroughRow(page, LATER_ROW)
+    await siteNameLink(page).click()
+    await expect(page).toHaveURL('/')
+    await expect(heading(page)).toBeInViewport()
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
+    await expectProofsOpen(page, firstProject)
+    await expectProofsClosed(page, LATER_ROW)
+  })
+
+  test('"← Work" from a later row returns to that row, still open, where it was left', async ({ page }) => {
+    await open(page, '/')
+    await openRowByFocus(page, LATER_ROW)
+    const before = await leaveThroughRow(page, LATER_ROW)
+    await backLink(page, 'Work').dispatchEvent('click')
+    await expect(page).toHaveURL('/')
+    await expectReturnedTo(page, rowLink(page, LATER_ROW), before)
+    await expectProofsOpen(page, LATER_ROW)
+    await expectProofsClosed(page, firstProject)
+  })
+
+  test('"← Writing" from a listed post returns to its row where it was left', async ({ page }) => {
+    await open(page, '/writing')
+    const before = await placeNearTop(page, postLink(page, LISTED_POST))
+    await postLink(page, LISTED_POST).click()
+    await expect(page).toHaveURL(`/writing/${LISTED_POST.slug}`)
+    await expect(heading(page)).toContainText(LISTED_POST.title)
+    await backLink(page, 'Writing').dispatchEvent('click')
+    await expect(page).toHaveURL('/writing')
+    await expectReturnedTo(page, postLink(page, LISTED_POST), before)
+  })
 
   test('the keyboard reaches a row through the skip link and opens it', async ({ page }) => {
     await open(page, '/')
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('link', { name: 'Skip to content' }))
-      .toBeFocused()
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.locator('#content')).toBeFocused()
-    await tabTo(page, PROJECT_PATH)
+    await tabTo(page, projectPath(firstProject))
     await page.keyboard.press('Enter')
-    await landsOnProject(page)
+    await landsOnProject(page, firstProject)
     await expect(heading(page)).toBeFocused()
-    await returnsToRow(page)
+    await returnsToRow(page, firstProject, '/')
   })
 })
 
-const LOST_SCROLL =
-  'the URL changes but the page stays at the top: the smooth scrollIntoView ' +
-  'in seek(), src/ui/Layout.jsx, is lost during the view transition'
-
-const TARGETS = [
-  { name: 'Work', url: '/#work', section: '#work', known: LOST_SCROLL },
-  {
-    name: 'Experience',
-    url: '/#experience',
-    section: '#experience',
-    known: LOST_SCROLL,
-  },
-  { name: 'Contact', url: '/writing#contact', section: '#contact' },
-]
-
-function topBarTitle(target) {
-  const title = `${target.name} reaches its section from another page`
-  return target.known ? `${title} (expected failure: ${target.known})` : title
-}
-
-function topBarTest(target) {
-  return target.known ? test.fail : test
-}
-
-async function reachesSection(page, target) {
-  await nav(page, target.name).click()
-  await expect(page).toHaveURL(target.url)
-  await expect(page.locator(target.section)).toBeInViewport()
-}
-
 test.describe('top bar', () => {
   for (const target of TARGETS) {
-    topBarTest(target)(topBarTitle(target), async ({ page }) => {
+    test(`${target.name} reaches its section from another page`, async ({ page }) => {
       await open(page, '/writing')
       await reachesSection(page, target)
     })
@@ -138,7 +198,7 @@ test.describe('top bar with reduced motion', () => {
   for (const target of TARGETS) {
     test(`${target.name} reaches its section from another page`, async ({ page }) => {
       await page.goto('/writing')
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(heading(page)).toBeVisible()
       await reachesSection(page, target)
     })
   }

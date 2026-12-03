@@ -43,16 +43,16 @@ function frameOf(track, rect, t) {
   const progress = track.text ? 1 : cubicInOut(fit(t, track.start, track.start + track.dur))
   let x = rect.left
   let y = rect.top
-  let w = rect.width * progress
-  const h = rect.height * progress
-  if (track.text && track.text.live) w = typedWidth(track.text, rect, t)
+  let width = rect.width * progress
+  const height = rect.height * progress
+  if (track.text && track.text.live) width = typedWidth(track.text, rect, t)
   if (track.nudge) {
     const remaining = 1 - cubicInOut(fit(t, track.nudge.t0, track.nudge.t1))
     x += track.nudge.dx * remaining
     y += track.nudge.dy * remaining
   }
-  const dw = track.text ? w : rect.width * progress
-  return { x, y, w, h, dw, dh: rect.height * progress, name: track.name }
+  const dw = track.text ? width : rect.width * progress
+  return { x, y, w: width, h: height, dw, dh: rect.height * progress, name: track.name }
 }
 
 function typedWidth(typing, rect, t) {

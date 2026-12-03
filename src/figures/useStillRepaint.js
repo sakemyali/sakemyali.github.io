@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { reducedMotion } from '../lib/pixel.js';
-
-const STILL_CELL = 14;
+import { CELL } from './terrain/field.js';
 
 function paintStill(canvas, draw, pointer) {
   const { width, height } = canvas.getBoundingClientRect();
@@ -11,9 +10,9 @@ function paintStill(canvas, draw, pointer) {
   draw(context, {
     width,
     height,
-    cols: Math.ceil(width / STILL_CELL),
-    rows: Math.ceil(height / STILL_CELL),
-    cell: STILL_CELL,
+    cols: Math.ceil(width / CELL),
+    rows: Math.ceil(height / CELL),
+    cell: CELL,
     pointer,
   });
 }

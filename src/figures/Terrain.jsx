@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePixelCanvas } from '../lib/pixel.js';
 import { useStillRepaint } from './useStillRepaint.js';
-import { INITIAL_FIELD, fieldCells } from './terrain/field.js';
+import { CELL, INITIAL_FIELD, fieldCells } from './terrain/field.js';
 import { INITIAL_FACTORS, slopeLength, soilLoss } from './terrain/erosion.js';
 import { drawTerrain } from './terrain/drawTerrain.js';
 import { FieldCanvas } from './terrain/FieldCanvas.jsx';
 import { FactorPanel } from './terrain/FactorPanel.jsx';
 
-const CELL = 14;
 const FACTOR_STYLE = `.terrain-factor{appearance:none;width:100%;height:14px;background:repeating-linear-gradient(to right,var(--ink,#0b0b0c) 0 12px,transparent 12px 14px);cursor:pointer}.terrain-factor::-webkit-slider-thumb{appearance:none;width:14px;height:22px;background:var(--page,#fff);border:2px solid var(--ink,#0b0b0c);border-radius:0}.terrain-factor::-moz-range-thumb{width:12px;height:20px;background:var(--page,#fff);border:2px solid var(--ink,#0b0b0c);border-radius:0}`;
 
 function useGridResize(ref, setDimensions) {
