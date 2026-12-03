@@ -1,4 +1,4 @@
-import { DESTROYED, WAIT_ATTRIBUTE } from './constants.js'
+import { BRUSH_SKIP_SELECTOR, DESTROYED, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
 import { beginPress, releasePress } from './press.js'
 import { measure, watchWaits } from './regions.js'
@@ -22,6 +22,7 @@ function handlePointerMove(engine, event) {
   engine.pointer.x = event.clientX
   engine.pointer.y = event.clientY
   engine.pointer.inside = true
+  engine.pointer.skipped = event.target instanceof Element && Boolean(event.target.closest(BRUSH_SKIP_SELECTOR))
   wake(engine)
 }
 

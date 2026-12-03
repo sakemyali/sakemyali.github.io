@@ -1,29 +1,7 @@
 import { PAINTERS } from '../painters.js'
-import { CLEAR_SELECTOR, FIGURE_ATTRIBUTE, FIGURE_SELECTOR, PITCH, REGION_PAD, TEXT_SELECTOR, WAIT_SELECTOR } from './constants.js'
-import { markClearance, scrollTop } from './grid.js'
+import { FIGURE_ATTRIBUTE, FIGURE_SELECTOR, PITCH, WAIT_SELECTOR } from './constants.js'
+import { scrollTop } from './grid.js'
 import { wake } from './loop.js'
-
-function paddedBox(rect, top) {
-  return { left: rect.left - REGION_PAD, right: rect.right + REGION_PAD, top: rect.top + top - REGION_PAD, bottom: rect.bottom + top + REGION_PAD }
-}
-
-function hasArea(rect) {
-  return rect.width > 0 && rect.height > 0
-}
-
-function collectClears(top) {
-  const range = document.createRange()
-  const clears = []
-  for (const element of document.querySelectorAll(CLEAR_SELECTOR)) {
-    const rect = element.getBoundingClientRect()
-    if (hasArea(rect)) clears.push(paddedBox(rect, top))
-  }
-  for (const element of document.querySelectorAll(TEXT_SELECTOR)) {
-    range.selectNodeContents(element)
-    for (const rect of range.getClientRects()) if (hasArea(rect)) clears.push(paddedBox(rect, top))
-  }
-  return clears
-}
 
 function figureFor(engine, element, top) {
   const paint = PAINTERS[element.getAttribute(FIGURE_ATTRIBUTE)]
@@ -67,14 +45,11 @@ export function watchWaits(engine) {
 }
 
 export function measure(engine) {
-  const { grid } = engine
   const top = scrollTop(engine)
-  engine.clears = collectClears(top)
   engine.figures = collectFigures(engine, top)
   engine.heroBottom = heroBottom(engine.figures)
   watchWaits(engine)
   engine.figureTone.fill(0)
-  for (let row = grid.base; row < grid.base + grid.rows; row++) markClearance(engine, row)
   engine.dirty = true
   wake(engine)
 }

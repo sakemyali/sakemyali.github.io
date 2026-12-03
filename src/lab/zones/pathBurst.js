@@ -1,7 +1,5 @@
-import { clamp } from '../../lib/motion.js'
 import { gaussian } from '../../lib/pixel.js'
 import { HALF, PITCH, UNIT } from '../engine/constants.js'
-import { paintTile } from './paint.js'
 
 function randomWalk(steps) {
   const lateral = [0]
@@ -11,13 +9,6 @@ function randomWalk(steps) {
 
 function walks(count, steps) {
   return Array.from({ length: count }, () => randomWalk(steps))
-}
-
-function ranks(values) {
-  const order = values.map((value, index) => [value, index]).sort((a, b) => a[0] - b[0])
-  const out = new Array(values.length)
-  for (let rank = 0; rank < order.length; rank++) out[order[rank][1]] = rank / Math.max(1, values.length - 1)
-  return out
 }
 
 function walkTile(grid, x, y, ux, uy, along, side) {
@@ -95,23 +86,10 @@ function stepWalkers(burst, grid, dt) {
   return burst.time < burst.out
 }
 
-function hold(grid, x, y, charge, dt) {
-  const sigma = PITCH * (5 + 25 * charge)
-  const core = 3.7 * (0.45 + 0.5 * charge)
-  const rise = 1 - Math.exp(-10 * dt)
-  grid.near(x, y, sigma * 2.6, (i, dx, dy, distance) => {
-    const target = Math.min(1, core * Math.exp(-(distance * distance) / (2 * sigma * sigma)))
-    if (target > grid.heat[i]) grid.heat[i] += (target - grid.heat[i]) * rise
-    if (grid.burn[i] < 0.05) grid.burn[i] = 0.05
-  })
-  grid.shake = Math.max(grid.shake, 1 + 3.5 * charge)
-}
-
-function fire(grid, x, y, power) {
-  const charge = clamp((power - 0.3) / 0.7)
+function fire(grid, x, y, charge) {
+  const power = 0.3 + 0.7 * charge
   startWave(grid, x, y, charge)
   stamp(grid, x, y, PITCH * (1 + 7.5 * charge), 1.4)
-  grid.shake = 4 + 16 * charge
   const count = Math.round(22 + 26 * power)
   const length = 12 + 22 * power
   const steps = Math.ceil(length) + 1
@@ -123,30 +101,10 @@ function fire(grid, x, y, power) {
   grid.effects.push({ step: (current, dt) => stepWalkers(burst, current, dt) })
 }
 
-function paintWalk(grid, x, y, walk, theta, steps, hue) {
-  const ux = Math.cos(theta)
-  const uy = Math.sin(theta)
-  for (let along = 1; along <= steps; along++) {
-    const i = walkTile(grid, x, y, ux, uy, along, walk[along])
-    if (i >= 0) paintTile(grid, i, hue)
-  }
-}
-
-function still(grid, x, y, power) {
-  const count = Math.round(22 + 26 * power)
-  const length = 12 + 22 * power
-  const steps = Math.ceil(length)
-  const lateral = walks(count, steps)
-  const hues = ranks(lateral.map((walk) => walk[steps]))
-  lateral.forEach((walk, index) => paintWalk(grid, x, y, walk, (index / count) * Math.PI * 2, steps, hues[index]))
-}
-
-export const paths = {
-  key: '5',
+export const pathBurst = {
+  key: '1',
   name: 'Path burst',
-  line: 'Holding builds heat under the press; letting go sends a ring of heat across the grid and fires several dozen random walks out from the point, like a Monte Carlo run fanning out, each one a trail of tiles burning hottest at its head and cooling behind it.',
+  line: 'Letting go sends banded rings of heat across the grid and fires several dozen random walks out from the point, like a Monte Carlo run fanning out, each one a trail of tiles burning hottest at its head and cooling behind it.',
   colour: 'heat, in stepped fire bands',
-  hold,
   fire,
-  still,
 }

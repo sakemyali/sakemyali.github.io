@@ -1,6 +1,4 @@
-import { HUES, LEVELS } from '../colour.js'
-import { CLEAR_EDGE, CLEAR_FULL, CUT, GREYS, HALF, HEAT_BASE, LIT, PITCH, PLAIN_BAND, SHADE_SPEED, SIZE, SURFACE, TINT_BASE, TONE_BASE, UNIT } from './constants.js'
-import { tileAt } from './grid.js'
+import { CUT, HEAT_BASE, LIT, PITCH, SIZE, SURFACE, TONE_BASE } from './constants.js'
 
 function shakeOffset(shake, dpr) {
   if (shake <= 0) return 0
@@ -26,56 +24,15 @@ function screenY(projection, y) {
   return Math.round(y * projection.dpr) - projection.lift + projection.shakeY
 }
 
-function clearanceUnder(engine, i, flying) {
-  const { grid } = engine
-  if (!flying) return engine.clearance[i]
-  const landing = tileAt(grid, Math.floor((grid.rx[i] + grid.ox[i] + HALF) / PITCH), Math.floor((grid.ry[i] + grid.oy[i] + HALF) / PITCH))
-  return landing >= 0 ? engine.clearance[landing] : 0
-}
-
-function isCleared(engine, i, flying) {
-  const level = clearanceUnder(engine, i, flying)
-  return level === CLEAR_FULL || (level === CLEAR_EDGE && engine.dropout[i] === 1)
-}
-
-function tintBand(grid, i) {
-  let amount = grid.tint[i]
-  if (!grid.reduced) {
-    const motion = Math.sqrt(grid.ox[i] * grid.ox[i] + grid.oy[i] * grid.oy[i]) / (UNIT * 1.2) + Math.sqrt(grid.vx[i] * grid.vx[i] + grid.vy[i] * grid.vy[i]) / (UNIT * 16)
-    if (motion < amount) amount = motion
-  }
-  const level = Math.min(LEVELS, Math.round(amount * LEVELS))
-  if (level <= 0) return 0
-  return TINT_BASE + Math.round(Math.min(1, Math.max(0, grid.hue[i])) * (HUES - 1)) * LEVELS + level - 1
-}
-
-function shadeBand(grid, i) {
-  const speed = Math.sqrt(grid.vx[i] * grid.vx[i] + grid.vy[i] * grid.vy[i])
-  const level = Math.min(GREYS.length, Math.round((speed / SHADE_SPEED) * GREYS.length))
-  return level > 0 ? 1 + level : 0
-}
-
-function colourBand(engine, i, flying) {
-  const { grid } = engine
-  const { bands } = engine.look
-  const glow = grid.heat[i] + engine.grain[i] * 0.12
-  if (grid.heat[i] > 0 && glow >= LIT) return HEAT_BASE + Math.min(bands - 1, Math.floor(((glow - LIT) / (1 - LIT)) * bands))
-  const tint = grid.tint[i] > 0 ? tintBand(grid, i) : 0
-  if (tint) return tint
-  if (engine.figureTone[i]) return TONE_BASE + engine.figureTone[i] - 1
-  if (flying && !grid.reduced) return shadeBand(grid, i)
-  return 0
-}
-
 function tileBand(engine, i) {
   const { grid } = engine
-  const y = grid.ry[i] + grid.oy[i] + grid.py[i] - grid.view.top
+  const { bands } = engine.look
+  const y = grid.ry[i] - grid.view.top
   if (y < -PITCH || y > grid.height) return -1
-  const flying = grid.ox[i] !== 0 || grid.oy[i] !== 0
-  const band = isCleared(engine, i, flying) ? 0 : colourBand(engine, i, flying)
-  if (band) return band
-  const pushed = Math.round(grid.px[i] * engine.dpr) !== 0 || Math.round(grid.py[i] * engine.dpr) !== 0
-  return pushed || flying ? PLAIN_BAND : 0
+  const glow = grid.heat[i] + engine.grain[i] * 0.12
+  if (grid.heat[i] > 0 && glow >= LIT) return HEAT_BASE + Math.min(bands - 1, Math.floor(((glow - LIT) / (1 - LIT)) * bands))
+  if (engine.figureTone[i]) return TONE_BASE + engine.figureTone[i] - 1
+  return 0
 }
 
 function classifyTiles(engine) {
@@ -114,35 +71,28 @@ function paintGridLines(engine, projection) {
   context.fill()
 }
 
-function addSquare(engine, projection, i, grow) {
+function addSquare(engine, projection, i, outset) {
   const { grid } = engine
-  const x = grid.rx[i] + grid.ox[i] + grid.px[i]
-  const y = grid.ry[i] + grid.oy[i] + grid.py[i]
+  const x = grid.rx[i]
+  const y = grid.ry[i]
   const left = screenX(projection, x)
   const top = screenY(projection, y)
-  const outset = grow < 0 ? projection.hair : 0
-  const extra = Math.abs(grow) * projection.hair
-  engine.context.rect(left - outset, top - outset, screenX(projection, x + SIZE) - left + extra, screenY(projection, y + SIZE) - top + extra)
+  const grow = outset * projection.hair
+  engine.context.rect(left - grow, top - grow, screenX(projection, x + SIZE) - left + 2 * grow, screenY(projection, y + SIZE) - top + 2 * grow)
 }
 
-function addSquares(engine, projection, from, to, grow) {
-  for (let k = from; k < to; k++) addSquare(engine, projection, engine.order[k], grow)
+function addSquares(engine, projection, from, to, outset) {
+  for (let k = from; k < to; k++) addSquare(engine, projection, engine.order[k], outset)
 }
 
 function paintTiles(engine, projection, total) {
   const { context, counts } = engine
-  const plain = counts[PLAIN_BAND]
-  context.fillStyle = CUT
-  context.beginPath()
-  addSquares(engine, projection, 0, plain, 1)
-  context.fill()
   context.fillStyle = SURFACE
   context.beginPath()
-  addSquares(engine, projection, 0, plain, 0)
-  addSquares(engine, projection, plain, total, -2)
+  addSquares(engine, projection, 0, total, 1)
   context.fill()
-  let start = plain
-  for (let band = PLAIN_BAND + 1; band < counts.length; band++) {
+  let start = 0
+  for (let band = 1; band < counts.length; band++) {
     const count = counts[band]
     if (!count) continue
     context.fillStyle = engine.look.lut[band]

@@ -2,8 +2,8 @@ import { paintBrush } from './brush.js'
 import { draw } from './draw.js'
 import { paintFigures } from './figures.js'
 import { scrollRows, scrollTop, targetBase } from './grid.js'
-import { stepTiles } from './motion.js'
 import { holdPress } from './press.js'
+import { stepTiles } from './step.js'
 
 function isVisible() {
   return document.visibilityState === 'visible'
@@ -13,8 +13,13 @@ function requestFrame(engine) {
   engine.raf = requestAnimationFrame((now) => frame(engine, now))
 }
 
-function keepsRunning(engine, moving, art) {
-  return Boolean(moving || engine.grid.effects.length || engine.press || art.live)
+function brushes(engine) {
+  const { pointer } = engine
+  return pointer.inside && !pointer.skipped && !engine.grid.reduced
+}
+
+function keepsRunning(engine, active, art) {
+  return Boolean(active || engine.grid.effects.length || engine.press || art.live)
 }
 
 function frame(engine, now) {
@@ -24,14 +29,14 @@ function frame(engine, now) {
   engine.last = now
   grid.view.top = scrollTop(engine)
   scrollRows(engine, targetBase(engine))
-  if (engine.press && !grid.reduced) holdPress(engine, now, dt)
-  if (engine.pointer.inside && !grid.reduced) paintBrush(engine, dt)
+  if (engine.press) holdPress(engine, now, dt)
+  if (brushes(engine)) paintBrush(engine, dt)
   else engine.trail = null
-  const moving = stepTiles(grid, dt)
+  const active = stepTiles(grid, dt)
   const art = paintFigures(engine)
-  if (moving || engine.dirty || art.changed) draw(engine)
+  if (active || engine.dirty || art.changed) draw(engine)
   engine.dirty = false
-  if (keepsRunning(engine, moving, art) && isVisible()) requestFrame(engine)
+  if (keepsRunning(engine, active, art) && isVisible()) requestFrame(engine)
 }
 
 export function wake(engine) {
