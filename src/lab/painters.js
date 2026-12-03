@@ -1,6 +1,16 @@
 import { gaussian, seeded } from '../lib/pixel.js'
 
 const memo = new Map()
+const PERIOD = 9
+
+const FIELD = [
+  [0.36, 0.28],
+  [0.53, 0.23],
+  [0.66, 0.4],
+  [0.63, 0.69],
+  [0.43, 0.76],
+  [0.32, 0.56],
+]
 
 function remember(key, make) {
   let grid = memo.get(key)
@@ -12,50 +22,74 @@ function remember(key, make) {
   return grid
 }
 
+function walkHeights(cols, random, knot) {
+  const knots = [0]
+  for (let k = 1; k * knot < cols + knot; k++) knots.push(knots[k - 1] + 0.08 + gaussian(random))
+  const heights = []
+  for (let col = 0; col < cols; col++) {
+    const k = Math.floor(col / knot)
+    const fraction = col / knot - k
+    heights.push(knots[k] + (knots[k + 1] - knots[k]) * fraction)
+  }
+  return heights
+}
+
+function widestSpread(walks) {
+  let spread = 0.001
+  for (const walk of walks) for (const height of walk) spread = Math.max(spread, Math.abs(height))
+  return spread
+}
+
+function walkTone(index) {
+  if (index === 0) return 4
+  return index % 2 ? 3 : 2
+}
+
+function drawWalk(grid, walk, index, layout) {
+  const { cols, rows, start, spread, room, thick } = layout
+  const tone = walkTone(index)
+  const extra = index === 0 ? thick - 1 : 0
+  let before = start
+  for (let col = 0; col < cols; col++) {
+    const row = Math.max(0, Math.min(rows - 1, Math.round(start - (walk[col] / spread) * room)))
+    const last = Math.min(rows - 1, Math.max(row, before) + extra)
+    for (let r = Math.min(row, before); r <= last; r++) grid[r * cols + col] = tone
+    before = row
+  }
+}
+
 function fan(cols, rows, seed, count) {
   const random = seeded(seed)
   const start = Math.round((rows - 1) * 0.58)
-  const walks = []
-  let spread = 0.001
   const knot = Math.max(2, Math.round(cols / 9))
-  for (let p = 0; p < count; p++) {
-    const knots = [0]
-    for (let k = 1; k * knot < cols + knot; k++) knots.push(knots[k - 1] + 0.08 + gaussian(random))
-    const ys = []
-    for (let c = 0; c < cols; c++) {
-      const k = Math.floor(c / knot)
-      const f = c / knot - k
-      ys.push(knots[k] + (knots[k + 1] - knots[k]) * f)
-      spread = Math.max(spread, Math.abs(ys[c]))
-    }
-    walks.push(ys)
+  const walks = Array.from({ length: count }, () => walkHeights(cols, random, knot))
+  const layout = {
+    cols,
+    rows,
+    start,
+    spread: widestSpread(walks),
+    room: Math.max(1, Math.min(start, rows - 1 - start) + Math.floor(rows * 0.12)),
+    thick: rows >= 26 ? 2 : 1,
   }
-  const room = Math.max(1, Math.min(start, rows - 1 - start) + Math.floor(rows * 0.12))
   const grid = new Uint8Array(cols * rows)
-  const thick = rows >= 26 ? 2 : 1
-  for (let c = 1; c < cols; c += 2) grid[start * cols + c] = 1
-  for (let p = count - 1; p >= 0; p--) {
-    const tone = p === 0 ? 4 : p % 2 ? 3 : 2
-    let before = start
-    for (let c = 0; c < cols; c++) {
-      const row = Math.max(0, Math.min(rows - 1, Math.round(start - (walks[p][c] / spread) * room)))
-      const hi = Math.min(rows - 1, Math.max(row, before) + (p === 0 ? thick - 1 : 0))
-      for (let r = Math.min(row, before); r <= hi; r++) grid[r * cols + c] = tone
-      before = row
-    }
-  }
+  for (let col = 1; col < cols; col += 2) grid[start * cols + col] = 1
+  for (let index = count - 1; index >= 0; index--) drawWalk(grid, walks[index], index, layout)
   return grid
 }
 
-function heroFan(cols, rows, epoch) {
-  return remember(`hero:${cols}:${rows}:${epoch}`, () => fan(cols, rows, 9001 + epoch * 7919, rows >= 26 ? 7 : rows >= 18 ? 6 : 5))
+function heroWalkCount(rows) {
+  if (rows >= 26) return 7
+  if (rows >= 18) return 6
+  return 5
 }
 
-const PERIOD = 9
+function heroFan(cols, rows, epoch) {
+  return remember(`hero:${cols}:${rows}:${epoch}`, () => fan(cols, rows, 9001 + epoch * 7919, heroWalkCount(rows)))
+}
 
-function hero(col, row, cols, rows, t) {
-  const epoch = Math.floor(t / PERIOD)
-  const front = ((t - epoch * PERIOD) / (PERIOD * 0.55)) * cols
+function hero(col, row, cols, rows, time) {
+  const epoch = Math.floor(time / PERIOD)
+  const front = ((time - epoch * PERIOD) / (PERIOD * 0.55)) * cols
   const grid = col < front ? heroFan(cols, rows, epoch) : heroFan(cols, rows, epoch - 1)
   return grid[row * cols + col]
 }
@@ -91,39 +125,38 @@ function chain(col, row, cols, rows) {
   if (row < top || row >= top + height) return 0
   const edge = x === 0 || x === width - 1 || row === top || row === top + height - 1
   if (slot === count - 1) return edge ? 4 : 0
-  return edge ? 3 : row === mid && x > 0 && x < width - 1 ? 1 : 0
+  if (edge) return 3
+  return row === mid && x > 0 && x < width - 1 ? 1 : 0
 }
-
-const FIELD = [
-  [0.36, 0.28],
-  [0.53, 0.23],
-  [0.66, 0.4],
-  [0.63, 0.69],
-  [0.43, 0.76],
-  [0.32, 0.56],
-]
 
 function inside(x, y) {
   let hit = false
-  for (let i = 0, j = FIELD.length - 1; i < FIELD.length; j = i, i++) {
+  for (let i = 0; i < FIELD.length; i++) {
     const [ax, ay] = FIELD[i]
-    const [bx, by] = FIELD[j]
+    const [bx, by] = FIELD[(i + FIELD.length - 1) % FIELD.length]
     if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit
   }
   return hit
 }
 
+function onBorder(u, v, cols, rows) {
+  const du = 1 / cols
+  const dv = 1 / rows
+  return !inside(u - du, v) || !inside(u + du, v) || !inside(u, v - dv) || !inside(u, v + dv)
+}
+
+function heightBand(height) {
+  if (height > 0.78) return 3
+  if (height > 0.52) return 2
+  if (height > 0.3) return 1
+  return 0
+}
+
 function terrain(col, row, cols, rows) {
   const u = (col + 0.5) / cols
   const v = (row + 0.5) / rows
-  const here = inside(u, v)
-  if (here) {
-    const du = 1 / cols
-    const dv = 1 / rows
-    if (!inside(u - du, v) || !inside(u + du, v) || !inside(u, v - dv) || !inside(u, v + dv)) return 4
-  }
-  const height = 0.5 + 0.28 * Math.sin(u * 7.1 + v * 2.3) + 0.22 * Math.sin(v * 9.7 - u * 3.1)
-  return height > 0.78 ? 3 : height > 0.52 ? 2 : height > 0.3 ? 1 : 0
+  if (inside(u, v) && onBorder(u, v, cols, rows)) return 4
+  return heightBand(0.5 + 0.28 * Math.sin(u * 7.1 + v * 2.3) + 0.22 * Math.sin(v * 9.7 - u * 3.1))
 }
 
 function terminal(col, row, cols, rows) {

@@ -1,7 +1,19 @@
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const toGamma = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)
+const REST = '#FFFFFF'
 
-export function hexToLab(hex) {
+export const HUES = 32
+export const LEVELS = 16
+
+function toLinear(channel) {
+  if (channel <= 0.04045) return channel / 12.92
+  return ((channel + 0.055) / 1.055) ** 2.4
+}
+
+function toGamma(channel) {
+  if (channel <= 0.0031308) return 12.92 * channel
+  return 1.055 * channel ** (1 / 2.4) - 0.055
+}
+
+function hexToLab(hex) {
   const r = toLinear(parseInt(hex.slice(1, 3), 16) / 255)
   const g = toLinear(parseInt(hex.slice(3, 5), 16) / 255)
   const b = toLinear(parseInt(hex.slice(5, 7), 16) / 255)
@@ -26,34 +38,39 @@ function labToLinear([L, a, b]) {
   ]
 }
 
-const inGamut = (rgb) => rgb.every((c) => c >= -0.0001 && c <= 1.0001)
+function inGamut(rgb) {
+  return rgb.every((channel) => channel >= -0.0001 && channel <= 1.0001)
+}
 
-export function oklch(L, C, h) {
-  const rad = (h * Math.PI) / 180
-  let lo = 0
-  let hi = C
-  const at = (c) => [L, c * Math.cos(rad), c * Math.sin(rad)]
-  if (inGamut(labToLinear(at(C)))) return at(C)
+function polarLab(L, chroma, radians) {
+  return [L, chroma * Math.cos(radians), chroma * Math.sin(radians)]
+}
+
+function oklch(L, C, h) {
+  const radians = (h * Math.PI) / 180
+  if (inGamut(labToLinear(polarLab(L, C, radians)))) return polarLab(L, C, radians)
+  let low = 0
+  let high = C
   for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2
-    if (inGamut(labToLinear(at(mid)))) lo = mid
-    else hi = mid
+    const middle = (low + high) / 2
+    if (inGamut(labToLinear(polarLab(L, middle, radians)))) low = middle
+    else high = middle
   }
-  return at(lo)
+  return polarLab(L, low, radians)
+}
+
+function channelToHex(channel) {
+  const gamma = toGamma(Math.min(1, Math.max(0, channel)))
+  return Math.round(Math.min(1, Math.max(0, gamma)) * 255).toString(16).padStart(2, '0')
 }
 
 export function labToHex(lab) {
-  return (
-    '#' +
-    labToLinear(lab)
-      .map((c) => Math.round(Math.min(1, Math.max(0, toGamma(Math.min(1, Math.max(0, c))))) * 255).toString(16).padStart(2, '0'))
-      .join('')
-  )
+  return '#' + labToLinear(lab).map(channelToHex).join('')
 }
 
-const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]
-
-export const REST = '#FFFFFF'
+function mix(from, to, amount) {
+  return [from[0] + (to[0] - from[0]) * amount, from[1] + (to[1] - from[1]) * amount, from[2] + (to[2] - from[2]) * amount]
+}
 
 export const PALETTES = [
   {
@@ -82,29 +99,22 @@ export const PALETTES = [
   },
 ]
 
-export const HUES = 32
-export const LEVELS = 16
+function hueAt(stops, k) {
+  const position = (k / (HUES - 1)) * (stops.length - 1)
+  const index = Math.min(stops.length - 2, Math.floor(position))
+  return mix(stops[index], stops[index + 1], position - index)
+}
 
 export function buildLut(palette) {
   const rest = hexToLab(REST)
-  const stops = palette.stops
   const out = [REST]
   for (let k = 0; k < HUES; k++) {
-    const pos = (k / (HUES - 1)) * (stops.length - 1)
-    const i = Math.min(stops.length - 2, Math.floor(pos))
-    const colour = mix(stops[i], stops[i + 1], pos - i)
-    for (let a = 1; a <= LEVELS; a++) out.push(labToHex(mix(rest, colour, a / LEVELS)))
+    const colour = hueAt(palette.stops, k)
+    for (let level = 1; level <= LEVELS; level++) out.push(labToHex(mix(rest, colour, level / LEVELS)))
   }
   return out
 }
 
-export const swatches = (palette) => palette.stops.map(labToHex)
-
-export function lighten(lab, enough) {
-  const white = hexToLab('#FFFFFF')
-  for (let t = 0; t < 1; t += 0.02) {
-    const hex = labToHex(mix(lab, white, t))
-    if (enough(hex)) return hex
-  }
-  return '#FFFFFF'
+export function swatches(palette) {
+  return palette.stops.map(labToHex)
 }

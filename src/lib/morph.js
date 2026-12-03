@@ -1,19 +1,19 @@
 const listeners = new Set()
-let key = null
+let currentKey = null
 
-export function subscribeMorph(fn) {
-  listeners.add(fn)
-  return () => listeners.delete(fn)
+export function subscribeMorph(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
 export function morphKey() {
-  return key
+  return currentKey
 }
 
 export function setMorphKey(next) {
-  if (next === key) return
-  key = next
-  listeners.forEach((fn) => fn())
+  if (next === currentKey) return
+  currentKey = next
+  listeners.forEach((listener) => listener())
 }
 
 export function ownKey(pathname) {
@@ -24,25 +24,31 @@ export function ownKey(pathname) {
   return null
 }
 
-export function morphName(k) {
-  return `m-${String(k).replace(/[^a-zA-Z0-9_-]/g, '-')}`
+export function morphName(key) {
+  return `m-${String(key).replace(/[^a-zA-Z0-9_-]/g, '-')}`
 }
 
-export function namedElements(k, part) {
-  const name = `${morphName(k)}-${part}`
-  return [...document.querySelectorAll('[style*="view-transition-name"]')].filter((el) => el.style.viewTransitionName === name)
+function elementsWithTransitionName() {
+  return document.querySelectorAll('[style*="view-transition-name"]')
+}
+
+export function namedElements(key, part) {
+  const name = `${morphName(key)}-${part}`
+  return [...elementsWithTransitionName()].filter((element) => element.style.viewTransitionName === name)
 }
 
 export function dedupeNames() {
   const seen = new Set()
   const stripped = []
-  for (const el of document.querySelectorAll('[style*="view-transition-name"]')) {
-    const name = el.style.viewTransitionName
+  for (const element of elementsWithTransitionName()) {
+    const name = element.style.viewTransitionName
     if (!name || name === 'none') continue
-    if (seen.has(name)) {
-      stripped.push([el, name])
-      el.style.viewTransitionName = 'none'
-    } else seen.add(name)
+    if (!seen.has(name)) {
+      seen.add(name)
+      continue
+    }
+    stripped.push([element, name])
+    element.style.viewTransitionName = 'none'
   }
   return stripped
 }

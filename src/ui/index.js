@@ -1,7 +1,7 @@
 export { PageGrid } from './PageGrid.jsx'
 export { TopBar } from './TopBar.jsx'
 export { Plan, PlanLayers } from './Plan.jsx'
-export { Glitch, GlitchImage, GlitchBox } from './Glitch.jsx'
+export { Glitch, GlitchBox } from './Glitch.jsx'
 export { Notch } from './Notch.jsx'
 export { Tag } from './Tag.jsx'
 export { EvalBar } from './EvalBar.jsx'

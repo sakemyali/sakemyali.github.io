@@ -1,7 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react'
 
 const LOADERS = {
-  home: () => import('./KnightTour.jsx'),
   'options-pricing': () => import('./OptionsPaths.jsx'),
   'layered-security-bench': () => import('./LayersToggle.jsx'),
   fyp: () => import('./HashChain.jsx'),
@@ -16,9 +15,9 @@ const ready = new Map()
 
 function remember(slug) {
   return LOADERS[slug]()
-    .then((m) => {
-      ready.set(slug, m.default)
-      return m
+    .then((loaded) => {
+      ready.set(slug, loaded.default)
+      return loaded
     })
     .catch(() => ({ default: () => null }))
 }

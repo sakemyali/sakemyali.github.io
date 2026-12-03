@@ -2,21 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { Rule } from "../../ui/index.js";
 import { reducedMotion } from "../../lib/pixel.js";
 
+function revealOnceVisible(element, onVisible) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    onVisible();
+    observer.disconnect();
+  });
+  observer.observe(element);
+  return observer;
+}
+
 export default function DrawRule({ strong = true, still = false }) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setShown(true);
-        io.disconnect();
-      }
-    });
-    io.observe(el);
-    return () => io.disconnect();
+    if (!ref.current) return;
+    const observer = revealOnceVisible(ref.current, () => setShown(true));
+    return () => observer.disconnect();
   }, []);
 
   const instant = still || reducedMotion();

@@ -7,21 +7,27 @@ import { reducedMotion } from '../lib/pixel.js'
 const VARIANT_KEYS = '123456'
 const PALETTE_KEYS = 'qwer'
 
+function isShortcut(event) {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) return false
+  return !(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]'))
+}
+
+function applyShortcut(engine, event) {
+  if (!isShortcut(event)) return
+  const key = event.key.toLowerCase()
+  const variantIndex = VARIANT_KEYS.indexOf(key)
+  const paletteIndex = PALETTE_KEYS.indexOf(key)
+  if (variantIndex >= 0 && VARIANTS[variantIndex]) engine.setVariant(VARIANTS[variantIndex])
+  if (paletteIndex >= 0 && PALETTES[paletteIndex]) engine.setPalette(PALETTES[paletteIndex])
+}
+
 export function PageGrid({ engineRef }) {
   const ref = useRef(null)
 
   useEffect(() => {
     const engine = createEngine(ref.current, { variant: VARIANTS[4], palette: PALETTES[0], reduced: reducedMotion(), page: true })
     if (engineRef) engineRef.current = engine
-    const onKey = (ev) => {
-      if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.key.length !== 1) return
-      if (ev.target instanceof Element && ev.target.closest('input, textarea, select, [contenteditable]')) return
-      const key = ev.key.toLowerCase()
-      const v = VARIANT_KEYS.indexOf(key)
-      const p = PALETTE_KEYS.indexOf(key)
-      if (v >= 0 && VARIANTS[v]) engine.setVariant(VARIANTS[v])
-      if (p >= 0 && PALETTES[p]) engine.setPalette(PALETTES[p])
-    }
+    const onKey = (event) => applyShortcut(engine, event)
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
