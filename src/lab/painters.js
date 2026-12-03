@@ -1,0 +1,168 @@
+import { gaussian, seeded } from '../lib/pixel.js'
+
+const memo = new Map()
+
+function remember(key, make) {
+  let grid = memo.get(key)
+  if (!grid) {
+    if (memo.size > 24) memo.clear()
+    grid = make()
+    memo.set(key, grid)
+  }
+  return grid
+}
+
+function fan(cols, rows, seed, count) {
+  const random = seeded(seed)
+  const start = Math.round((rows - 1) * 0.58)
+  const walks = []
+  let spread = 0.001
+  const knot = Math.max(2, Math.round(cols / 9))
+  for (let p = 0; p < count; p++) {
+    const knots = [0]
+    for (let k = 1; k * knot < cols + knot; k++) knots.push(knots[k - 1] + 0.08 + gaussian(random))
+    const ys = []
+    for (let c = 0; c < cols; c++) {
+      const k = Math.floor(c / knot)
+      const f = c / knot - k
+      ys.push(knots[k] + (knots[k + 1] - knots[k]) * f)
+      spread = Math.max(spread, Math.abs(ys[c]))
+    }
+    walks.push(ys)
+  }
+  const room = Math.max(1, Math.min(start, rows - 1 - start) + Math.floor(rows * 0.12))
+  const grid = new Uint8Array(cols * rows)
+  const thick = rows >= 26 ? 2 : 1
+  for (let c = 1; c < cols; c += 2) grid[start * cols + c] = 1
+  for (let p = count - 1; p >= 0; p--) {
+    const tone = p === 0 ? 4 : p % 2 ? 3 : 2
+    let before = start
+    for (let c = 0; c < cols; c++) {
+      const row = Math.max(0, Math.min(rows - 1, Math.round(start - (walks[p][c] / spread) * room)))
+      const hi = Math.min(rows - 1, Math.max(row, before) + (p === 0 ? thick - 1 : 0))
+      for (let r = Math.min(row, before); r <= hi; r++) grid[r * cols + c] = tone
+      before = row
+    }
+  }
+  return grid
+}
+
+function heroFan(cols, rows, epoch) {
+  return remember(`hero:${cols}:${rows}:${epoch}`, () => fan(cols, rows, 9001 + epoch * 7919, rows >= 26 ? 7 : rows >= 18 ? 6 : 5))
+}
+
+const PERIOD = 9
+
+function hero(col, row, cols, rows, t) {
+  const epoch = Math.floor(t / PERIOD)
+  const front = ((t - epoch * PERIOD) / (PERIOD * 0.55)) * cols
+  const grid = col < front ? heroFan(cols, rows, epoch) : heroFan(cols, rows, epoch - 1)
+  return grid[row * cols + col]
+}
+
+function options(col, row, cols, rows) {
+  return remember(`options:${cols}:${rows}`, () => fan(cols, rows, 311, 4))[row * cols + col]
+}
+
+function layers(col, row, cols, rows) {
+  const meter = Math.max(1, Math.round(cols * 0.17))
+  const barEnd = cols - meter - 2
+  const fromBottom = rows - 1 - row
+  if (col >= cols - meter) return fromBottom < Math.ceil(rows * 0.7) ? 3 : 0
+  if (col > barEnd || fromBottom % 2 === 1) return 0
+  const layer = fromBottom / 2
+  const total = Math.ceil(rows / 2)
+  const on = Math.max(1, total - 1)
+  if (layer >= on) return 1
+  return layer === on - 1 ? 4 : 3
+}
+
+function chain(col, row, cols, rows) {
+  const count = cols >= 9 ? 3 : 2
+  const gap = 1
+  const width = Math.max(3, Math.floor((cols - gap * (count - 1)) / count))
+  const height = Math.max(3, Math.round(rows * 0.56))
+  const top = Math.floor((rows - height) / 2)
+  const mid = top + Math.floor(height / 2)
+  const slot = Math.floor(col / (width + gap))
+  const x = col - slot * (width + gap)
+  if (slot >= count) return 0
+  if (x >= width) return row === mid && slot < count - 1 ? 2 : 0
+  if (row < top || row >= top + height) return 0
+  const edge = x === 0 || x === width - 1 || row === top || row === top + height - 1
+  if (slot === count - 1) return edge ? 4 : 0
+  return edge ? 3 : row === mid && x > 0 && x < width - 1 ? 1 : 0
+}
+
+const FIELD = [
+  [0.36, 0.28],
+  [0.53, 0.23],
+  [0.66, 0.4],
+  [0.63, 0.69],
+  [0.43, 0.76],
+  [0.32, 0.56],
+]
+
+function inside(x, y) {
+  let hit = false
+  for (let i = 0, j = FIELD.length - 1; i < FIELD.length; j = i, i++) {
+    const [ax, ay] = FIELD[i]
+    const [bx, by] = FIELD[j]
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit
+  }
+  return hit
+}
+
+function terrain(col, row, cols, rows) {
+  const u = (col + 0.5) / cols
+  const v = (row + 0.5) / rows
+  const here = inside(u, v)
+  if (here) {
+    const du = 1 / cols
+    const dv = 1 / rows
+    if (!inside(u - du, v) || !inside(u + du, v) || !inside(u, v - dv) || !inside(u, v + dv)) return 4
+  }
+  const height = 0.5 + 0.28 * Math.sin(u * 7.1 + v * 2.3) + 0.22 * Math.sin(v * 9.7 - u * 3.1)
+  return height > 0.78 ? 3 : height > 0.52 ? 2 : height > 0.3 ? 1 : 0
+}
+
+function terminal(col, row, cols, rows) {
+  if (row === 0) return 3
+  if (col === 0 || col === cols - 1 || row === rows - 1) return 3
+  const lines = [0.7, 0.45, 0.6, 0.35]
+  const line = (row - 2) / 2
+  if (row >= 2 && (row - 2) % 2 === 0 && line < lines.length && row < rows - 2) {
+    return col >= 2 && col < 2 + Math.round((cols - 4) * lines[line]) ? 2 : 0
+  }
+  if (row === rows - 2 || (row === rows - 3 && rows < 7)) {
+    if (col === 2) return 4
+    if (col === 4) return 3
+  }
+  return 0
+}
+
+function pipeline(col, row, cols, rows) {
+  const mid = Math.floor(rows / 2)
+  const segment = Math.max(2, Math.floor((cols - 2) / 3))
+  const period = segment + 1
+  const slot = Math.floor(col / period)
+  const x = col - slot * period
+  if (row === 1 && col < Math.round(cols * 0.6)) return 1
+  if (slot < 3 && x === segment && slot < 2) return Math.abs(row - mid) <= 1 ? 4 : 0
+  if (slot < 3 && x < segment && row === mid) return 3
+  if (row === rows - 2) {
+    if (col === 0) return 4
+    if (col >= 2 && col < 2 + Math.round((cols - 3) * 0.55)) return 2
+  }
+  return 0
+}
+
+export const PAINTERS = {
+  hero,
+  'options-pricing': options,
+  'layered-security-bench': layers,
+  fyp: chain,
+  ichack26: terrain,
+  japonette: terminal,
+  minishell: pipeline,
+}
