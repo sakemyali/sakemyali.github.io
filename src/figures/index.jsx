@@ -36,8 +36,10 @@ export function Figure({ slug, size = 'card' }) {
   const Component = useMemo(() => ready.get(slug) || LAZY[slug], [slug])
   if (!Component) return null
   return (
-    <Suspense fallback={<div className="w-full" style={{ height: HEIGHTS[size] || HEIGHTS.card }} />}>
-      <Component size={size} />
-    </Suspense>
+    <div data-grid-skip="" className="contents">
+      <Suspense fallback={<div className="w-full" style={{ height: HEIGHTS[size] || HEIGHTS.card }} />}>
+        <Component size={size} />
+      </Suspense>
+    </div>
   )
 }
