@@ -31,6 +31,12 @@ const BAND_ABOVE = 100
 const BAND_BELOW = 130
 const POINTER_CLEARANCE = 100
 const NEAR_POINTER = 100
+const POLL_MS = 50
+const NEAR_BURST = 60
+const THROWS = 3
+const LEAVE_LIMIT_MS = 25_000
+const GONE_SAMPLES = 30
+const RETURN_WATCH_MS = 4_000
 
 function fieldCanvas(page) {
   return page.getByRole('img', { name: /Draw a field by dragging/ })
@@ -86,6 +92,31 @@ async function releasePattern(context, selector, zone) {
   const pattern = newlyLit(before, await litFootprint(page, MAP_SPACING, FOOTPRINT_FRAMES))
   await page.close()
   return pattern
+}
+
+function burstBox(point) {
+  return [point.x - NEAR_BURST, point.y - NEAR_BURST, 2 * NEAR_BURST, 2 * NEAR_BURST]
+}
+
+function trackSample(run, bandLit, burstLit) {
+  const bursting = burstLit > 0
+  if (bursting && !run.bursting) run.bursts++
+  run.bursting = bursting
+  run.clearSamples = bandLit === 0 && !bursting ? run.clearSamples + 1 : 0
+}
+
+async function watchUntilGone(page, band, burst) {
+  const start = Date.now()
+  const run = { bursts: 0, bursting: false, clearSamples: 0 }
+  while (Date.now() - start < LEAVE_LIMIT_MS && run.clearSamples < GONE_SAMPLES) {
+    await frames(page, 1)
+    trackSample(run, await band(), await burst())
+  }
+  return run
+}
+
+async function appears(page, band) {
+  await expect.poll(band, { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
 }
 
 async function wiggle(page, point) {
@@ -156,10 +187,24 @@ test.describe('idle character', () => {
     const stillSince = Date.now()
     const band = rowBandAwayFrom(page, POINTER)
     expect(await band()).toBe(0)
-    await expect.poll(band, { timeout: IDLE_WAIT_MS }).toBeGreaterThan(0)
+    await expect.poll(band, { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
     expect(Date.now() - stillSince).toBeGreaterThanOrEqual(IDLE_MS - 100)
     await page.mouse.move(POINTER.x + 1, POINTER.y)
     expect(await framesUntilClear(page, band, VANISH_FRAMES)).toBeGreaterThan(0)
+  })
+
+  test('after three throws it leaves and returns only once the pointer moves', async ({ page }) => {
+    test.setTimeout(60_000)
+    await open(page, '/')
+    await restOn(page, '#experience', 'experience')
+    const band = rowBandAwayFrom(page, POINTER)
+    await appears(page, band)
+    const run = await watchUntilGone(page, band, litIn(page, burstBox(POINTER)))
+    expect(run.clearSamples).toBe(GONE_SAMPLES)
+    expect(run.bursts).toBe(THROWS)
+    expect(await mostLitFor(page, band, RETURN_WATCH_MS)).toBe(0)
+    await page.mouse.move(POINTER.x + 1, POINTER.y)
+    await appears(page, band)
   })
 
   test('never appears in the contact section', async ({ page }) => {
