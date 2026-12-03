@@ -45,6 +45,10 @@ export async function expectProofsClosed(page, project) {
   await expect.poll(() => proofsHeight(page, project)).toBe(0)
 }
 
+export function postBySlug(slug) {
+  return posts.find((post) => post.slug === slug)
+}
+
 export function loaderCover(page) {
   return page.locator('.loader-cover')
 }

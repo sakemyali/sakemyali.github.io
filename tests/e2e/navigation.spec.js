@@ -6,12 +6,14 @@ import {
   heading,
   navLink,
   open,
+  postBySlug,
   projectBySlug,
   siteNameLink,
 } from './site.js'
 
 const LATER_ROW = projectBySlug('ichack26')
 const LAST_ROW = projectBySlug('minishell')
+const LISTED_POST = postBySlug('the-cheapest-move')
 const ROW_TOP = 150
 const SECTION_OFFSET = 96
 const MAX_TABS = 80
@@ -38,13 +40,27 @@ function workTop(page) {
   return page.locator('#work').evaluate((element) => Math.round(element.getBoundingClientRect().top))
 }
 
-async function placeRowNearTop(page, project) {
-  await rowLink(page, project).evaluate((element, top) => {
+function postLink(page, post) {
+  return page.locator(`main li a[href="/writing/${post.slug}"]`)
+}
+
+function backLink(page, label) {
+  return page.getByRole('link', { name: `← ${label}` })
+}
+
+async function placeNearTop(page, link) {
+  await link.evaluate((element, top) => {
     const y = element.getBoundingClientRect().top + window.scrollY - top
     window.scrollTo(0, y)
   }, ROW_TOP)
-  await expect(rowLink(page, project)).toBeInViewport()
+  await expect(link).toBeInViewport()
   return scrollY(page)
+}
+
+async function expectReturnedTo(page, link, before) {
+  await expect(link).toBeFocused()
+  await expect(link).toBeInViewport()
+  await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
 }
 
 async function openRowByFocus(page, project) {
@@ -58,7 +74,7 @@ async function landsOnProject(page, project) {
 }
 
 async function leaveThroughRow(page, project) {
-  const before = await placeRowNearTop(page, project)
+  const before = await placeNearTop(page, rowLink(page, project))
   await rowLink(page, project).click()
   await landsOnProject(page, project)
   return before
@@ -127,6 +143,28 @@ test.describe('project rows', () => {
     await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
     await expectProofsOpen(page, firstProject)
     await expectProofsClosed(page, LATER_ROW)
+  })
+
+  test('"← Work" from a later row returns to that row, still open, where it was left', async ({ page }) => {
+    await open(page, '/')
+    await openRowByFocus(page, LATER_ROW)
+    const before = await leaveThroughRow(page, LATER_ROW)
+    await backLink(page, 'Work').dispatchEvent('click')
+    await expect(page).toHaveURL('/')
+    await expectReturnedTo(page, rowLink(page, LATER_ROW), before)
+    await expectProofsOpen(page, LATER_ROW)
+    await expectProofsClosed(page, firstProject)
+  })
+
+  test('"← Writing" from a listed post returns to its row where it was left', async ({ page }) => {
+    await open(page, '/writing')
+    const before = await placeNearTop(page, postLink(page, LISTED_POST))
+    await postLink(page, LISTED_POST).click()
+    await expect(page).toHaveURL(`/writing/${LISTED_POST.slug}`)
+    await expect(heading(page)).toContainText(LISTED_POST.title)
+    await backLink(page, 'Writing').dispatchEvent('click')
+    await expect(page).toHaveURL('/writing')
+    await expectReturnedTo(page, postLink(page, LISTED_POST), before)
   })
 
   test('the keyboard reaches a row through the skip link and opens it', async ({ page }) => {
