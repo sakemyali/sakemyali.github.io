@@ -8,10 +8,25 @@ const VARIANT_KEYS = "123456";
 const PALETTE_KEYS = "qwer";
 const TOGGLE_KEY = "h";
 
-const chip = (pressed) =>
-  `flex shrink-0 cursor-pointer items-center gap-2 border px-2 py-1 font-mono text-xs transition-colors duration-150 ${
-    pressed ? "border-ink bg-ink text-page" : "border-line bg-page text-ink hover:bg-pale"
-  }`;
+function chip(pressed) {
+  const state = pressed ? "border-ink bg-ink text-page" : "border-line bg-page text-ink hover:bg-pale";
+  return `flex shrink-0 cursor-pointer items-center gap-2 border px-2 py-1 font-mono text-xs transition-colors duration-150 ${state}`;
+}
+
+function isTyping(target) {
+  return target instanceof Element && Boolean(target.closest("input, textarea, select, [contenteditable]"));
+}
+
+function handleShortcut(event, { setVariant, setPalette, setOpen }) {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) return;
+  if (isTyping(event.target)) return;
+  const key = event.key.toLowerCase();
+  const variantIndex = VARIANT_KEYS.indexOf(key);
+  const paletteIndex = PALETTE_KEYS.indexOf(key);
+  if (variantIndex >= 0) setVariant(variantIndex);
+  if (paletteIndex >= 0) setPalette(paletteIndex);
+  if (key === TOGGLE_KEY) setOpen((wasOpen) => !wasOpen);
+}
 
 export default function Lab() {
   const canvas = useRef(null);
@@ -47,9 +62,9 @@ export default function Lab() {
   useEffect(() => {
     const el = strip.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setStripHeight(el.offsetHeight));
-    ro.observe(el);
-    return () => ro.disconnect();
+    const observer = new ResizeObserver(() => setStripHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -57,16 +72,7 @@ export default function Lab() {
   }, [stripHeight, open]);
 
   useEffect(() => {
-    const onKey = (ev) => {
-      if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.key.length !== 1) return;
-      if (ev.target instanceof Element && ev.target.closest("input, textarea, select, [contenteditable]")) return;
-      const key = ev.key.toLowerCase();
-      const v = VARIANT_KEYS.indexOf(key);
-      const p = PALETTE_KEYS.indexOf(key);
-      if (v >= 0) setVariant(v);
-      if (p >= 0) setPalette(p);
-      if (key === TOGGLE_KEY) setOpen((o) => !o);
-    };
+    const onKey = (event) => handleShortcut(event, { setVariant, setPalette, setOpen });
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -101,9 +107,9 @@ export default function Lab() {
       >
         <div className="wrap flex flex-wrap items-center gap-x-6 gap-y-2 py-2">
           <div role="group" aria-label="Variant" className="-mx-1 flex max-w-[calc(100%+0.5rem)] gap-1 overflow-x-auto px-1 md:flex-wrap">
-            {VARIANTS.map((v, i) => (
+            {VARIANTS.map((entry, i) => (
               <button
-                key={v.key}
+                key={entry.key}
                 type="button"
                 aria-pressed={i === variant}
                 aria-keyshortcuts={VARIANT_KEYS[i]}
@@ -111,25 +117,25 @@ export default function Lab() {
                 className={chip(i === variant)}
               >
                 <span className={i === variant ? "text-page" : "text-ink-soft"}>{VARIANT_KEYS[i]}</span>
-                {v.name}
+                {entry.name}
               </button>
             ))}
           </div>
           <div role="group" aria-label="Palette" className="flex flex-wrap gap-1">
-            {PALETTES.map((p, i) => (
+            {PALETTES.map((entry, i) => (
               <button
-                key={p.key}
+                key={entry.key}
                 type="button"
                 aria-pressed={i === palette}
                 aria-keyshortcuts={PALETTE_KEYS[i]}
-                aria-label={`${p.name} palette: ${p.note}`}
-                title={`${p.name}: ${p.note}`}
+                aria-label={`${entry.name} palette: ${entry.note}`}
+                title={`${entry.name}: ${entry.note}`}
                 onClick={() => setPalette(i)}
                 className={chip(i === palette)}
               >
                 <span className={i === palette ? "text-page" : "text-ink-soft"}>{PALETTE_KEYS[i].toUpperCase()}</span>
                 <span className="flex gap-[2px]" aria-hidden="true">
-                  {swatches(p).map((hex) => (
+                  {swatches(entry).map((hex) => (
                     <span key={hex} className="block h-[10px] w-[10px]" style={{ background: hex }} />
                   ))}
                 </span>
