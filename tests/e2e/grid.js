@@ -1,0 +1,113 @@
+import { frames } from './site.js'
+
+export function litPixels(page, box) {
+  return page.evaluate(([x, y, width, height]) => {
+    const canvas = document.querySelector('canvas.page-grid')
+    const left = Math.max(0, Math.round(x))
+    const top = Math.max(0, Math.round(y))
+    const right = Math.min(canvas.width, Math.round(x + width))
+    const bottom = Math.min(canvas.height, Math.round(y + height))
+    if (right <= left || bottom <= top) return 0
+    const data = canvas.getContext('2d').getImageData(left, top, right - left, bottom - top).data
+    const isRest = (i) =>
+      (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) || (data[i] === 250 && data[i + 1] === 250 && data[i + 2] === 248)
+    let lit = 0
+    for (let i = 0; i < data.length; i += 4) if (!isRest(i)) lit++
+    return lit
+  }, box)
+}
+
+export function litMap(page, spacing) {
+  return page.evaluate((gap) => {
+    const canvas = document.querySelector('canvas.page-grid')
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    const isRest = (i) =>
+      (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) || (data[i] === 250 && data[i + 1] === 250 && data[i + 2] === 248)
+    const map = []
+    for (let y = 0; y < canvas.height; y += gap) {
+      for (let x = 0; x < canvas.width; x += gap) map.push(isRest((y * canvas.width + x) * 4) ? 0 : 1)
+    }
+    return map
+  }, spacing)
+}
+
+export function litFootprint(page, spacing, frameCount) {
+  return page.evaluate(
+    ({ gap, count }) =>
+      new Promise((done) => {
+        const canvas = document.querySelector('canvas.page-grid')
+        const context = canvas.getContext('2d')
+        const footprint = []
+        let left = count
+        const isRest = (data, i) =>
+          (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) || (data[i] === 250 && data[i + 1] === 250 && data[i + 2] === 248)
+        const sample = () => {
+          const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+          let index = 0
+          for (let y = 0; y < canvas.height; y += gap) {
+            for (let x = 0; x < canvas.width; x += gap) {
+              if (!isRest(data, (y * canvas.width + x) * 4)) footprint[index] = 1
+              else footprint[index] = footprint[index] || 0
+              index++
+            }
+          }
+          if (--left > 0) requestAnimationFrame(sample)
+          else done(footprint)
+        }
+        requestAnimationFrame(sample)
+      }),
+    { gap: spacing, count: frameCount },
+  )
+}
+
+export function newlyLit(before, after) {
+  return after.map((lit, index) => (lit && !before[index] ? 1 : 0))
+}
+
+export function overlap(first, second) {
+  let both = 0
+  let either = 0
+  for (let index = 0; index < first.length; index++) {
+    if (first[index] || second[index]) either++
+    if (first[index] && second[index]) both++
+  }
+  return either ? both / either : 0
+}
+
+export function litIn(page, box) {
+  return () => litPixels(page, box)
+}
+
+export async function mostLitOverFrames(page, read, count) {
+  let most = 0
+  for (let k = 0; k < count; k++) {
+    await frames(page, 1)
+    most = Math.max(most, await read())
+  }
+  return most
+}
+
+export async function mostLitFor(page, read, milliseconds) {
+  const start = Date.now()
+  let most = 0
+  while (Date.now() - start < milliseconds) {
+    await frames(page, 1)
+    most = Math.max(most, await read())
+  }
+  return most
+}
+
+export async function framesUntilClear(page, read, limit) {
+  for (let k = 1; k <= limit; k++) {
+    await frames(page, 1)
+    if ((await read()) === 0) return k
+  }
+  return -1
+}
+
+export async function pressHoldRelease(page, point, holdFrames) {
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.down()
+  await frames(page, holdFrames)
+  await page.mouse.up()
+}
