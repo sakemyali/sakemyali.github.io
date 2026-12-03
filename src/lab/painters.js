@@ -1,5 +1,7 @@
 import { INITIAL_FIELD, inField } from '../figures/terrain/field.js'
 import { gaussian, seeded } from '../lib/pixel.js'
+import { widestSpread } from './figures/randomWalk.js'
+import { createMonteCarlo } from './figures/monteCarlo.js'
 
 const memo = new Map()
 
@@ -23,12 +25,6 @@ function walkHeights(cols, random, knot) {
     heights.push(knots[k] + (knots[k + 1] - knots[k]) * fraction)
   }
   return heights
-}
-
-function widestSpread(walks) {
-  let spread = 0.001
-  for (const walk of walks) for (const height of walk) spread = Math.max(spread, Math.abs(height))
-  return spread
 }
 
 function walkTone(index) {
@@ -66,135 +62,6 @@ function fan(cols, rows, seed, count) {
   for (let col = 1; col < cols; col += 2) grid[start * cols + col] = 1
   for (let index = count - 1; index >= 0; index--) drawWalk(grid, walks[index], index, layout)
   return grid
-}
-
-const PATH_SECONDS = 1.15
-const HOLD_SECONDS = 3
-const FADE_SECONDS = 2.4
-const DRIFT = 0.06
-const VOLATILITY = 0.42
-
-function heroPathCount(rows) {
-  if (rows >= 26) return 12
-  if (rows >= 18) return 10
-  return 8
-}
-
-function logPricePath(cols, random) {
-  const dt = 1 / cols
-  const drift = (DRIFT - 0.5 * VOLATILITY * VOLATILITY) * dt
-  const shock = VOLATILITY * Math.sqrt(dt)
-  const path = [0]
-  for (let col = 1; col < cols; col++) path.push(path[col - 1] + drift + shock * gaussian(random))
-  return path
-}
-
-function runningMeans(paths, cols) {
-  const sums = new Float64Array(cols)
-  return paths.map((path, index) => {
-    const mean = []
-    for (let col = 0; col < cols; col++) {
-      sums[col] += Math.exp(path[col])
-      mean.push(Math.log(sums[col] / (index + 1)))
-    }
-    return mean
-  })
-}
-
-function rowOf(logPrice, layout) {
-  return Math.max(0, Math.min(layout.rows - 1, Math.round(layout.start - (logPrice / layout.spread) * layout.room)))
-}
-
-function pathTone(index) {
-  return index % 2 ? 3 : 2
-}
-
-function recordPath(events, rowsOfPath, index, run) {
-  let before = run.start
-  rowsOfPath.forEach((row, col) => {
-    const time = index * run.pathSeconds + col * run.step
-    for (let filled = Math.min(row, before); filled <= Math.max(row, before); filled++) {
-      const cell = filled * run.cols + col
-      events[cell] ??= []
-      events[cell].push({ time, tone: pathTone(index) })
-    }
-    before = row
-  })
-}
-
-function heroCycle(cols, rows) {
-  const computeSeconds = heroPathCount(rows) * PATH_SECONDS
-  return { pathSeconds: PATH_SECONDS, step: PATH_SECONDS / cols, computeSeconds, cycleSeconds: computeSeconds + HOLD_SECONDS + FADE_SECONDS }
-}
-
-function simulateRun(cols, rows, epoch) {
-  const random = seeded(9001 + epoch * 7919)
-  const count = heroPathCount(rows)
-  const paths = Array.from({ length: count }, () => logPricePath(cols, random))
-  const start = Math.round((rows - 1) * 0.58)
-  const layout = { rows, start, spread: widestSpread(paths), room: Math.max(1, Math.min(start, rows - 1 - start) + Math.floor(rows * 0.12)) }
-  const run = { cols, rows, start, count, extra: rows >= 26 ? 1 : 0, ...heroCycle(cols, rows) }
-  run.pathRows = paths.map((path) => path.map((logPrice) => rowOf(logPrice, layout)))
-  run.meanRows = runningMeans(paths, cols).map((mean) => mean.map((logPrice) => rowOf(logPrice, layout)))
-  run.events = new Array(cols * rows)
-  run.pathRows.forEach((rowsOfPath, index) => recordPath(run.events, rowsOfPath, index, run))
-  return run
-}
-
-function heroRun(cols, rows, epoch) {
-  return remember(`hero:${cols}:${rows}:${epoch}`, () => simulateRun(cols, rows, epoch))
-}
-
-function heroMoment(cols, rows, time) {
-  const cycle = heroCycle(cols, rows)
-  const shifted = time + cycle.computeSeconds
-  const epoch = Math.floor(shifted / cycle.cycleSeconds)
-  const position = shifted - epoch * cycle.cycleSeconds
-  const fading = position - cycle.computeSeconds - HOLD_SECONDS
-  if (position < cycle.computeSeconds) return { epoch, reveal: position, fade: -1, computing: true }
-  if (fading < 0) return { epoch, reveal: cycle.computeSeconds, fade: -1, computing: false }
-  return { epoch, reveal: cycle.computeSeconds, fade: (fading / FADE_SECONDS) * cycle.computeSeconds, computing: false }
-}
-
-function isHead(run, moment, col, row) {
-  if (!moment.computing) return false
-  const index = Math.floor(moment.reveal / run.pathSeconds)
-  const headCol = Math.floor((moment.reveal - index * run.pathSeconds) / run.step)
-  return index < run.count && col === headCol && row === run.pathRows[index][headCol]
-}
-
-function pathsReached(run, moment, col) {
-  const reached = Math.floor((moment.reveal - col * run.step) / run.pathSeconds) + 1
-  return Math.max(0, Math.min(run.count, reached))
-}
-
-function onMean(run, moment, col, row) {
-  const reached = pathsReached(run, moment, col)
-  if (reached < 2) return false
-  const lastPathTime = (run.count - 1) * run.pathSeconds + col * run.step
-  if (moment.fade >= lastPathTime) return false
-  const meanRow = run.meanRows[reached - 1][col]
-  const before = col > 0 ? run.meanRows[pathsReached(run, moment, col - 1) - 1][col - 1] : meanRow
-  return row >= Math.min(meanRow, before) && row <= Math.max(meanRow, before) + run.extra
-}
-
-function visibleTone(events, moment) {
-  if (!events) return 0
-  for (let index = events.length - 1; index >= 0; index--) {
-    const event = events[index]
-    if (event.time > moment.reveal) continue
-    return event.time > moment.fade ? event.tone : 0
-  }
-  return 0
-}
-
-function hero(col, row, cols, rows, time) {
-  const moment = heroMoment(cols, rows, time)
-  const run = heroRun(cols, rows, moment.epoch)
-  if (isHead(run, moment, col, row) || onMean(run, moment, col, row)) return 4
-  const tone = visibleTone(run.events[row * cols + col], moment)
-  if (tone) return tone
-  return row === run.start && col % 2 === 1 ? 1 : 0
 }
 
 function options(col, row, cols, rows) {
@@ -288,7 +155,7 @@ function pipeline(col, row, cols, rows) {
 }
 
 export const PAINTERS = {
-  hero,
+  hero: { create: createMonteCarlo },
   'options-pricing': options,
   'layered-security-bench': layers,
   fyp: chain,
