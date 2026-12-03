@@ -72,6 +72,7 @@ export function runViewTransition(transition) {
   const stripped = dedupeNames()
   transition.root.dataset.morph = transition.mode
   transition.viewTransition = document.startViewTransition(() => swapView(transition))
+  transition.next.settled = transition.viewTransition.finished
   transition.viewTransition.ready.catch(() => {})
   transition.viewTransition.finished
     .finally(() => endViewTransition(transition, stripped))

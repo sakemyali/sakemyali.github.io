@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GlitchBox, MorphLink, useMorph } from "../../ui/index.js";
 import { Figure } from "../../figures/index.jsx";
+import { isOnScreen } from "../../ui/layout/scroll.js";
 import { EASE, WORK_COLS } from "./layout.js";
 import WorkFacts from "./WorkFacts.jsx";
 import WorkProofs from "./WorkProofs.jsx";
@@ -10,6 +11,11 @@ function openFromRow(event, nameLink, navigate, page) {
   if (event.target.closest("a, button")) return;
   if (nameLink) nameLink.click();
   else navigate(page);
+}
+
+function revealIfOffScreen(row) {
+  if (!row || isOnScreen(row)) return;
+  row.scrollIntoView({ block: "center" });
 }
 
 function WorkTitle({ project, isOpen, page, morphKey, morph, nameRef }) {
@@ -52,7 +58,7 @@ export default function WorkRow({ project, isOpen, onRest, onLeave, onOpen }) {
 
   useLayoutEffect(() => {
     if (!back || window.location.hash) return;
-    queueMicrotask(() => rowRef.current?.scrollIntoView({ block: "center" }));
+    queueMicrotask(() => revealIfOffScreen(rowRef.current));
   }, [back]);
 
   return (

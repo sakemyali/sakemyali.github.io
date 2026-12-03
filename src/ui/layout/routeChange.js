@@ -63,7 +63,7 @@ export function commitRoute(navigation, target) {
   if (!navigation.live) return
   const { location, previous } = navigation
   navigation.shown.current = location
-  const next = { location, path: target.path, Page: loaded.get(target.path) }
+  const next = { location, path: target.path, Page: loaded.get(target.path), settled: null }
   if (previous === null || previous.pathname === location.pathname) {
     navigation.setView(next)
     return

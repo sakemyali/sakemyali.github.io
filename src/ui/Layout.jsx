@@ -59,7 +59,7 @@ export default function Layout() {
   }, [view])
 
   useEffect(() => {
-    if (view && view.location.hash) return seekHash(view.location.hash)
+    if (view && view.location.hash) return seekHash(view.location.hash, view.settled)
   }, [view])
 
   useGridMeasure(view, grid, loader)

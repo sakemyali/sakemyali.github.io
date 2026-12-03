@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { projects } from "../../data/index.js";
 import DrawRule from "./DrawRule.jsx";
 import Heading from "./Heading.jsx";
@@ -7,7 +8,8 @@ import { WORK_COLS } from "./layout.js";
 import { inWords } from "./words.js";
 
 export default function Work({ still = false }) {
-  const { open, openSoon, openNow, cancel } = useOpenRow();
+  const { key } = useLocation();
+  const { open, openSoon, openNow, cancel } = useOpenRow(key);
 
   return (
     <div>
