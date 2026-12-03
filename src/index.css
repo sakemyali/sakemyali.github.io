@@ -96,11 +96,6 @@
     transition: background-color 200ms var(--ease-out);
   }
 
-  .notch-tag {
-    --s: 3px;
-    cursor: default;
-  }
-
   .notch:focus-visible {
     clip-path: none;
   }

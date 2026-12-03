@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { createEngine } from '../lab/engine.js'
-import { VARIANTS } from '../lab/variants.js'
+import { PROFILES } from '../lab/zones.js'
 import { PALETTES } from '../lab/colour.js'
 import { reducedMotion } from '../lib/pixel.js'
 
-const VARIANT_KEYS = '123456'
 const PALETTE_KEYS = 'qwer'
 
 function isShortcut(event) {
@@ -14,10 +13,7 @@ function isShortcut(event) {
 
 function applyShortcut(engine, event) {
   if (!isShortcut(event)) return
-  const key = event.key.toLowerCase()
-  const variantIndex = VARIANT_KEYS.indexOf(key)
-  const paletteIndex = PALETTE_KEYS.indexOf(key)
-  if (variantIndex >= 0 && VARIANTS[variantIndex]) engine.setVariant(VARIANTS[variantIndex])
+  const paletteIndex = PALETTE_KEYS.indexOf(event.key.toLowerCase())
   if (paletteIndex >= 0 && PALETTES[paletteIndex]) engine.setPalette(PALETTES[paletteIndex])
 }
 
@@ -25,7 +21,7 @@ export function PageGrid({ engineRef }) {
   const ref = useRef(null)
 
   useEffect(() => {
-    const engine = createEngine(ref.current, { variant: VARIANTS[4], palette: PALETTES[0], reduced: reducedMotion(), page: true })
+    const engine = createEngine(ref.current, { variant: PROFILES[0], palette: PALETTES[0], reduced: reducedMotion(), page: true })
     if (engineRef) engineRef.current = engine
     const onKey = (event) => applyShortcut(engine, event)
     window.addEventListener('keydown', onKey)
