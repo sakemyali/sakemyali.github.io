@@ -1,7 +1,6 @@
 import { useRef } from 'react';
-import { INITIAL_FIELD, appendPoint, keyOffset, shiftField } from './field.js';
+import { CELL, INITIAL_FIELD, appendPoint, keyOffset, shiftField } from './field.js';
 
-const CELL = 14;
 const HEIGHTS = { row: 126, card: 154, hero: 'clamp(196px, 32vw, 420px)' };
 
 function fieldPoint(event, dimensions) {

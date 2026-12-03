@@ -53,7 +53,7 @@ function drawWalk(grid, walk, index, layout) {
   for (let col = 0; col < cols; col++) {
     const row = Math.max(0, Math.min(rows - 1, Math.round(start - (walk[col] / spread) * room)))
     const last = Math.min(rows - 1, Math.max(row, before) + extra)
-    for (let r = Math.min(row, before); r <= last; r++) grid[r * cols + col] = tone
+    for (let filled = Math.min(row, before); filled <= last; filled++) grid[filled * cols + col] = tone
     before = row
   }
 }
@@ -139,10 +139,10 @@ function inside(x, y) {
   return hit
 }
 
-function onBorder(u, v, cols, rows) {
-  const du = 1 / cols
-  const dv = 1 / rows
-  return !inside(u - du, v) || !inside(u + du, v) || !inside(u, v - dv) || !inside(u, v + dv)
+function onBorder(across, down, cols, rows) {
+  const stepAcross = 1 / cols
+  const stepDown = 1 / rows
+  return !inside(across - stepAcross, down) || !inside(across + stepAcross, down) || !inside(across, down - stepDown) || !inside(across, down + stepDown)
 }
 
 function heightBand(height) {
@@ -153,10 +153,10 @@ function heightBand(height) {
 }
 
 function terrain(col, row, cols, rows) {
-  const u = (col + 0.5) / cols
-  const v = (row + 0.5) / rows
-  if (inside(u, v) && onBorder(u, v, cols, rows)) return 4
-  return heightBand(0.5 + 0.28 * Math.sin(u * 7.1 + v * 2.3) + 0.22 * Math.sin(v * 9.7 - u * 3.1))
+  const across = (col + 0.5) / cols
+  const down = (row + 0.5) / rows
+  if (inside(across, down) && onBorder(across, down, cols, rows)) return 4
+  return heightBand(0.5 + 0.28 * Math.sin(across * 7.1 + down * 2.3) + 0.22 * Math.sin(down * 9.7 - across * 3.1))
 }
 
 function terminal(col, row, cols, rows) {

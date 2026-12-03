@@ -1,3 +1,5 @@
+export const CELL = 14;
+
 export const INITIAL_FIELD = [[0.36, 0.28], [0.53, 0.23], [0.66, 0.4], [0.63, 0.69], [0.43, 0.76], [0.32, 0.56]];
 
 const MAX_COORDINATE = 0.999;

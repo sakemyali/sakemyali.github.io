@@ -4,8 +4,8 @@ import { paintTile } from './paint.js'
 
 const GRAVITY = 2600
 
-function smooth(u) {
-  return u * u * (3 - 2 * u)
+function smooth(progress) {
+  return progress * progress * (3 - 2 * progress)
 }
 
 function launchShard(grid, i, id, dx, dy, distance, radius, power) {

@@ -1,5 +1,5 @@
 import { ENTRIES } from "./entries.js";
-import { blockClass, blockLabel, isChecking, STATUS_WORDS, transitionDelay, walkMark } from "./blocks.js";
+import { blockClass, blockLabel, entryName, isChecking, transitionDelay, walkMark } from "./blocks.js";
 
 function ChainLink({ index, state }) {
   return (
@@ -12,17 +12,18 @@ function ChainLink({ index, state }) {
 }
 
 function HeroBlock({ entry, index, edited, state, live, walk, spec, onToggle, onInspect }) {
+  const label = blockLabel(state, live, index);
   return (
     <div className="flex min-w-0 flex-col items-center gap-2" style={{ flex: `0 1 ${spec.max}px` }} onPointerEnter={() => onInspect(index)}>
       <button
         type="button"
         aria-pressed={edited}
-        aria-label={`Entry ${index + 1}, ${entry.action}: ${STATUS_WORDS[state]}. Click to ${edited ? "undo the edit" : "edit its record"}`}
+        aria-label={entryName(entry, index, state, edited, label)}
         onClick={() => onToggle(index)}
         className={`${blockClass(state, isChecking(walk, index), spec.text)} cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink`}
         style={transitionDelay(index)}
       >
-        {blockLabel(state, live, index)}
+        {label}
       </button>
       <span className={`label max-w-full truncate ${state === "ok" ? "text-ink-soft" : "text-accent"}`}>
         {state === "edit" ? "edited" : entry.action}

@@ -4,7 +4,7 @@ export const SIZES = {
   row: { max: 30, text: "" },
 };
 
-export const STATUS_WORDS = { ok: "check passes", edit: "edited", broken: "check fails" };
+const STATUS_WORDS = { ok: "check passes", edit: "edited", broken: "check fails" };
 
 const BLOCK_BASE =
   "flex aspect-square w-full items-center justify-center border border-dashed font-mono transition-[background-color,border-color,color] duration-[160ms] ease-out motion-reduce:transition-none";
@@ -31,6 +31,11 @@ export function blockLabel(state, live, index) {
   if (state === "ok") return live[index].hash.slice(0, 4);
   if (state === "broken") return "≠";
   return "";
+}
+
+export function entryName(entry, index, state, edited, label) {
+  const visible = label ? `${label}, ` : "";
+  return `${visible}Entry ${index + 1}, ${entry.action}: ${STATUS_WORDS[state]}. Click to ${edited ? "undo the edit" : "edit its record"}`;
 }
 
 export function walkMark(walk, index) {
