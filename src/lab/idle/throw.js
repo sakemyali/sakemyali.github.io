@@ -19,6 +19,7 @@ function enterPhase(engine, fighter, phase) {
   fighter.phase = phase
   fighter.phaseTime = 0
   if (phase !== 'throw') return
+  fighter.throws++
   const { grid, pointer } = engine
   launchBall(grid, palmPoint(fighter), { x: pointer.x, y: pointer.y + grid.view.top })
 }

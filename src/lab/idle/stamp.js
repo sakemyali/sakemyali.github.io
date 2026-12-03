@@ -15,8 +15,14 @@ export function stampTile(engine, col, row, tone) {
   if (i >= 0) engine.overlay[i] = tone
 }
 
+function isStamped(fighter, sprite, left) {
+  return fighter.stamped !== null && fighter.stamped.sprite === sprite && fighter.stamped.left === left
+}
+
 export function stampSprite(engine, sprite, fighter) {
   const left = Math.round(fighter.left)
+  if (isStamped(fighter, sprite, left)) return
+  fighter.stamped = { sprite, left }
   clearOverlay(engine)
   for (let row = 0; row < SPRITE_HEIGHT; row++) {
     for (let col = 0; col < SPRITE_WIDTH; col++) {

@@ -20,6 +20,8 @@ export function planRun(grid, pointer, now) {
   return {
     phase: 'run',
     phaseTime: 0,
+    throws: 0,
+    stamped: null,
     startedAt: now,
     facing,
     top: pointerRow - PALM_ROW,

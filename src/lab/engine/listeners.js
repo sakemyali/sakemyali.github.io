@@ -46,6 +46,11 @@ function handlePointerMove(engine, event) {
   wake(engine)
 }
 
+function handleKeyDown(engine) {
+  markActive(engine)
+  wake(engine)
+}
+
 function handlePointerOut(engine, event) {
   if (event.relatedTarget) return
   engine.pointer.inside = false
@@ -89,6 +94,7 @@ function windowListeners(engine) {
     ['pointerdown', (event) => handlePointerDown(engine, event)],
     ['pointerup', onPointerUp],
     ['pointercancel', onPointerUp],
+    ['keydown', () => handleKeyDown(engine)],
   ]
 }
 

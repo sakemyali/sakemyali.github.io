@@ -7,6 +7,7 @@ import { startVanish, stepVanish } from './vanish.js'
 
 export const IDLE_MS = 1500
 const CALM_ZONE = 'contact'
+const THROWS = 3
 
 function isPointerFree(engine) {
   const { grid, pointer } = engine
@@ -15,7 +16,7 @@ function isPointerFree(engine) {
 
 function shouldEnter(engine, now) {
   const { pointer } = engine
-  if (!isPointerFree(engine) || now - pointer.activeAt < IDLE_MS) return false
+  if (!isPointerFree(engine) || pointer.activeAt === engine.spentAt || now - pointer.activeAt < IDLE_MS) return false
   return zoneAt(document.elementFromPoint(pointer.x, pointer.y), pointer.y) !== CALM_ZONE
 }
 
@@ -32,8 +33,13 @@ function advance(engine, fighter, dt) {
   if (stepRun(fighter, dt)) startThrow(engine, fighter)
 }
 
+function isSpent(fighter) {
+  return fighter.throws >= THROWS && fighter.phase === 'guard'
+}
+
 function stepVisible(engine, fighter, dt) {
-  if (isInterrupted(engine, fighter)) {
+  if (isSpent(fighter)) engine.spentAt = engine.pointer.activeAt
+  if (isInterrupted(engine, fighter) || isSpent(fighter)) {
     startVanish(fighter)
     return stepVanish(engine, fighter)
   }
