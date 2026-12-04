@@ -1,0 +1,1 @@
+export const FIGHTER_COLOURS = ['#000000', '#DA2415', '#FDAD7E', '#322419', '#FFFFFF', '#B2B4B1', '#D98A5C', '#12247A', '#2D6BFF', '#7FDBFF', '#D9F5FF']

@@ -1,7 +1,9 @@
 name: Deploy to GitHub Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
 permissions:
@@ -9,32 +11,50 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build-and-deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
+          echo "current=$([ "$tip" = "$TESTED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          [ "$tip" = "$TESTED" ] || echo "::notice title=Deploy skipped::main has moved on to ${tip:0:7}, so this older commit is not deployed."
+
       - uses: actions/checkout@v4
+        if: steps.tip.outputs.current == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
+        if: steps.tip.outputs.current == 'true'
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - run: npm ci
+        if: steps.tip.outputs.current == 'true'
       - run: npm run build
+        if: steps.tip.outputs.current == 'true'
 
       - uses: actions/configure-pages@v4
+        if: steps.tip.outputs.current == 'true'
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.tip.outputs.current == 'true'
         with:
           path: dist
 
       - id: deployment
+        if: steps.tip.outputs.current == 'true'
         uses: actions/deploy-pages@v4

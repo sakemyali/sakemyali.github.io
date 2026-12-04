@@ -1,0 +1,75 @@
+function toLinear(channel) {
+  if (channel <= 0.04045) return channel / 12.92
+  return ((channel + 0.055) / 1.055) ** 2.4
+}
+
+function toGamma(channel) {
+  if (channel <= 0.0031308) return 12.92 * channel
+  return 1.055 * channel ** (1 / 2.4) - 0.055
+}
+
+function hexToLab(hex) {
+  const r = toLinear(parseInt(hex.slice(1, 3), 16) / 255)
+  const g = toLinear(parseInt(hex.slice(3, 5), 16) / 255)
+  const b = toLinear(parseInt(hex.slice(5, 7), 16) / 255)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363371777 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ]
+}
+
+function labToLinear([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ]
+}
+
+function inGamut(rgb) {
+  return rgb.every((channel) => channel >= -0.0001 && channel <= 1.0001)
+}
+
+function polarLab(L, chroma, radians) {
+  return [L, chroma * Math.cos(radians), chroma * Math.sin(radians)]
+}
+
+function oklch(L, C, h) {
+  const radians = (h * Math.PI) / 180
+  if (inGamut(labToLinear(polarLab(L, C, radians)))) return polarLab(L, C, radians)
+  let low = 0
+  let high = C
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2
+    if (inGamut(labToLinear(polarLab(L, middle, radians)))) low = middle
+    else high = middle
+  }
+  return polarLab(L, low, radians)
+}
+
+function channelToHex(channel) {
+  const gamma = toGamma(Math.min(1, Math.max(0, channel)))
+  return Math.round(Math.min(1, Math.max(0, gamma)) * 255).toString(16).padStart(2, '0')
+}
+
+export function labToHex(lab) {
+  return '#' + labToLinear(lab).map(channelToHex).join('')
+}
+
+export const PALETTES = [
+  {
+    name: 'Fire',
+    stops: [oklch(0.38, 0.15, 322), oklch(0.52, 0.2, 10), hexToLab('#FF4A1C'), oklch(0.79, 0.16, 68), oklch(0.95, 0.1, 100)],
+  },
+]
+
+export function swatches(palette) {
+  return palette.stops.map(labToHex)
+}
