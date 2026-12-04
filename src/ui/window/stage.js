@@ -79,7 +79,7 @@ function settle(stage) {
   setSolid(stage, true)
   stage.reveal(1)
   setInteractive(stage, true)
-  if (document.activeElement === stage.dialog) stage.body.focus({ preventScroll: true })
+  if (!stage.dialog.contains(document.activeElement) || document.activeElement === stage.dialog) stage.body.focus({ preventScroll: true })
 }
 
 async function buildStage(stage) {
