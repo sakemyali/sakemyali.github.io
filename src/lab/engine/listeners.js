@@ -1,7 +1,7 @@
 import { IDLE_MS } from '../idle/schedule.js'
 import { BRUSH_SKIP_SELECTOR, DESTROYED, MODAL_SELECTOR, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
-import { beginPress, releasePress } from './press.js'
+import { beginPress, cancelPress, cancelSelectingPress, releasePress } from './press.js'
 import { measure, watchWaits } from './regions.js'
 import { unwatchReducedMotion, watchReducedMotion } from './reducedMotion.js'
 import { isSkipArea } from './skip.js'
@@ -73,13 +73,21 @@ function handlePointerDown(engine, event) {
   if (beginPress(engine, event)) wake(engine)
 }
 
-function handlePointerUp(engine, event) {
+function handlePointerUp(engine, event, fire = true) {
   if (event.pointerType === 'touch') engine.pointer.inside = false
   engine.pointer.held = false
   markActive(engine)
   if (!engine.press) return
-  releasePress(engine)
+  releasePress(engine, fire)
   wake(engine)
+}
+
+function handleMouseDown(engine, event) {
+  if (event.detail >= 2 && cancelPress(engine)) wake(engine)
+}
+
+function handleSelectionChange(engine) {
+  if (cancelSelectingPress(engine)) wake(engine)
 }
 
 function observeBody(engine) {
@@ -97,14 +105,14 @@ function observeAttributes(engine) {
 }
 
 function windowListeners(engine) {
-  const onPointerUp = (event) => handlePointerUp(engine, event)
   return [
     ['resize', () => handleResize(engine)],
     ['scroll', () => handleScroll(engine), { passive: true }],
     ['pointermove', (event) => handlePointerMove(engine, event), { passive: true }],
     ['pointerdown', (event) => handlePointerDown(engine, event)],
-    ['pointerup', onPointerUp],
-    ['pointercancel', onPointerUp],
+    ['mousedown', (event) => handleMouseDown(engine, event)],
+    ['pointerup', (event) => handlePointerUp(engine, event)],
+    ['pointercancel', (event) => handlePointerUp(engine, event, false)],
     ['keydown', () => handleKeyDown(engine)],
   ]
 }
@@ -113,6 +121,7 @@ function documentListeners(engine) {
   return [
     ['pointerout', (event) => handlePointerOut(engine, event)],
     ['visibilitychange', () => handleVisibility(engine)],
+    ['selectionchange', () => handleSelectionChange(engine)],
   ]
 }
 
