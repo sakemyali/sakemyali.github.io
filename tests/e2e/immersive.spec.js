@@ -22,7 +22,7 @@ const MAP_SPACING = 3
 const FIELD_MARGIN = 18
 const SAME_ZONE_OVERLAP = 0.8
 const OTHER_ZONE_OVERLAP = 0.3
-const SECTION_PRESS = { x: 200, y: 410 }
+const SECTION_PRESS = { x: 320, y: 410 }
 const POINTER = { x: 900, y: 420 }
 const CONTACT_POINTER = { x: 900, y: 300 }
 const SECTION_TOP = 200
@@ -222,12 +222,12 @@ test.describe('figures own their gestures', () => {
 })
 
 test.describe('heat runs under text', () => {
-  test('a press on a text block lights pixels inside the text box', async ({ page }) => {
+  test('a press beside a text block lights pixels inside the text box', async ({ page }) => {
     await open(page, '/no-such-page')
     const rect = await heading(page).boundingBox()
     const text = litIn(page, boxOf(rect))
     expect(await text()).toBe(0)
-    await pressHoldRelease(page, { x: rect.x + 30, y: rect.y + rect.height / 2 }, HOLD_FRAMES)
+    await pressHoldRelease(page, { x: rect.x + rect.width + 30, y: rect.y + rect.height / 2 }, HOLD_FRAMES)
     await expect.poll(text).toBeGreaterThan(0.3 * rect.width * rect.height)
   })
 })

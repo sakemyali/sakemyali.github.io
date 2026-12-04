@@ -1,10 +1,11 @@
 import { IDLE_MS } from '../idle/schedule.js'
 import { BRUSH_SKIP_SELECTOR, DESTROYED, MODAL_SELECTOR, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
-import { beginPress, releasePress } from './press.js'
+import { beginPress, cancelPress, releasePress } from './press.js'
 import { measure, watchWaits } from './regions.js'
 import { unwatchReducedMotion, watchReducedMotion } from './reducedMotion.js'
 import { isSkipArea } from './skip.js'
+import { hasSelection } from './text.js'
 import { resize } from './viewport.js'
 
 function isAlive(engine) {
@@ -82,6 +83,14 @@ function handlePointerUp(engine, event) {
   wake(engine)
 }
 
+function handleMouseDown(engine, event) {
+  if (event.detail >= 2 && cancelPress(engine)) wake(engine)
+}
+
+function handleSelectionChange(engine) {
+  if (hasSelection() && cancelPress(engine)) wake(engine)
+}
+
 function observeBody(engine) {
   if (typeof ResizeObserver === 'undefined') return null
   const observer = new ResizeObserver(() => isAlive(engine) && measure(engine))
@@ -103,6 +112,7 @@ function windowListeners(engine) {
     ['scroll', () => handleScroll(engine), { passive: true }],
     ['pointermove', (event) => handlePointerMove(engine, event), { passive: true }],
     ['pointerdown', (event) => handlePointerDown(engine, event)],
+    ['mousedown', (event) => handleMouseDown(engine, event)],
     ['pointerup', onPointerUp],
     ['pointercancel', onPointerUp],
     ['keydown', () => handleKeyDown(engine)],
@@ -113,6 +123,7 @@ function documentListeners(engine) {
   return [
     ['pointerout', (event) => handlePointerOut(engine, event)],
     ['visibilitychange', () => handleVisibility(engine)],
+    ['selectionchange', () => handleSelectionChange(engine)],
   ]
 }
 
