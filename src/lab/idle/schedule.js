@@ -1,12 +1,13 @@
 import { zoneAt } from '../engine/zone.js'
 import { snap } from './beads.js'
 import { clearGlows, fadeGlows, paintGlows } from './glow.js'
-import { planRun, stepRun } from './place.js'
+import { planWalk, stepWalk } from './place.js'
 import { SPRITE_WIDTH, spriteFor } from './sprites.js'
 import { recoilOf, startThrow, stepThrow } from './throw.js'
-import { startVanish } from './vanish.js'
+import { scatterSprite, startVanish } from './vanish.js'
 
-export const IDLE_MS = 1500
+export const IDLE_MS = 4000
+const APPEAR_SECONDS = 0.35
 const CALM_ZONE = 'contact'
 const THROWS = 3
 const LEAVE_AFTER = 1
@@ -26,7 +27,7 @@ function isCalm(pointer) {
 }
 
 function enter(engine, now) {
-  engine.fighter = isCalm(engine.pointer) ? null : planRun(engine, now)
+  engine.fighter = isCalm(engine.pointer) ? null : planWalk(engine, now)
   if (!engine.fighter) engine.spentAt = engine.pointer.activeAt
 }
 
@@ -42,19 +43,32 @@ function spriteOf(fighter) {
   return { tones: spriteFor(fighter), width: SPRITE_WIDTH, x: snap(fighter.x + recoilOf(fighter)), y: fighter.y, mirrored: fighter.facing < 0 }
 }
 
-function advance(engine, fighter, dt) {
-  if (fighter.phase !== 'run') {
-    stepThrow(engine, fighter, dt)
-    return
-  }
+function scatterProgress(fighter) {
+  return fighter.phase === 'appear' ? Math.max(0, 1 - fighter.phaseTime / APPEAR_SECONDS) : 0
+}
+
+function stepAppear(engine, fighter, dt) {
   fighter.phaseTime += dt
-  if (stepRun(fighter, dt)) startThrow(engine, fighter)
+  const sprite = spriteOf(fighter)
+  const progress = scatterProgress(fighter)
+  if (progress > 0) return scatterSprite(engine, sprite, progress)
+  engine.beads.sprites.push(sprite)
+  fighter.phase = 'walk'
+  fighter.phaseTime = 0
+}
+
+function advance(engine, fighter, dt) {
+  if (fighter.phase === 'appear') return stepAppear(engine, fighter, dt)
+  if (fighter.phase === 'walk') {
+    if (stepWalk(fighter, dt)) startThrow(engine, fighter)
+  } else stepThrow(engine, fighter, dt)
+  engine.beads.sprites.push(spriteOf(fighter))
 }
 
 function leave(engine, fighter) {
   clearGlows(engine)
   engine.idleEffects = []
-  if (!engine.grid.reduced) startVanish(engine, spriteOf(fighter))
+  if (!engine.grid.reduced) startVanish(engine, spriteOf(fighter), scatterProgress(fighter))
   engine.fighter = null
 }
 
@@ -65,7 +79,6 @@ function stepFighter(engine, fighter, dt) {
     return
   }
   advance(engine, fighter, dt)
-  engine.beads.sprites.push(spriteOf(fighter))
 }
 
 function resetBeads(engine) {

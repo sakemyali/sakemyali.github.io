@@ -75,7 +75,7 @@ export function idleFrames(page, point, { limit, quietFrames = 0, count = 0, aft
         const finishCounts = (counts) => {
           const gapBlue = counts.body ? counts.blueSpots.filter((x) => between(x, counts)).length : 0
           delete counts.blueSpots
-          return { ...counts, gapBlue, reduced: reducedQuery.matches, at: Math.round(performance.now() - start) }
+          return { ...counts, gapBlue, reduced: reducedQuery.matches }
         }
         const sample = () => {
           const data = context.getImageData(0, top, canvas.width, bottom - top).data
@@ -90,8 +90,8 @@ export function idleFrames(page, point, { limit, quietFrames = 0, count = 0, aft
           }
           return finishCounts(counts)
         }
-        const step = () => {
-          const counts = sample()
+        const step = (at) => {
+          const counts = { ...sample(), at }
           recorded.push(counts)
           if (counts.body) seen = true
           quiet = seen && counts.lit === 0 ? quiet + 1 : 0

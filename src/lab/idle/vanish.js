@@ -21,15 +21,20 @@ function scatterRun(engine, ghost, run, density, spread) {
   }
 }
 
+export function scatterSprite(engine, sprite, progress) {
+  const density = between(DENSITY, progress)
+  const spread = between(SPREAD, progress)
+  for (const run of runsOf(sprite.tones, SPRITE_WIDTH)) scatterRun(engine, sprite, run, density, spread)
+}
+
 function stepVanish(engine, ghost, dt) {
   ghost.age += dt
   if (ghost.age >= VANISH_SECONDS) return false
-  const progress = ghost.age / VANISH_SECONDS
-  for (const run of runsOf(ghost.tones, SPRITE_WIDTH)) scatterRun(engine, ghost, run, between(DENSITY, progress), between(SPREAD, progress))
+  scatterSprite(engine, ghost, ghost.start + (1 - ghost.start) * ghost.age / VANISH_SECONDS)
   return true
 }
 
-export function startVanish(engine, sprite) {
-  const ghost = { ...sprite, age: 0 }
+export function startVanish(engine, sprite, start) {
+  const ghost = { ...sprite, age: 0, start }
   engine.idleEffects.push({ step: (current, dt) => stepVanish(current, ghost, dt) })
 }

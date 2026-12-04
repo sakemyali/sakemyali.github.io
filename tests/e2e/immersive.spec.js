@@ -27,9 +27,11 @@ const POINTER = { x: 900, y: 420 }
 const CONTACT_POINTER = { x: 900, y: 300 }
 const SECTION_TOP = 200
 const WATCH_FRAMES = 30
-const IDLE_MS = 1_500
-const IDLE_WAIT_MS = 5_000
-const IDLE_WATCH_MS = 3_200
+const IDLE_MS = 4_000
+const IDLE_WAIT_MS = IDLE_MS + 2_000
+const IDLE_WATCH_MS = IDLE_WAIT_MS
+const ENTRANCE_RADIUS = 460
+const MIN_WALK_PIXELS = 60
 const VANISH_FRAMES = 20
 const BAND_ABOVE = 100
 const BAND_BELOW = 130
@@ -39,14 +41,14 @@ const POLL_MS = 50
 const THROWS = 3
 const LEAVE_LIMIT_MS = 25_000
 const GONE_FRAMES = 30
-const RETURN_WATCH_MS = 4_000
-const HELD_WATCH_MS = 9_000
+const RETURN_WATCH_MS = IDLE_WAIT_MS
+const HELD_WATCH_MS = IDLE_MS + 6_000
 const THROW_SHAPE = { coreMin: 8, joinFrames: 12 }
 const EXPLOSION_GROWTH = 500
 const AFTER_HIT_FRAMES = 90
 const NARROW_VIEWPORT = { width: 390, height: 844 }
 const NARROW_POINTER = { x: 195, y: 420 }
-const NARROW_WATCH_MS = 5_000
+const NARROW_WATCH_MS = IDLE_MS + 4_000
 const WINDUP_WAIT_MS = 10_000
 const SWITCH_LIMIT_MS = 5_000
 const AFTER_SWITCH_FRAMES = 30
@@ -177,6 +179,23 @@ function isShown(counts) {
   return counts.body + counts.blue > 0
 }
 
+function expectEntrance(recorded, movedAt) {
+  expect(recorded[0].at - movedAt).toBeLessThan(IDLE_MS)
+  const first = recorded.find(isShown)
+  expect(first).toBeDefined()
+  expect(first.at - movedAt).toBeGreaterThanOrEqual(IDLE_MS)
+  expect(first.bodyLeft).toBeGreaterThanOrEqual(POINTER.x - ENTRANCE_RADIUS)
+  expect(first.bodyRight).toBeLessThan(POINTER.x)
+  const guardSize = poseBody('guard')
+  expect(first.body).toBeLessThan(guardSize)
+  const guard = recorded.findIndex((frame) => frame.body === guardSize)
+  expect(guard).toBeGreaterThan(recorded.indexOf(first))
+  const walking = recorded.slice(guard + 1, -1)
+  expect(walking.some((frame) => frame.bodyLeft >= recorded[guard].bodyLeft + MIN_WALK_PIXELS)).toBe(true)
+  expect(recorded[guard].bodyTop).toBeLessThanOrEqual(POINTER.y)
+  expect(recorded[guard].bodyBottom).toBeGreaterThanOrEqual(POINTER.y)
+}
+
 async function wiggle(page, point) {
   await page.mouse.move(point.x - 50, point.y)
   for (let k = 0; k < 6; k++) {
@@ -240,16 +259,21 @@ test.describe('resting pointer', () => {
 })
 
 test.describe('idle character', () => {
-  test('appears in the pointer row after 1.5 s of stillness and vanishes on a move', async ({ page }) => {
+  test('gathers near the pointer after 4 s, walks towards it and vanishes on a move', async ({ page }) => {
     await open(page, '/')
+    const movement = page.evaluate((point) => new Promise((done) => {
+      function onMove(event) {
+        if (event.clientX !== point.x || event.clientY !== point.y) return
+        window.removeEventListener('pointermove', onMove)
+        done(event.timeStamp)
+      }
+      window.addEventListener('pointermove', onMove)
+    }), POINTER)
     await restOn(page, '#experience', 'experience')
-    const stillSince = Date.now()
-    expect((await idleNow(page, POINTER)).body).toBe(0)
-    await appears(page, POINTER)
-    expect(Date.now() - stillSince).toBeGreaterThanOrEqual(IDLE_MS - 100)
-    const seen = await idleNow(page, POINTER)
-    expect(seen.bodyTop).toBeLessThanOrEqual(POINTER.y)
-    expect(seen.bodyBottom).toBeGreaterThanOrEqual(POINTER.y)
+    const movedAt = await movement
+    const entrance = await idleFrames(page, POINTER, { limit: WINDUP_WAIT_MS, untilWindup: true })
+    expect(entrance.timedOut).toBe(false)
+    expectEntrance(entrance.frames, movedAt)
     await page.mouse.move(POINTER.x + 1, POINTER.y)
     expect(await framesUntilClear(page, shownCount(page, POINTER), VANISH_FRAMES)).toBeGreaterThan(0)
   })
