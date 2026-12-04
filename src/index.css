@@ -470,6 +470,10 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
   pointer-events: none;
 }
 
+:root:has(dialog[open]) .plan-frames {
+  visibility: hidden;
+}
+
 .plan-frame {
   position: absolute;
   box-sizing: border-box;

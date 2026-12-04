@@ -18,6 +18,7 @@ export const ZONE_SELECTOR = '[data-grid-zone]'
 export const ZONE_ATTRIBUTE = 'data-grid-zone'
 export const FIGURE_SELECTOR = '[data-grid-figure]'
 export const WAIT_SELECTOR = '[data-grid-wait]'
+export const MODAL_SELECTOR = 'dialog[open]'
 export const FIGURE_ATTRIBUTE = 'data-grid-figure'
 export const WAIT_ATTRIBUTE = 'data-grid-wait'
 
