@@ -25,7 +25,7 @@ function enterPhase(engine, fighter, phase) {
 }
 
 function gatherCharge(engine, fighter, dt) {
-  const progress = fighter.phaseTime / PHASES.windup.seconds
+  const progress = Math.min(1, fighter.phaseTime / PHASES.windup.seconds)
   addGlow(engine, chargePoint(fighter), CHARGE_SIGMA + CHARGE_GROWTH * progress, 0.5 + 0.5 * progress, SINGLE_FRAME)
   if (engine.press) return
   heatTarget(engine.grid, pointerPoint(engine), progress, dt)
