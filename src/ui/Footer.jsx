@@ -6,6 +6,8 @@ import { CvWindow } from './window/CvWindow.jsx'
 import { preloadCv } from './window/cvImage.js'
 
 const SOURCE = 'https://github.com/sakemyali/sakemyali.github.io'
+const PIECES_LICENCE = 'https://creativecommons.org/licenses/by-sa/3.0/'
+const CREDITS = `${SOURCE}/blob/main/CREDITS.md`
 
 function scrollToTop() {
   window.scrollTo(0, 0)
@@ -55,8 +57,20 @@ export function Footer({ children }) {
       </div>
       {children}
       <div data-part="End line" className="label mt-16 flex flex-col gap-3 py-8 text-ink-faint sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          © {new Date().getFullYear()} {person.name}
+        <span className="flex flex-wrap gap-x-6 gap-y-3">
+          <span>
+            © {new Date().getFullYear()} {person.name}
+          </span>
+          <span>
+            Chess pieces adapted from{' '}
+            <a href={CREDITS} target="_blank" rel="noreferrer" className="hover:text-ink">
+              Cburnett
+            </a>{' '}
+            (Wikimedia Commons),{' '}
+            <a href={PIECES_LICENCE} target="_blank" rel="noreferrer" className="hover:text-ink">
+              CC BY-SA 3.0
+            </a>
+          </span>
         </span>
         <span className="flex gap-6">
           <a href={SOURCE} target="_blank" rel="noreferrer" className="hover:text-ink">

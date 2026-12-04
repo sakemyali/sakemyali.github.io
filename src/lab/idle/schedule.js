@@ -1,5 +1,7 @@
 import { zoneAt } from '../engine/zone.js'
 import { snap } from './beads.js'
+import { paintBoard } from './chess/board.js'
+import { leaveChess, planChess, stepChess } from './chess/run.js'
 import { clearGlows, fadeGlows, paintGlows } from './glow.js'
 import { planWalk, stepWalk } from './place.js'
 import { SPRITE_WIDTH, spriteFor } from './sprites.js'
@@ -26,13 +28,29 @@ function isCalm(pointer) {
   return zoneAt(document.elementFromPoint(pointer.x, pointer.y), pointer.y) === CALM_ZONE
 }
 
-function enter(engine, now) {
-  engine.fighter = isCalm(engine.pointer) ? null : planWalk(engine, now)
-  if (!engine.fighter) engine.spentAt = engine.pointer.activeAt
+const STARTS = {
+  ryu(engine, now) {
+    engine.fighter = planWalk(engine, now)
+    return Boolean(engine.fighter)
+  },
+  chess(engine, now) {
+    engine.chess = planChess(engine, now)
+    return Boolean(engine.chess)
+  },
 }
 
-function isInterrupted(engine, fighter) {
-  return engine.pointer.activeAt > fighter.startedAt || !isPointerFree(engine)
+export function idleOrder(last) {
+  return last === 'ryu' ? ['chess', 'ryu'] : ['ryu', 'chess']
+}
+
+function enter(engine, now) {
+  const kind = isCalm(engine.pointer) ? null : idleOrder(engine.lastIdle).find((candidate) => STARTS[candidate](engine, now))
+  if (kind) engine.lastIdle = kind
+  else engine.spentAt = engine.pointer.activeAt
+}
+
+function isInterrupted(engine, run) {
+  return engine.pointer.activeAt > run.startedAt || !isPointerFree(engine)
 }
 
 function isSpent(fighter) {
@@ -81,12 +99,23 @@ function stepFighter(engine, fighter, dt) {
   advance(engine, fighter, dt)
 }
 
+function runChess(engine, chess, dt) {
+  if (isInterrupted(engine, chess)) leaveChess(engine, chess)
+  else if (stepChess(engine, chess, dt)) return
+  else engine.spentAt = engine.pointer.activeAt
+  engine.chess = null
+}
+
 function resetBeads(engine) {
   engine.beads.sprites.length = 0
   engine.beads.particles.length = 0
 }
 
 function stepEffects(engine, dt) {
+  if (engine.grid.reduced) {
+    engine.idleEffects = []
+    return
+  }
   const running = engine.idleEffects
   engine.idleEffects = []
   const kept = running.filter((effect) => effect.step(engine, dt))
@@ -94,7 +123,7 @@ function stepEffects(engine, dt) {
 }
 
 function isBusy(engine) {
-  return Boolean(engine.fighter) || engine.idleEffects.length > 0 || engine.glows.length > 0
+  return Boolean(engine.fighter || engine.chess) || engine.idleEffects.length > 0 || engine.glows.length > 0
 }
 
 function showGlows(engine, dt) {
@@ -103,14 +132,16 @@ function showGlows(engine, dt) {
 }
 
 export function stepIdle(engine, now, dt) {
-  if (!engine.fighter && isDue(engine, now)) enter(engine, now)
+  if (!engine.fighter && !engine.chess && isDue(engine, now)) enter(engine, now)
   const wasBusy = engine.idleBusy
   engine.idleBusy = isBusy(engine)
   if (!engine.idleBusy && !wasBusy) return false
   resetBeads(engine)
   if (engine.fighter) stepFighter(engine, engine.fighter, dt)
+  if (engine.chess) runChess(engine, engine.chess, dt)
   stepEffects(engine, dt)
   showGlows(engine, dt)
+  if (engine.chess) paintBoard(engine, engine.chess.board, engine.chess.level)
   engine.dirty = true
   return isBusy(engine)
 }

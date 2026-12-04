@@ -1,4 +1,4 @@
-import { FIGHTER_COLOURS } from '../idle/palette.js'
+import { BEAD_COLOURS } from '../idle/colours.js'
 
 export const PITCH = 9
 export const UNIT = 14
@@ -30,6 +30,6 @@ export const BANDS = 6
 export const TONE_BASE = 1
 export const HEAT_BASE = TONE_BASE + TONES.length
 export const OVERLAY_BASE = HEAT_BASE + BANDS
-export const BAND_COUNT = OVERLAY_BASE + FIGHTER_COLOURS.length
+export const BAND_COUNT = OVERLAY_BASE + BEAD_COLOURS.length
 
 export const HEAT_FIELDS = ['heat', 'burn', 'keep']

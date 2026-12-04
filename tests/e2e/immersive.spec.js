@@ -12,6 +12,7 @@ import {
   overlap,
   pressHoldRelease,
 } from './grid.js'
+import { chessNow } from './chess.js'
 import { idleFrames, idleNow, poseBody, throwsIn } from './idle.js'
 import { expectHeroOffScreen, frames, heading, heroBottom, open } from './site.js'
 
@@ -118,10 +119,6 @@ function most(frames, key) {
   return Math.max(0, ...frames.map((counts) => counts[key]))
 }
 
-function idleCount(page, point, key) {
-  return async () => (await idleNow(page, point))[key]
-}
-
 function shownCount(page, point) {
   return async () => {
     const counts = await idleNow(page, point)
@@ -129,8 +126,8 @@ function shownCount(page, point) {
   }
 }
 
-async function appears(page, point) {
-  await expect.poll(idleCount(page, point, 'body'), { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
+async function chessAppears(page) {
+  await expect.poll(async () => (await chessNow(page)).board, { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
 }
 
 function runUntilGone(page, point) {
@@ -278,7 +275,7 @@ test.describe('idle character', () => {
     expect(await framesUntilClear(page, shownCount(page, POINTER), VANISH_FRAMES)).toBeGreaterThan(0)
   })
 
-  test('after three throws it leaves nothing behind and returns only once the pointer moves', async ({ page }) => {
+  test('after three throws it leaves nothing behind, and the next idle animation comes only once the pointer moves', async ({ page }) => {
     test.setTimeout(60_000)
     await open(page, '/')
     await restOn(page, '#experience', 'experience')
@@ -292,7 +289,7 @@ test.describe('idle character', () => {
     expect(most(after.frames, 'blue')).toBe(0)
     expect(most(after.frames, 'litAway')).toBe(0)
     await page.mouse.move(POINTER.x + 1, POINTER.y)
-    await appears(page, POINTER)
+    await chessAppears(page)
   })
 
   test('each fireball meets the pointer ball and sets it off', async ({ page }) => {
