@@ -1,12 +1,12 @@
 import { describe, expect, test, vi } from 'vitest'
 import { PITCH } from '../../src/lab/engine/constants.js'
-import { meetingDistance } from '../../src/lab/idle/ball.js'
+import { launchBall, meetingDistance } from '../../src/lab/idle/ball.js'
 import { BEAD, mirroredCol, runsOf, snap } from '../../src/lab/idle/beads.js'
 import { TARGET_RADIUS } from '../../src/lab/idle/target.js'
-import { planWalk, stepWalk } from '../../src/lab/idle/place.js'
+import { palmPoint, planWalk, pointerPoint, stepWalk } from '../../src/lab/idle/place.js'
 import { stepIdle } from '../../src/lab/idle/schedule.js'
 import { FLASH_BEADS, ringBeads } from '../../src/lab/idle/shapes.js'
-import { BODY_LEFT, BODY_WIDTH, PALM_POINT, SPRITE_HEIGHT, SPRITE_WIDTH, spriteFor } from '../../src/lab/idle/sprites.js'
+import { BALL_WIDTH, BODY_LEFT, BODY_WIDTH, PALM_POINT, SPRITE_HEIGHT, SPRITE_WIDTH, spriteFor } from '../../src/lab/idle/sprites.js'
 import { recoilOf, stepThrow } from '../../src/lab/idle/throw.js'
 import { chargeRadius } from '../../src/lab/zones/charge.js'
 
@@ -304,5 +304,34 @@ describe('clash shapes', () => {
     })
     const outermost = rings.map((ring) => Math.max(...ring.map(reachOf)))
     outermost.slice(1).forEach((reach, index) => expect(reach).toBeGreaterThan(outermost[index]))
+  })
+})
+
+describe('fireball', () => {
+  const STEP = 1 / 240
+  const MOST_STEPS = 2000
+
+  function flightEngine() {
+    const grid = { width: 1280, height: 800, view: { top: 0 }, cols: 0, rows: 0, base: 0, shake: 0, near: () => {} }
+    return { press: null, pointer: { x: 900, y: 420 }, grid, beads: { sprites: [], particles: [] }, idleEffects: [], glows: [] }
+  }
+
+  test('flies up to the resting ball and stops at its edge', () => {
+    const engine = flightEngine()
+    const fighter = { x: 300, y: 420 - PALM_POINT.row * BEAD, facing: 1 }
+    launchBall(engine, fighter)
+    const [flight] = engine.idleEffects
+    const from = palmPoint(fighter)
+    const to = pointerPoint(engine)
+    let steps = 0
+    while (steps < MOST_STEPS && flight.step(engine, STEP)) steps++
+    const last = engine.beads.sprites.at(-1)
+    const front = last.x + BALL_WIDTH * BEAD
+    expect(steps).toBeLessThan(MOST_STEPS)
+    expect(engine.beads.sprites).toHaveLength(steps)
+    expect(to.x - front).toBeGreaterThanOrEqual(TARGET_RADIUS - BEAD)
+    expect(to.x - front).toBeLessThanOrEqual(TARGET_RADIUS + 2 * BEAD)
+    expect(front).toBeGreaterThan(from.x)
+    expect(engine.idleEffects).toHaveLength(2)
   })
 })
