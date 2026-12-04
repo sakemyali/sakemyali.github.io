@@ -5,18 +5,21 @@ import { scrollTop } from './grid.js'
 import { isSkipArea } from './skip.js'
 import { zoneAt } from './zone.js'
 
-function chargeAt(engine, now) {
+export function chargeAt(engine, now) {
   return engine.press ? Math.min(1, (now - engine.press.at) / HOLD_MS) : 0
 }
 
-function profileFor(engine) {
-  return engine.page ? profileForZone(engine.press.zone) : engine.variant
+function profileFor(engine, zone) {
+  return engine.page ? profileForZone(zone) : engine.variant
+}
+
+export function explodeAt(engine, point, zone, charge) {
+  engine.grid.shake = 4 + 16 * charge
+  profileFor(engine, zone).fire(engine.grid, point.x, point.y, charge)
 }
 
 function firePress(engine, charge) {
-  const { grid, press } = engine
-  grid.shake = 4 + 16 * charge
-  profileFor(engine).fire(grid, press.x, press.y, charge)
+  explodeAt(engine, engine.press, engine.press.zone, charge)
 }
 
 export function holdPress(engine, now, dt) {

@@ -1,29 +1,7 @@
+import { paintBeads } from '../idle/paint.js'
 import { fireBand } from './band.js'
 import { CUT, OVERLAY_BASE, PITCH, SIZE, SURFACE, TONE_BASE } from './constants.js'
-
-function shakeOffset(shake, dpr) {
-  if (shake <= 0) return 0
-  return Math.round((Math.random() - 0.5) * 2 * shake * dpr)
-}
-
-function projectionFor(engine) {
-  const { grid, dpr } = engine
-  return {
-    dpr,
-    hair: Math.max(1, Math.round(dpr)),
-    shakeX: shakeOffset(grid.shake, dpr),
-    shakeY: shakeOffset(grid.shake, dpr),
-    lift: Math.round(grid.view.top * dpr),
-  }
-}
-
-function screenX(projection, x) {
-  return Math.round(x * projection.dpr) + projection.shakeX
-}
-
-function screenY(projection, y) {
-  return Math.round(y * projection.dpr) - projection.lift + projection.shakeY
-}
+import { projectionFor, screenX, screenY } from './projection.js'
 
 function tileBand(engine, i) {
   const { grid } = engine
@@ -110,4 +88,5 @@ export function draw(engine) {
   const total = sortTiles(engine)
   paintGridLines(engine, projection)
   paintTiles(engine, projection, total)
+  paintBeads(engine, projection)
 }

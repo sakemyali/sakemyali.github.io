@@ -12,6 +12,7 @@ import {
   overlap,
   pressHoldRelease,
 } from './grid.js'
+import { idleFrames, idleNow, poseBody, throwsIn } from './idle.js'
 import { expectHeroOffScreen, frames, heading, heroBottom, open } from './site.js'
 
 const VIEWPORT = [0, 0, 1280, 800]
@@ -29,17 +30,29 @@ const WATCH_FRAMES = 30
 const IDLE_MS = 1_500
 const IDLE_WAIT_MS = 5_000
 const IDLE_WATCH_MS = 3_200
-const VANISH_FRAMES = 6
+const VANISH_FRAMES = 20
 const BAND_ABOVE = 100
 const BAND_BELOW = 130
 const POINTER_CLEARANCE = 100
 const NEAR_POINTER = 100
 const POLL_MS = 50
-const NEAR_BURST = 60
 const THROWS = 3
 const LEAVE_LIMIT_MS = 25_000
-const GONE_SAMPLES = 30
+const GONE_FRAMES = 30
 const RETURN_WATCH_MS = 4_000
+const HELD_WATCH_MS = 9_000
+const THROW_SHAPE = { coreMin: 8, joinFrames: 12 }
+const EXPLOSION_GROWTH = 500
+const AFTER_HIT_FRAMES = 90
+const NARROW_VIEWPORT = { width: 390, height: 844 }
+const NARROW_POINTER = { x: 195, y: 420 }
+const NARROW_WATCH_MS = 5_000
+const WINDUP_WAIT_MS = 10_000
+const SWITCH_LIMIT_MS = 5_000
+const AFTER_SWITCH_FRAMES = 30
+const LEAD_FRAMES = 1
+const SWITCH_ATTEMPTS = 3
+const CLEAR_WITHIN_FRAMES = 2
 
 function fieldCanvas(page) {
   return page.getByRole('img', { name: /Draw a field by dragging/ })
@@ -99,29 +112,69 @@ async function releasePattern(context, selector, zone) {
   return clearAbove(pattern, MAP_SPACING, VIEWPORT[2], fieldEdge)
 }
 
-function burstBox(point) {
-  return [point.x - NEAR_BURST, point.y - NEAR_BURST, 2 * NEAR_BURST, 2 * NEAR_BURST]
+function most(frames, key) {
+  return Math.max(0, ...frames.map((counts) => counts[key]))
 }
 
-function trackSample(run, bandLit, burstLit) {
-  const bursting = burstLit > 0
-  if (bursting && !run.bursting) run.bursts++
-  run.bursting = bursting
-  run.clearSamples = bandLit === 0 && !bursting ? run.clearSamples + 1 : 0
+function idleCount(page, point, key) {
+  return async () => (await idleNow(page, point))[key]
 }
 
-async function watchUntilGone(page, band, burst) {
-  const start = Date.now()
-  const run = { bursts: 0, bursting: false, clearSamples: 0 }
-  while (Date.now() - start < LEAVE_LIMIT_MS && run.clearSamples < GONE_SAMPLES) {
-    await frames(page, 1)
-    trackSample(run, await band(), await burst())
+function shownCount(page, point) {
+  return async () => {
+    const counts = await idleNow(page, point)
+    return counts.body + counts.blue
   }
-  return run
 }
 
-async function appears(page, band) {
-  await expect.poll(band, { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
+async function appears(page, point) {
+  await expect.poll(idleCount(page, point, 'body'), { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
+}
+
+function runUntilGone(page, point) {
+  return idleFrames(page, point, { limit: LEAVE_LIMIT_MS, quietFrames: GONE_FRAMES })
+}
+
+function explosionAfter(frames, start) {
+  const before = frames[start].fireAway
+  const window = frames.slice(start, start + AFTER_HIT_FRAMES)
+  const hit = window.findIndex((counts) => counts.fireAway >= before + EXPLOSION_GROWTH)
+  return hit < 0 ? -1 : start + hit
+}
+
+function windupFrames(frames) {
+  const firstThrow = frames.findIndex((counts) => counts.core >= THROW_SHAPE.coreMin)
+  const before = firstThrow < 0 ? frames : frames.slice(0, firstThrow)
+  return before.filter((counts) => counts.body > 0 && counts.blue > 0)
+}
+
+async function comeBack(page, attempt) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.mouse.move(POINTER.x + attempt, POINTER.y)
+}
+
+async function switchWhileShown(page) {
+  expect((await idleFrames(page, POINTER, { limit: WINDUP_WAIT_MS, untilWindup: true })).timedOut).toBe(false)
+  const recording = idleFrames(page, POINTER, { limit: SWITCH_LIMIT_MS, afterReduced: AFTER_SWITCH_FRAMES })
+  await frames(page, LEAD_FRAMES)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { frames: seen, timedOut } = await recording
+  expect(timedOut).toBe(false)
+  const switched = seen.findIndex((counts) => counts.reduced)
+  expect(switched).toBeGreaterThan(0)
+  const whole = seen[switched - 1].body
+  expect(whole).toBeGreaterThan(0)
+  const after = seen.slice(switched)
+  const cleared = after.findIndex((counts) => !isShown(counts))
+  expect(cleared).toBeGreaterThanOrEqual(0)
+  expect(cleared).toBeLessThanOrEqual(CLEAR_WITHIN_FRAMES)
+  expect(after.slice(0, cleared).every((counts) => counts.body >= whole)).toBe(true)
+  expect(after.slice(cleared).some(isShown)).toBe(false)
+  return whole === poseBody('windup')
+}
+
+function isShown(counts) {
+  return counts.body + counts.blue > 0
 }
 
 async function wiggle(page, point) {
@@ -191,32 +244,93 @@ test.describe('idle character', () => {
     await open(page, '/')
     await restOn(page, '#experience', 'experience')
     const stillSince = Date.now()
-    const band = rowBandAwayFrom(page, POINTER)
-    expect(await band()).toBe(0)
-    await expect.poll(band, { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
+    expect((await idleNow(page, POINTER)).body).toBe(0)
+    await appears(page, POINTER)
     expect(Date.now() - stillSince).toBeGreaterThanOrEqual(IDLE_MS - 100)
+    const seen = await idleNow(page, POINTER)
+    expect(seen.bodyTop).toBeLessThanOrEqual(POINTER.y)
+    expect(seen.bodyBottom).toBeGreaterThanOrEqual(POINTER.y)
     await page.mouse.move(POINTER.x + 1, POINTER.y)
-    expect(await framesUntilClear(page, band, VANISH_FRAMES)).toBeGreaterThan(0)
+    expect(await framesUntilClear(page, shownCount(page, POINTER), VANISH_FRAMES)).toBeGreaterThan(0)
   })
 
-  test('after three throws it leaves and returns only once the pointer moves', async ({ page }) => {
+  test('after three throws it leaves nothing behind and returns only once the pointer moves', async ({ page }) => {
     test.setTimeout(60_000)
     await open(page, '/')
     await restOn(page, '#experience', 'experience')
-    const band = rowBandAwayFrom(page, POINTER)
-    await appears(page, band)
-    const run = await watchUntilGone(page, band, litIn(page, burstBox(POINTER)))
-    expect(run.clearSamples).toBe(GONE_SAMPLES)
-    expect(run.bursts).toBe(THROWS)
-    expect(await mostLitFor(page, band, RETURN_WATCH_MS)).toBe(0)
+    const run = await runUntilGone(page, POINTER)
+    expect(run.timedOut).toBe(false)
+    const throws = throwsIn(run.frames, THROW_SHAPE)
+    expect(throws).toHaveLength(THROWS)
+    expect(run.frames.findLastIndex((counts) => counts.body > 0)).toBeGreaterThan(throws.at(-1).end)
+    const after = await idleFrames(page, POINTER, { limit: RETURN_WATCH_MS })
+    expect(most(after.frames, 'body')).toBe(0)
+    expect(most(after.frames, 'blue')).toBe(0)
+    expect(most(after.frames, 'litAway')).toBe(0)
     await page.mouse.move(POINTER.x + 1, POINTER.y)
-    await appears(page, band)
+    await appears(page, POINTER)
+  })
+
+  test('each fireball meets the pointer ball and sets it off', async ({ page }) => {
+    test.setTimeout(60_000)
+    await open(page, '/')
+    await restOn(page, '#experience', 'experience')
+    const run = await runUntilGone(page, POINTER)
+    expect(run.timedOut).toBe(false)
+    const throws = throwsIn(run.frames, THROW_SHAPE)
+    expect(throws).toHaveLength(THROWS)
+    for (const { start, end } of throws) {
+      expect(run.frames[start].gapBlue).toBeGreaterThan(0)
+      expect(most(run.frames.slice(start, end + 1), 'fireNear')).toBeGreaterThan(0)
+      expect(explosionAfter(run.frames, start)).toBeGreaterThan(start)
+    }
+    expect(most(run.frames, 'blueClose')).toBe(0)
+  })
+
+  test('a press held still neither makes it vanish nor stops its throws', async ({ page }) => {
+    test.setTimeout(45_000)
+    await open(page, '/')
+    await restOn(page, '#experience', 'experience')
+    await page.mouse.down()
+    const run = await idleFrames(page, POINTER, { limit: HELD_WATCH_MS })
+    await page.mouse.up()
+    const arrived = run.frames.findIndex((counts) => counts.body > 0)
+    expect(arrived).toBeGreaterThanOrEqual(0)
+    expect(run.frames.slice(arrived).every((counts) => counts.body > 0)).toBe(true)
+    expect(throwsIn(run.frames, THROW_SHAPE).length).toBeGreaterThan(0)
+  })
+
+  test('reduced motion switched on during the wind-up clears it within two frames without scattering', async ({ page }) => {
+    test.setTimeout(60_000)
+    await open(page, '/')
+    await restOn(page, '#experience', 'experience')
+    let caughtWindup = false
+    for (let attempt = 0; attempt < SWITCH_ATTEMPTS && !caughtWindup; attempt++) {
+      if (attempt > 0) await comeBack(page, attempt)
+      caughtWindup = await switchWhileShown(page)
+    }
+    expect(caughtWindup).toBe(true)
   })
 
   test('never appears in the contact section', async ({ page }) => {
     await open(page, '/')
     await restOn(page, '#contact', 'contact', CONTACT_POINTER)
     expect(await mostLitFor(page, rowBandAwayFrom(page, CONTACT_POINTER), IDLE_WATCH_MS)).toBe(0)
+  })
+})
+
+test.describe('idle character on a narrow screen', () => {
+  test.use({ viewport: NARROW_VIEWPORT })
+
+  test('with the pointer resting mid-screen it stays away or stands whole inside the edges', async ({ page }) => {
+    await open(page, '/')
+    await restOn(page, '#experience', 'experience', NARROW_POINTER)
+    const run = await idleFrames(page, NARROW_POINTER, { limit: NARROW_WATCH_MS })
+    const arrived = run.frames.some((counts) => counts.body > 0)
+    const windup = windupFrames(run.frames)
+    expect(windup.length > 0 || !arrived).toBe(true)
+    const cut = windup.filter((counts) => counts.body !== poseBody('windup'))
+    expect(cut.map((counts) => counts.body)).toEqual([])
   })
 })
 

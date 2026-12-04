@@ -1,160 +1,195 @@
-export const SPRITE_WIDTH = 16
-export const SPRITE_HEIGHT = 22
-export const PALM_ROW = 9
+export const SPRITE_WIDTH = 37
+export const SPRITE_HEIGHT = 24
+export const BODY_LEFT = 3
+export const BODY_WIDTH = 22
+export const CHARGE_POINT = { col: 2.5, row: 15.5 }
+export const PALM_POINT = { col: 36, row: 14 }
+export const BALL_WIDTH = 17
+export const BALL_HEIGHT = 9
 
-const TONE_OF = { o: 1, j: 2, t: 3, s: 4, r: 5, w: 6 }
-
-const CROWN = ['.......ooo......', '......ooooo.....']
-
-const FACE = ['.....oooossos...', '......osssss....', '.......sss......', '......jjsjj.....']
-
-const HEADBANDS = [
-  ['.rrr.rrrrrrr....', 'r....ooooosss...'],
-  ['..rrrrrrrrrr....', 'rr...ooooosss...'],
-  ['rr.rrrrrrrrr....', '..r..ooooosss...'],
-  ['...rrrrrrrrr....', '.rr..ooooosss...'],
-]
-
-const HEADS = HEADBANDS.map((band) => [...CROWN, ...band, ...FACE])
-
-const RUN_TORSO = [
-  '.....jjjjjj.....',
-  '...sjjjjjjjj....',
-  '..rsjjjjjjjjsr..',
-  '....jjjjjjj.rr..',
-  '....ooooooo.....',
-  '....ttttttt.....',
-]
-
-const RUN_LEGS = [
-  [
-    '...ttttttt......',
-    '..tttt.tttt.....',
-    '.tttt...tttt....',
-    'tttt.....tttt...',
-    'ttt.......ttt...',
-    'tt.........ttt..',
-    'www.........wwww',
-    '............ww..',
-  ],
-  [
-    '....ttttttt.....',
-    '....tttttttt....',
-    '...ttt..tttt....',
-    '..ttt...tttt....',
-    '.www.....ttt....',
-    '.........ttt....',
-    '.........wwww...',
-    '................',
-  ],
-  [
-    '....ttttttt.....',
-    '...ttt..tttt....',
-    '...ttt...tttt...',
-    '..ttt......ttt..',
-    '..ttt.......ttt.',
-    '.wwww.......ttt.',
-    '............wwww',
-    '................',
-  ],
-  [
-    '....ttttttt.....',
-    '.....tttttt.....',
-    '.....ttt.ttt....',
-    '.....ttt..ttt...',
-    '.....ttt...wwww.',
-    '.....ttt........',
-    '....wwww........',
-    '................',
-  ],
-]
-
-const STANCE_LEGS = [
-  '...tttt..ttt....',
-  '..ttt.....ttt...',
-  '..ttt......ttt..',
-  '.ttt.......ttt..',
-  '.tt.........tt..',
-  '.tt.........tt..',
-  '.www.........www',
-  '................',
-]
+const TONE_OF = { k: 1, r: 2, s: 3, h: 4, w: 5, g: 6, d: 7, n: 8, b: 9, c: 10, y: 11 }
 
 const GUARD = [
-  ...HEADS[1],
-  '.....jjjjjjsr...',
-  '....jjjjjjjrr...',
-  '....jjjjjjjj....',
-  '....jjjjjjss....',
-  '....ooooooo.....',
-  '....ttttttt.....',
-  ...STANCE_LEGS,
+  '............kkkkkkk..................',
+  '...........khhhhhhhk.................',
+  '..........khhhhhhhhhk................',
+  '..........khhhhhhhhhk................',
+  '.........krhrhrhrhrhk................',
+  '....kkkkkrsrrrrrrrrrk................',
+  '...krrrrrkshskkkssskk................',
+  '....kkkrkkssswwkkskwk................',
+  '.....krk..ksswwkkskwk................',
+  '......k..kksssssssssk................',
+  '........kwwksskkkkskk................',
+  '.......kswwwkssssskwsk...............',
+  '......kssswwwkkkkkwsssk..............',
+  '.....krrsskwwgssgwkssrrk.............',
+  '.....krrkkkwwwgsgwkkkrrk.............',
+  '.....krsskkwwwwgwwkkssrk.............',
+  '.....krrskkkkkkkkkkksrrk.............',
+  '......kkkkkwkwkwwwkkkkk..............',
+  '.........kwwkwwwwwwk.................',
+  '........kwwwwwkwwwwwk................',
+  '.......kkwwwwk.kwwwwkk...............',
+  '.....kkssswsk...kwswsskk.............',
+  '....ksssssssk...ksssssssk............',
+  '....kkkkkkkkk...kkkkkkkkk............',
 ]
 
-const RECOVER = [
-  ...HEADS[3],
-  '.....jjjjjj.....',
-  '....jjjjjjjjsr..',
-  '....jjjjjjj.rr..',
-  '....jjjjjjsr....',
-  '....ooooooo.....',
-  '....ttttttt.....',
-  ...STANCE_LEGS,
+const RUN_A = [
+  '............kkkkkkk..................',
+  '...........khhhhhhhk.................',
+  '..........khhhhhhhhhk................',
+  '..........khhhhhhhhhk................',
+  '.........krhrhrhrhrhk................',
+  '....kkkkkrsrrrrrrrrrk................',
+  '...krrrrrkshskkkssskk................',
+  '....kkkrkkssswwkkskwk................',
+  '.....krk..ksswwkkskwk................',
+  '......k..kksssssssssk................',
+  '........kwwksskkkkskk................',
+  '.......kswwwkssssskwsk...............',
+  '......kssswwwkkkkkwsssk..............',
+  '.....krrsskwwgssgwkssrrk.............',
+  '.....krrkkkwwwgsgwkkkrrk.............',
+  '.....krsskkwwwwgwwkkssrk.............',
+  '.....krrskkkkkkkkkkksrrk.............',
+  '......kkkkkwkwkwwwkkkkk..............',
+  '.........kwwkwwwwwwk.................',
+  '.......kkwwwwwkwwwwwk................',
+  '.....kkssswwwk.kwwwwkk...............',
+  '....kssssssk....kwswsskk.............',
+  '....kkkkkkkk....ksssssssk............',
+  '................kkkkkkkkk............',
 ]
 
-const WIND_UP = [
-  '................',
-  ...HEADS[2],
-  '.....jjjjjj.....',
-  '...sjjjjjjjj....',
-  '.rrjjjjjjjjj....',
-  '.rrooooooooo....',
-  '....ttttttttt...',
-  '...tttt...tttt..',
-  '..tttt.....tttt.',
-  '..ttt.......ttt.',
-  '.ttt.........tt.',
-  '.tt..........tt.',
-  '.tt..........tt.',
-  '.www.........www',
-  '................',
+const RUN_B = [
+  '............kkkkkkk..................',
+  '...........khhhhhhhk.................',
+  '..........khhhhhhhhhk................',
+  '..........khhhhhhhhhk................',
+  '.........krhrhrhrhrhk................',
+  '....kkkkkrsrrrrrrrrrk................',
+  '...krrrrrkshskkkssskk................',
+  '....kkkrkkssswwkkskwk................',
+  '.....krk..ksswwkkskwk................',
+  '......k..kksssssssssk................',
+  '........kwwksskkkkskk................',
+  '.......kswwwkssssskwsk...............',
+  '......kssswwwkkkkkwsssk..............',
+  '.....krrsskwwgssgwkssrrk.............',
+  '.....krrkkkwwwgsgwkkkrrk.............',
+  '.....krsskkwwwwgwwkkssrk.............',
+  '.....krrskkkkkkkkkkksrrk.............',
+  '......kkkkkwkwkwwwkkkkk..............',
+  '.........kwwkwwwwwwk.................',
+  '..........kwwwkwwwwk.................',
+  '..........kwwwkwwwk..................',
+  '.........kkswskwswkk.................',
+  '.........ksssskssssk.................',
+  '.........kkkkkkkkkkk.................',
 ]
 
-const THROW = [
-  '................',
-  ...HEADS[0],
-  '.....jjjjjj.....',
-  '....jjjjjjssssrr',
-  '....jjjjjjssssrr',
-  '....jjjjjjj.....',
-  '....ooooooo.....',
-  '...ttttttttt....',
-  '..tttt...tttt...',
-  '.tttt.....tttt..',
-  'ttt........ttt..',
-  'tt..........ttt.',
-  'tt...........tt.',
-  'www..........www',
-  '................',
+const WINDUP = [
+  '.....................................',
+  '.....................................',
+  '..........kkkkkkk....................',
+  '.........khhhhhhhk...................',
+  '........khhhhhhhhhk..................',
+  '........khhhhhhhhhk..................',
+  '.......krhrhrhrhrhk..................',
+  '..kkkkkrsrrrrrrrrrk..................',
+  '.krrrrrkshskkkssskk..................',
+  '..kkkrkkssswwkkskwk..................',
+  '...krk..ksswwkkskwk..................',
+  '.kkkkkkkksssssssssk..................',
+  'krrrrsswkksskkkkskk..................',
+  'krrsskwwwwgsswwwkssk.................',
+  'ncccnkwwwwwgskkksssk.................',
+  'ncycnkwwkkkkkssssssk.................',
+  'ncccnkkkssssssssssk..................',
+  'krrsssssssssskkkkk...................',
+  'krrrrssskkkkkwwwwwk..................',
+  '.kkkkkkkwwwwwkwwwwwwwk...............',
+  '.......kwwwwkkkkwwwwkk...............',
+  '.....kkssswsk...kwswsskk.............',
+  '....ksssssssk...ksssssssk............',
+  '....kkkkkkkkk...kkkkkkkkk............',
 ]
 
-function parseSprite(lines) {
-  const tones = new Uint8Array(SPRITE_WIDTH * SPRITE_HEIGHT)
+const RELEASE = [
+  '.....................................',
+  '...............kkkkkkk...............',
+  '..............khhhhhhhk..............',
+  '.............khhhhhhhhhk.............',
+  '.............khhhhhhhhhk.............',
+  '............krhrhrhrhrhk.............',
+  '.......kkkkkrsrrrrrrrrrk.............',
+  '......krrrrrkshskkkssskk.............',
+  '......krrkkkkssswwkkskwk.............',
+  '......kkk....ksswwkkskwk.............',
+  '............kksssssssssk.....kkk.....',
+  '..............ksskkkkskk....krssk....',
+  '...........kwwwksssskskkkkkkkrsskccc.',
+  '..........kwwwwwgsswksssssssssssccycb',
+  '..........kwwwwwwgswkkddddddddddccycb',
+  '..........kwwwwwwwgwkkkkkkkkkrddkccc.',
+  '..........kkkkkkkkkkk.......krddk....',
+  '..........kwwkwwwwwwk........kkk.....',
+  '........kwwwwwwwwwwwwwk..............',
+  '......kkwwwwwwkkkkwwwwwk.............',
+  '....kkwwwwwwkk.....kwwwwk............',
+  '.kkkwwwwwwkk.......kwwwwkkkk.........',
+  'kssssssskk.........ksssssssk.........',
+  'kkkkkkkkk.........kkkkkkkkk..........',
+]
+
+const BALL_A = [
+  '.........nnnnn...',
+  '..nnbbbbnbbbbbnn.',
+  '........nbcccccbn',
+  'nnbbbcccbccyyyccn',
+  '.......nbcyyyyycn',
+  'nnbbbcccbccyyyccn',
+  '........nbcccccbn',
+  '..nnbbbbnbbbbbnn.',
+  '.........nnnnn...',
+]
+
+const BALL_B = [
+  '.........nnnnn...',
+  '....nnbbnbbbbbnn.',
+  '........nbcccccbn',
+  '..nbbcccbccyyyccn',
+  '.......nbcyyyyycn',
+  'nbbbbcccbccyyyccn',
+  '........nbcccccbn',
+  '.....nbbnbbbbbnn.',
+  '.........nnnnn...',
+]
+
+function parse(lines, width) {
+  const tones = new Uint8Array(width * lines.length)
   lines.forEach((line, row) => {
-    for (let col = 0; col < SPRITE_WIDTH; col++) tones[row * SPRITE_WIDTH + col] = TONE_OF[line[col]] || 0
+    for (let col = 0; col < width; col++) tones[row * width + col] = TONE_OF[line[col]] || 0
   })
   return tones
 }
 
-const RUN_SPRITES = RUN_LEGS.map((legs, frame) => parseSprite([...HEADS[frame], ...RUN_TORSO, ...legs]))
+const parseSprite = (lines) => parse(lines, SPRITE_WIDTH)
+
+const RUN_SPRITES = [RUN_A, RUN_B].map(parseSprite)
+const GUARD_SPRITE = parseSprite(GUARD)
 const POSE_SPRITES = {
-  windup: parseSprite(WIND_UP),
-  throw: parseSprite(THROW),
-  recover: parseSprite(RECOVER),
-  guard: parseSprite(GUARD),
+  windup: parseSprite(WINDUP),
+  throw: parseSprite(RELEASE),
+  recover: GUARD_SPRITE,
+  guard: GUARD_SPRITE,
 }
 
+export const BALL_SPRITES = [BALL_A, BALL_B].map((lines) => parse(lines, BALL_WIDTH))
+
 export function spriteFor(fighter) {
-  if (fighter.phase === 'run') return RUN_SPRITES[Math.floor(fighter.phaseTime * 10) % RUN_SPRITES.length]
+  if (fighter.phase === 'run') return RUN_SPRITES[Math.floor(fighter.phaseTime * 12) % RUN_SPRITES.length]
   return POSE_SPRITES[fighter.phase]
 }
