@@ -84,7 +84,7 @@ function moveNote(note) {
 }
 
 export function announcement(game, target, isSorted) {
-  if (!target) return describeStacks(game.a, game.b);
+  if (!target) return isSorted ? `${moveNote(game.note)} ${describeStacks(game.a, game.b)} ${outcomeLine(game.count, null)}` : describeStacks(game.a, game.b);
   if (game.playing) return `Playing ${answerName(target).toLowerCase()}, ${moves(target.moves.length)}.`;
   const stacks = describeStacks(game.a, game.b);
   if (game.program && isSorted) return `${solverLine(game, target)} ${stacks}`;

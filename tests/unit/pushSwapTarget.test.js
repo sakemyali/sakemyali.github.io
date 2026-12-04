@@ -5,7 +5,7 @@ import { shortestMoves } from '../../src/figures/pushSwap/shortest.js'
 import { moversOf } from '../../src/figures/pushSwap/preview.js'
 import { operate, sorted } from '../../src/figures/pushSwap/stacks.js'
 import { readKey } from '../../src/figures/pushSwap/keys.js'
-import { outcomeLine } from '../../src/figures/pushSwap/words.js'
+import { announcement, outcomeLine } from '../../src/figures/pushSwap/words.js'
 
 function play(initial, moves) {
   return moves.reduce((stacks, command) => operate(stacks.a, stacks.b, command), { a: initial, b: [] })
@@ -78,5 +78,8 @@ describe('Space and the finish words', () => {
 
   test('the finish says sorted before the fewest count arrives', () => {
     expect(outcomeLine(3, null)).toBe('Sorted in 3 moves.')
+    const game = { a: [1, 2, 3], b: [], note: 'sa', count: 1, program: null, playing: false }
+    expect(announcement(game, null, true)).toContain('Sorted in 1 move.')
+    expect(announcement({ ...game, a: [2, 1, 3] }, null, false)).not.toContain('Sorted')
   })
 })
