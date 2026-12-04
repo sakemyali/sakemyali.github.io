@@ -6,14 +6,12 @@ import {
   heading,
   navLink,
   open,
-  postBySlug,
   projectBySlug,
   siteNameLink,
 } from './site.js'
 
 const LATER_ROW = projectBySlug('ichack26')
 const LAST_ROW = projectBySlug('minishell')
-const LISTED_POST = postBySlug('the-cheapest-move')
 const ROW_TOP = 150
 const SECTION_OFFSET = 96
 const MAX_TABS = 80
@@ -38,10 +36,6 @@ function scrollY(page) {
 
 function workTop(page) {
   return page.locator('#work').evaluate((element) => Math.round(element.getBoundingClientRect().top))
-}
-
-function postLink(page, post) {
-  return page.locator(`main li a[href="/writing/${post.slug}"]`)
 }
 
 function backLink(page, label) {
@@ -154,17 +148,6 @@ test.describe('project rows', () => {
     await expectReturnedTo(page, rowLink(page, LATER_ROW), before)
     await expectProofsOpen(page, LATER_ROW)
     await expectProofsClosed(page, firstProject)
-  })
-
-  test('"← Writing" from a listed post returns to its row where it was left', async ({ page }) => {
-    await open(page, '/writing')
-    const before = await placeNearTop(page, postLink(page, LISTED_POST))
-    await postLink(page, LISTED_POST).click()
-    await expect(page).toHaveURL(`/writing/${LISTED_POST.slug}`)
-    await expect(heading(page)).toContainText(LISTED_POST.title)
-    await backLink(page, 'Writing').dispatchEvent('click')
-    await expect(page).toHaveURL('/writing')
-    await expectReturnedTo(page, postLink(page, LISTED_POST), before)
   })
 
   test('the keyboard reaches a row through the skip link and opens it', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
+  clearAbove,
   framesUntilClear,
   litFootprint,
   litIn,
@@ -11,16 +12,18 @@ import {
   overlap,
   pressHoldRelease,
 } from './grid.js'
-import { frames, heading, open } from './site.js'
+import { expectHeroOffScreen, frames, heading, heroBottom, open } from './site.js'
 
 const VIEWPORT = [0, 0, 1280, 800]
 const HOLD_FRAMES = 20
 const FOOTPRINT_FRAMES = 40
 const MAP_SPACING = 3
+const FIELD_MARGIN = 18
 const SAME_ZONE_OVERLAP = 0.8
 const OTHER_ZONE_OVERLAP = 0.3
 const SECTION_PRESS = { x: 200, y: 410 }
 const POINTER = { x: 900, y: 420 }
+const CONTACT_POINTER = { x: 900, y: 300 }
 const SECTION_TOP = 200
 const WATCH_FRAMES = 30
 const IDLE_MS = 1_500
@@ -32,7 +35,6 @@ const BAND_BELOW = 130
 const POINTER_CLEARANCE = 100
 const NEAR_POINTER = 100
 const POLL_MS = 50
-const EXPERIENCE_ROLES = '#experience ul'
 const NEAR_BURST = 60
 const THROWS = 3
 const LEAVE_LIMIT_MS = 25_000
@@ -76,11 +78,12 @@ async function bringToTop(page, selector, top) {
   await frames(page, 4)
 }
 
-async function restOn(page, selector, zone) {
+async function restOn(page, selector, zone, point = POINTER) {
   await bringToTop(page, selector, SECTION_TOP)
-  expect(await pointTarget(page, POINTER)).toEqual({ zone, interactive: false })
-  expect(await rowBandAwayFrom(page, POINTER)()).toBe(0)
-  await page.mouse.move(POINTER.x, POINTER.y)
+  await expectHeroOffScreen(page)
+  expect(await pointTarget(page, point)).toEqual({ zone, interactive: false })
+  expect(await rowBandAwayFrom(page, point)()).toBe(0)
+  await page.mouse.move(point.x, point.y)
 }
 
 async function releasePattern(context, selector, zone) {
@@ -88,11 +91,12 @@ async function releasePattern(context, selector, zone) {
   await open(page, '/')
   await bringToTop(page, `${selector} h2`, SECTION_PRESS.y)
   expect(await pointTarget(page, SECTION_PRESS)).toEqual({ zone, interactive: false })
+  const fieldEdge = (await heroBottom(page)) + FIELD_MARGIN
   const before = await litMap(page, MAP_SPACING)
   await page.mouse.click(SECTION_PRESS.x, SECTION_PRESS.y)
   const pattern = newlyLit(before, await litFootprint(page, MAP_SPACING, FOOTPRINT_FRAMES))
   await page.close()
-  return pattern
+  return clearAbove(pattern, MAP_SPACING, VIEWPORT[2], fieldEdge)
 }
 
 function burstBox(point) {
@@ -172,9 +176,10 @@ test.describe('resting pointer', () => {
   test('the pointer stops heating once it stops moving', async ({ page }) => {
     await open(page, '/')
     await bringToTop(page, '#contact', SECTION_TOP)
-    expect(await pointTarget(page, POINTER)).toEqual({ zone: 'contact', interactive: false })
-    const near = litIn(page, nearPointer(POINTER))
-    await wiggle(page, POINTER)
+    await expectHeroOffScreen(page)
+    expect(await pointTarget(page, CONTACT_POINTER)).toEqual({ zone: 'contact', interactive: false })
+    const near = litIn(page, nearPointer(CONTACT_POINTER))
+    await wiggle(page, CONTACT_POINTER)
     await expect.poll(near).toBeGreaterThan(0)
     await expect.poll(near, { timeout: 3_000 }).toBe(0)
     expect(await mostLitOverFrames(page, near, WATCH_FRAMES)).toBe(0)
@@ -184,7 +189,7 @@ test.describe('resting pointer', () => {
 test.describe('idle character', () => {
   test('appears in the pointer row after 1.5 s of stillness and vanishes on a move', async ({ page }) => {
     await open(page, '/')
-    await restOn(page, EXPERIENCE_ROLES, 'experience')
+    await restOn(page, '#experience', 'experience')
     const stillSince = Date.now()
     const band = rowBandAwayFrom(page, POINTER)
     expect(await band()).toBe(0)
@@ -197,7 +202,7 @@ test.describe('idle character', () => {
   test('after three throws it leaves and returns only once the pointer moves', async ({ page }) => {
     test.setTimeout(60_000)
     await open(page, '/')
-    await restOn(page, EXPERIENCE_ROLES, 'experience')
+    await restOn(page, '#experience', 'experience')
     const band = rowBandAwayFrom(page, POINTER)
     await appears(page, band)
     const run = await watchUntilGone(page, band, litIn(page, burstBox(POINTER)))
@@ -210,8 +215,8 @@ test.describe('idle character', () => {
 
   test('never appears in the contact section', async ({ page }) => {
     await open(page, '/')
-    await restOn(page, '#contact', 'contact')
-    expect(await mostLitFor(page, rowBandAwayFrom(page, POINTER), IDLE_WATCH_MS)).toBe(0)
+    await restOn(page, '#contact', 'contact', CONTACT_POINTER)
+    expect(await mostLitFor(page, rowBandAwayFrom(page, CONTACT_POINTER), IDLE_WATCH_MS)).toBe(0)
   })
 })
 
@@ -223,12 +228,13 @@ test.describe('immersive grid with reduced motion', () => {
   })
 
   test('the idle character never appears', async ({ page }) => {
-    await restOn(page, EXPERIENCE_ROLES, 'experience')
+    await restOn(page, '#experience', 'experience')
     expect(await mostLitFor(page, rowBandAwayFrom(page, POINTER), IDLE_WATCH_MS)).toBe(0)
   })
 
   test('a press on text lights nothing', async ({ page }) => {
     await bringToTop(page, '#experience h2', SECTION_PRESS.y)
+    await expectHeroOffScreen(page)
     const viewport = litIn(page, VIEWPORT)
     const resting = await mostLitOverFrames(page, viewport, WATCH_FRAMES)
     await pressHoldRelease(page, SECTION_PRESS, HOLD_FRAMES)

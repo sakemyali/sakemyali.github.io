@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { person, posts, projects } from '../../src/data/index.js'
+import { person, projects } from '../../src/data/index.js'
 
 export const MISSING = 'This page does not exist.'
 
@@ -9,10 +9,10 @@ export const ROUTES = [
   { path: '/', heading: person.headline.split('\n')[0] },
   ...projects.map((p) => ({ path: `/project/${p.slug}`, heading: p.title })),
   { path: '/writing', heading: 'Writing' },
-  ...posts.map((p) => ({ path: `/writing/${p.slug}`, heading: p.title })),
   { path: '/lab', heading: LAB_HEADING },
   { path: '/no-such-page', heading: MISSING },
   { path: '/project/no-such-project', heading: MISSING },
+  { path: '/writing/the-cheapest-move', heading: MISSING },
 ]
 
 export const firstProject = projects[0]
@@ -43,10 +43,6 @@ export async function expectProofsOpen(page, project) {
 export async function expectProofsClosed(page, project) {
   await expect(proofs(page, project)).toHaveAttribute('inert')
   await expect.poll(() => proofsHeight(page, project)).toBe(0)
-}
-
-export function postBySlug(slug) {
-  return posts.find((post) => post.slug === slug)
 }
 
 export function loaderCover(page) {
@@ -101,14 +97,35 @@ export function watchErrors(page) {
   return errors
 }
 
+const FRAME_BUDGET_MS = 100
+const FRAME_SLACK_MS = 2_000
+
+export function frameLimit(count) {
+  return count * FRAME_BUDGET_MS + FRAME_SLACK_MS
+}
+
 export function frames(page, count) {
   return page.evaluate(
-    (n) =>
-      new Promise((done) => {
-        let left = n
-        const tick = () => (--left > 0 ? requestAnimationFrame(tick) : done())
+    ({ wanted, limit }) =>
+      new Promise((done, fail) => {
+        let left = wanted
+        const timer = setTimeout(() => fail(new Error(`${wanted} frames did not arrive within ${limit} ms`)), limit)
+        const tick = () => {
+          left -= 1
+          if (left > 0) return requestAnimationFrame(tick)
+          clearTimeout(timer)
+          done()
+        }
         requestAnimationFrame(tick)
       }),
-    count,
+    { wanted: count, limit: frameLimit(count) },
   )
+}
+
+export function heroBottom(page) {
+  return page.locator('[data-grid-zone="hero"]').evaluate((element) => element.getBoundingClientRect().bottom)
+}
+
+export async function expectHeroOffScreen(page) {
+  expect(await heroBottom(page)).toBeLessThanOrEqual(0)
 }

@@ -96,16 +96,16 @@ test.describe('figures', () => {
     await expect(terminalLog(page)).toContainText('Sample Campus')
   })
 
-  test('play push_swap opens the player, Solve makes moves and Stop halts', async ({ page }) => {
+  test('play push_swap opens the player, Show me makes moves and Stop halts', async ({ page }) => {
     await open(page, '/')
     await page.getByRole('button', { name: 'play push_swap' }).click()
     const dialog = page.getByRole('dialog', { name: 'push_swap' })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Solve' }).click()
+    await dialog.getByRole('button', { name: 'Show me' }).click()
     await expect(dialog.getByRole('button', { name: 'Stop' })).toBeVisible()
     await expect.poll(() => movesMade(dialog)).toBeGreaterThan(0)
     await dialog.getByRole('button', { name: 'Stop' }).click()
-    await expect(dialog.getByRole('button', { name: 'Solve' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Show me' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(dialog).toBeHidden()
   })
