@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "cv:image": "node scripts/cvImage.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",
@@ -29,6 +30,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.22",
     "globals": "^16.4.0",
+    "pdfjs-dist": "^6.5.438",
     "vite": "^7.1.7",
     "vitest": "5.1.2"
   }
