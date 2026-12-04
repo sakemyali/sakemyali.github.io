@@ -28,7 +28,6 @@ export default function Hero() {
             <Reveal delay={0.3}>{person.statement}</Reveal>
           </p>
         </div>
-        <div data-grid-figure="hero" aria-hidden="true" className="h-[196px] w-full lg:h-[252px] xl:h-[336px]" />
       </div>
       <p className="pointer-only mt-auto self-start pt-10 font-mono text-sm text-ink-soft">
         <Reveal delay={0.5}>Move the pointer to leave a trail of heat. Press and hold, then let go.</Reveal>

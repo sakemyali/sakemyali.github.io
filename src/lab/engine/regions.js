@@ -1,7 +1,9 @@
 import { PAINTERS } from '../painters.js'
 import { FIGURE_ATTRIBUTE, FIGURE_SELECTOR, PITCH, WAIT_SELECTOR } from './constants.js'
 import { scrollTop } from './grid.js'
+import { heroArea } from '../ambient/area.js'
 import { wake } from './loop.js'
+import { watchWait } from './reveal.js'
 
 function figureFor(engine, element, top) {
   const name = element.getAttribute(FIGURE_ATTRIBUTE)
@@ -13,7 +15,7 @@ function figureFor(engine, element, top) {
   const cols = Math.min(engine.grid.cols, Math.floor(rect.right / PITCH)) - firstCol
   const rows = Math.floor((rect.bottom + top) / PITCH) - firstRow
   if (cols < 2 || rows < 2) return null
-  if (!engine.waits.has(element)) engine.waits.set(element, { waiting: !!element.closest(WAIT_SELECTOR), since: undefined })
+  watchWait(engine, element)
   return { element, name, painter, firstCol, firstRow, cols, rows }
 }
 
@@ -26,16 +28,15 @@ function collectFigures(engine, top) {
   return figures
 }
 
-function heroBottom(figures) {
-  const hero = figures.find((figure) => figure.name === 'hero')
-  return hero ? (hero.firstRow + hero.rows) * PITCH : Infinity
+function watchedAreas(engine) {
+  return engine.heroArea ? [...engine.figures, engine.heroArea] : engine.figures
 }
 
 export function watchWaits(engine) {
   let woke = false
-  for (const figure of engine.figures) {
-    const held = engine.waits.get(figure.element)
-    const waiting = !!figure.element.closest(WAIT_SELECTOR)
+  for (const { element } of watchedAreas(engine)) {
+    const held = engine.waits.get(element)
+    const waiting = !!element.closest(WAIT_SELECTOR)
     if (held.waiting && !waiting) held.since = performance.now()
     if (held.waiting !== waiting) woke = true
     held.waiting = waiting
@@ -48,9 +49,10 @@ export function watchWaits(engine) {
 export function measure(engine) {
   const top = scrollTop(engine)
   engine.figures = collectFigures(engine, top)
-  engine.heroBottom = heroBottom(engine.figures)
+  engine.heroArea = heroArea(engine, top)
   watchWaits(engine)
   engine.figureTone.fill(0)
+  engine.ambient.fill(0)
   engine.dirty = true
   wake(engine)
 }

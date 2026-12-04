@@ -1,8 +1,9 @@
 import { IDLE_MS } from '../idle/schedule.js'
-import { BRUSH_SKIP_SELECTOR, DESTROYED, FOCUS_ATTRIBUTE, WAIT_ATTRIBUTE } from './constants.js'
+import { BRUSH_SKIP_SELECTOR, DESTROYED, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
 import { beginPress, releasePress } from './press.js'
 import { measure, watchWaits } from './regions.js'
+import { unwatchReducedMotion, watchReducedMotion } from './reducedMotion.js'
 import { isSkipArea } from './skip.js'
 import { resize } from './viewport.js'
 
@@ -48,15 +49,8 @@ function handleResize(engine) {
   resize(engine)
 }
 
-function handleFocusChange(engine) {
-  engine.dirty = true
-  wake(engine)
-}
-
-function handleAttributes(engine, records) {
-  if (!isAlive(engine)) return
-  if (records.some((record) => record.attributeName === WAIT_ATTRIBUTE)) watchWaits(engine)
-  if (records.some((record) => record.attributeName === FOCUS_ATTRIBUTE)) handleFocusChange(engine)
+function handleAttributes(engine) {
+  if (isAlive(engine)) watchWaits(engine)
 }
 
 function handleKeyDown(engine) {
@@ -93,8 +87,8 @@ function observeBody(engine) {
 
 function observeAttributes(engine) {
   if (typeof MutationObserver === 'undefined') return null
-  const observer = new MutationObserver((records) => handleAttributes(engine, records))
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: [WAIT_ATTRIBUTE, FOCUS_ATTRIBUTE], subtree: true })
+  const observer = new MutationObserver(() => handleAttributes(engine))
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: [WAIT_ATTRIBUTE], subtree: true })
   return observer
 }
 
@@ -127,6 +121,7 @@ export function connect(engine) {
     observers: [observeBody(engine), observeAttributes(engine)].filter(Boolean),
     windowListeners: windowListeners(engine),
     documentListeners: documentListeners(engine),
+    reducedMotion: watchReducedMotion(engine),
   }
   for (const [type, listener, options] of connection.windowListeners) window.addEventListener(type, listener, options)
   remeasureWhenFontsLoad(engine)
@@ -138,4 +133,5 @@ export function disconnect(connection) {
   for (const observer of connection.observers) observer.disconnect()
   for (const [type, listener] of connection.windowListeners) window.removeEventListener(type, listener)
   for (const [type, listener] of connection.documentListeners) document.removeEventListener(type, listener)
+  unwatchReducedMotion(connection.reducedMotion)
 }

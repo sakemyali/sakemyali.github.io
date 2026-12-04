@@ -20,7 +20,6 @@ export const FIGURE_SELECTOR = '[data-grid-figure]'
 export const WAIT_SELECTOR = '[data-grid-wait]'
 export const FIGURE_ATTRIBUTE = 'data-grid-figure'
 export const WAIT_ATTRIBUTE = 'data-grid-wait'
-export const FOCUS_ATTRIBUTE = 'data-grid-focus'
 
 export const SURFACE = '#FFFFFF'
 export const CUT = '#FAFAF8'
