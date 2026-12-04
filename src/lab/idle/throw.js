@@ -1,27 +1,41 @@
 import { PITCH } from '../engine/constants.js'
+import { chargeHeat } from '../zones/charge.js'
 import { launchBall } from './ball.js'
-import { PALM_ROW, SPRITE_WIDTH } from './sprites.js'
+import { addGlow } from './glow.js'
+import { AUTO_CHARGE } from './levels.js'
+import { chargePoint, pointerPoint } from './place.js'
 
 const PHASES = {
-  windup: { seconds: 0.45, next: 'throw' },
+  windup: { seconds: 0.65, next: 'throw' },
   throw: { seconds: 0.3, next: 'recover' },
-  recover: { seconds: 0.35, next: 'guard' },
-  guard: { seconds: 2.8, next: 'windup' },
+  recover: { seconds: 0.4, next: 'guard' },
+  guard: { seconds: 2.4, next: 'windup' },
 }
-
-function palmPoint(fighter) {
-  const left = Math.round(fighter.left)
-  const x = fighter.facing > 0 ? (left + SPRITE_WIDTH) * PITCH : left * PITCH
-  return { x, y: (fighter.top + PALM_ROW + 1) * PITCH }
-}
+const RELEASE_SHAKE = 2.5
+const CHARGE_SIGMA = 0.7 * PITCH
+const CHARGE_GROWTH = 1.3 * PITCH
+const SINGLE_FRAME = 1000
 
 function enterPhase(engine, fighter, phase) {
   fighter.phase = phase
   fighter.phaseTime = 0
   if (phase !== 'throw') return
   fighter.throws++
-  const { grid, pointer } = engine
-  launchBall(grid, palmPoint(fighter), { x: pointer.x, y: pointer.y + grid.view.top })
+  engine.grid.shake = Math.max(engine.grid.shake, RELEASE_SHAKE)
+  launchBall(engine, fighter)
+}
+
+function gatherCharge(engine, fighter, dt) {
+  const progress = fighter.phaseTime / PHASES.windup.seconds
+  addGlow(engine, chargePoint(fighter), CHARGE_SIGMA + CHARGE_GROWTH * progress, 0.5 + 0.5 * progress, SINGLE_FRAME)
+  if (engine.press) return
+  const pointer = pointerPoint(engine)
+  chargeHeat(engine.grid, pointer.x, pointer.y, AUTO_CHARGE * progress, dt)
+}
+
+export function recoilOf(fighter) {
+  if (fighter.phase !== 'throw') return 0
+  return -fighter.facing * PITCH * Math.sin((Math.PI * fighter.phaseTime) / PHASES.throw.seconds)
 }
 
 export function startThrow(engine, fighter) {
@@ -30,6 +44,6 @@ export function startThrow(engine, fighter) {
 
 export function stepThrow(engine, fighter, dt) {
   fighter.phaseTime += dt
-  const phase = PHASES[fighter.phase]
-  if (fighter.phaseTime >= phase.seconds) enterPhase(engine, fighter, phase.next)
+  if (fighter.phase === 'windup') gatherCharge(engine, fighter, dt)
+  if (fighter.phaseTime >= PHASES[fighter.phase].seconds) enterPhase(engine, fighter, PHASES[fighter.phase].next)
 }

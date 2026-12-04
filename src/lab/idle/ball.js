@@ -1,45 +1,56 @@
 import { PITCH } from '../engine/constants.js'
-import { addHeat } from '../engine/heat.js'
-import { playSchedule, scheduleTiles } from '../zones/schedule.js'
+import { chargeAt } from '../engine/press.js'
+import { chargeHeat, chargeRadius } from '../zones/charge.js'
+import { BEAD, snap } from './beads.js'
+import { startClash } from './clash.js'
+import { addGlow } from './glow.js'
+import { AUTO_CHARGE } from './levels.js'
+import { palmPoint, pointerPoint } from './place.js'
+import { BALL_HEIGHT, BALL_SPRITES, BALL_WIDTH } from './sprites.js'
 
-const BALL_SPEED = 520
-const STAMP_SPACING = 0.6 * PITCH
-const CORE_SIGMA = 1.1 * PITCH
-const CORE_HEAT = 0.7
-const BURST_INNER = 1.5 * PITCH
-const BURST_RADIUS = 5 * PITCH
-const BURST_SPEED = 160
-const BURST_LEVEL = 0.62
-const BURST_HOLD = 0.18
+const BALL_SPEED = 420
+const FLICKER_RATE = 14
+const TRAIL_SIGMA = 0.9 * PITCH
+const TRAIL_LEVEL = 0.8
+const TRAIL_FADE = 2.6
 
-function stampCore(grid, ball, along) {
-  addHeat(grid, ball.from.x + ball.unitX * along, ball.from.y + ball.unitY * along, CORE_SIGMA, CORE_HEAT)
+function chargeNow(engine) {
+  return engine.press ? chargeAt(engine, performance.now()) : AUTO_CHARGE
 }
 
-function burstArrival(wave, col, row, dx, dy, distance) {
-  if (distance < BURST_INNER || distance > BURST_RADIUS) return null
-  return { col, row, at: distance / BURST_SPEED, level: BURST_LEVEL, hold: BURST_HOLD }
+function headAt(ball, along) {
+  return { x: ball.from.x + ball.unitX * along, y: ball.from.y + ball.unitY * along }
 }
 
-function burst(grid, point) {
-  playSchedule(grid, scheduleTiles(grid, { x: point.x, y: point.y }, burstArrival))
+export function meetingDistance(length, radius) {
+  return Math.max(0, length - radius)
 }
 
-function stepBall(ball, grid, dt) {
-  const travelled = Math.min(ball.length, ball.travelled + BALL_SPEED * dt)
-  for (let along = ball.stamped + STAMP_SPACING; along <= travelled; along += STAMP_SPACING) {
-    stampCore(grid, ball, along)
-    ball.stamped = along
+function showBall(engine, ball, head) {
+  const tones = BALL_SPRITES[Math.floor(ball.age * FLICKER_RATE) % BALL_SPRITES.length]
+  const x = ball.facing > 0 ? head.x - BALL_WIDTH * BEAD : head.x
+  engine.beads.sprites.push({ tones, width: BALL_WIDTH, x: snap(x), y: snap(head.y - (BALL_HEIGHT * BEAD) / 2), mirrored: ball.facing < 0 })
+  addGlow(engine, { x: head.x - ball.facing * BALL_WIDTH * BEAD * 0.6, y: head.y }, TRAIL_SIGMA, TRAIL_LEVEL, TRAIL_FADE)
+}
+
+function stepBall(engine, ball, dt) {
+  const charge = chargeNow(engine)
+  if (!engine.press) chargeHeat(engine.grid, ball.to.x, ball.to.y, AUTO_CHARGE, dt)
+  ball.age += dt
+  ball.travelled += BALL_SPEED * dt
+  const meeting = meetingDistance(ball.length, chargeRadius(charge))
+  if (ball.travelled >= meeting) {
+    startClash(engine, { point: headAt(ball, meeting), target: ball.to, facing: ball.facing, charge })
+    return false
   }
-  ball.travelled = travelled
-  if (travelled < ball.length) return true
-  stampCore(grid, ball, ball.length)
-  burst(grid, ball.to)
-  return false
+  showBall(engine, ball, headAt(ball, ball.travelled))
+  return true
 }
 
-export function launchBall(grid, from, to) {
+export function launchBall(engine, fighter) {
+  const from = palmPoint(fighter)
+  const to = pointerPoint(engine)
   const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
-  const ball = { from, to, length, unitX: (to.x - from.x) / length, unitY: (to.y - from.y) / length, travelled: 0, stamped: -STAMP_SPACING }
-  grid.effects.push({ step: (current, dt) => stepBall(ball, current, dt) })
+  const ball = { from, to, length, facing: fighter.facing, unitX: (to.x - from.x) / length, unitY: (to.y - from.y) / length, travelled: 0, age: 0 }
+  engine.idleEffects.push({ step: (current, dt) => stepBall(current, ball, dt) })
 }
