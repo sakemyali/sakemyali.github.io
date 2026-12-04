@@ -117,12 +117,6 @@ function closest(a, b) {
   return best
 }
 
-function edgeRoom(engine) {
-  const { board } = engine.chess
-  const { grid } = engine
-  return Math.min(board.left, grid.width - board.left - board.width, board.top - grid.view.top, grid.view.top + grid.height - board.top - board.height)
-}
-
 function boardTiles(engine) {
   return engine.overlay.filter((tone) => tone === CHESS.board).length
 }
@@ -360,59 +354,48 @@ describe('chess in the idle schedule', () => {
     expect(boardTiles(engine)).toBe(0)
   })
 
-  test('a pointer move after the capture cancels its wave, heat and shake and leaves the pointer\'s own effects alone', () => {
+  test('the capture adds no heat, no wave and no shake to the grid', () => {
+    const engine = chessEngine()
+    let now = runTo(engine, startOf('capture') - FRAME)
+    while (engine.chess && engine.chess.stage !== 'cool') {
+      now = run(engine, now, FRAME)
+      expect(engine.grid.shake).toBe(0)
+      expect(engine.grid.effects).toHaveLength(0)
+      expect(engine.grid.heat.every((heat) => heat === 0)).toBe(true)
+    }
+    expect(engine.chess.stage).toBe('cool')
+    expect(engine.chess.chips.length).toBeGreaterThan(0)
+  })
+
+  test('a pointer move after the capture clears the run and leaves the visitor\'s own heat, effects and shake alone', () => {
     const engine = chessEngine()
     let now = runTo(engine, startOf('capture') + 0.3)
-    expect(engine.idleHeat).not.toBeNull()
-    expect(engine.idleHeat.some((heat) => heat >= LIT)).toBe(true)
-    expect(engine.grid.shake).toBeGreaterThan(0)
-    expect(engine.grid.effects).toHaveLength(0)
-    expect(engine.grid.heat.every((heat) => heat === 0)).toBe(true)
+    expect(engine.chess.stage).toBe('capture')
     const pointerEffect = { step: () => true }
     engine.grid.effects.push(pointerEffect)
     engine.grid.heat[5] = 0.8
+    engine.grid.shake = 4.8
     now = moveAt(engine, now)
     expect(engine.chess).toBeNull()
-    expect(engine.idleHeat).toBeNull()
-    expect(engine.grid.shake).toBe(0)
+    expect(engine.grid.shake).toBe(4.8)
     expect(engine.grid.effects).toEqual([pointerEffect])
     expect(engine.grid.heat[5]).toBeCloseTo(0.8, 6)
     run(engine, now, 0.3)
-    expect(engine.idleHeat).toBeNull()
     expect(boardTiles(engine)).toBe(0)
     expect(engine.beads.particles).toHaveLength(0)
   })
 
-  test('a stronger shake from elsewhere is kept when the capture is cancelled', () => {
-    const engine = chessEngine()
-    const now = runTo(engine, startOf('capture') + 0.3)
-    engine.grid.shake = 20
-    moveAt(engine, now)
-    expect(engine.grid.shake).toBe(20)
-  })
-
-  test('the capture shake never reaches past the room between the board and the viewport edge', () => {
+  test('with the board at the top edge the crown chips stay on screen', () => {
     const engine = chessEngine({ x: 300, y: 2 })
-    let now = runTo(engine, startOf('capture'))
-    const room = edgeRoom(engine)
-    expect(room).toBeGreaterThanOrEqual(PITCH)
-    let most = 0
-    for (let k = 0; k < 30; k++) {
+    let now = runTo(engine, startOf('capture') - 0.1)
+    while (engine.chess.stage !== 'capture') now = run(engine, now, FRAME)
+    let frames = 0
+    while (engine.chess.stage === 'capture') {
+      frames++
       now = run(engine, now, FRAME)
-      most = Math.max(most, engine.grid.shake)
+      expect(engine.beads.particles.every((bead) => bead.y >= engine.grid.view.top)).toBe(true)
     }
-    expect(most).toBeGreaterThan(0)
-    expect(most).toBeLessThanOrEqual(room)
-  })
-
-  test('the capture rings have faded before the cooldown and are gone once it starts', () => {
-    const engine = chessEngine()
-    const now = runTo(engine, startOf('cool') - 0.03)
-    expect(engine.chess.stage).toBe('capture')
-    expect(engine.idleHeat.every((heat) => heat < LIT)).toBe(true)
-    run(engine, now, 0.05)
-    expect(engine.chess.stage).toBe('cool')
-    expect(engine.idleHeat).toBeNull()
+    expect(frames).toBeGreaterThan(30)
   })
 
   test('reduced motion switched on during the scatter stops it at once', () => {

@@ -65,8 +65,8 @@ export function Footer({ children }) {
             Chess pieces adapted from{' '}
             <a href={CREDITS} target="_blank" rel="noreferrer" className="hover:text-ink">
               Cburnett
-            </a>
-            ,{' '}
+            </a>{' '}
+            (Wikimedia Commons),{' '}
             <a href={PIECES_LICENCE} target="_blank" rel="noreferrer" className="hover:text-ink">
               CC BY-SA 3.0
             </a>

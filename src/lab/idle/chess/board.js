@@ -42,11 +42,11 @@ export function isLightSquare(across, down) {
 }
 
 function paintSquare(engine, board, across, down, level) {
-  const { grid, overlay, reveal, idleHeat } = engine
+  const { grid, overlay, reveal } = engine
   for (let row = 0; row < SQUARE_TILES; row++) {
     for (let col = 0; col < SQUARE_TILES; col++) {
       const i = grid.at(board.col + across * SQUARE_TILES + col, board.row + down * SQUARE_TILES + row)
-      if (i >= 0 && reveal[i] < level && grid.heat[i] + (idleHeat ? idleHeat[i] : 0) < LIT) overlay[i] = CHESS.board
+      if (i >= 0 && reveal[i] < level && grid.heat[i] < LIT) overlay[i] = CHESS.board
     }
   }
 }

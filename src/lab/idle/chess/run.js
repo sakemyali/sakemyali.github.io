@@ -1,10 +1,8 @@
 import { PITCH } from '../../engine/constants.js'
-import { zoneAt } from '../../engine/zone.js'
 import { BEAD, snap } from '../beads.js'
 import { CHESS } from '../colours.js'
 import { scatterSprite, startVanish } from '../vanish.js'
 import { BALL, KNIGHT, QUEEN, SQUASHED, STRETCHED, recoloured } from './art.js'
-import { endBlast, startBlast, stepBlast } from './blast.js'
 import { BOARD_ROWS, SQUARE, placeBoard } from './board.js'
 import { ballAt, jumpAt, stageAt } from './timeline.js'
 
@@ -15,15 +13,13 @@ const HEAT_ROWS = 4
 const EMBERS = 2
 const DUST_SECONDS = 0.5
 const DUST_BEADS = [-5, -2, 3]
-const CAPTURE_CHARGE = 0.1
-const BLAST_DELAY = 0.12
 const CRUMBLE_SECONDS = 0.2
 const CHIP_SECONDS = 0.55
 const CHIP_GRAVITY = 520
 const ASH_SHARE = 0.6
 const CROWN_CHIPS = [{ col: 1.5, row: 4.5 }, { col: 7.5, row: 1.5 }, { col: 13.5, row: 0.5 }, { col: 19.5, row: 1.5 }, { col: 25.5, row: 4.5 }]
 const CROWN_SECONDS = 0.85
-const CROWN_GRAVITY = 260
+const CROWN_GRAVITY = 520
 const RING = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
 const SHAPES = { round: BALL, squashed: SQUASHED, stretched: STRETCHED }
 const KNIGHT_START = { across: 0, down: 1 }
@@ -120,7 +116,11 @@ function beadsOf(sprite) {
   return spots
 }
 
-function chipsOf(sprite, centre) {
+function launch(speed, y, ceiling, gravity) {
+  return -Math.min(speed, Math.sqrt(2 * gravity * Math.max(0, y - ceiling)))
+}
+
+function chipsOf(sprite, centre, ceiling) {
   const chips = []
   sprite.tones.forEach((tone, index) => {
     if (!tone) return
@@ -128,14 +128,9 @@ function chipsOf(sprite, centre) {
     const x = sprite.x + (index % sprite.width) * BEAD
     const y = sprite.y + row * BEAD
     const away = (x - centre.x) / (sprite.width * BEAD)
-    chips.push({ x, y, tone, delay: (row / QUEEN.rows) * CRUMBLE_SECONDS, vx: away * 220 + (Math.random() - 0.5) * 80, vy: -(80 + Math.random() * 160) })
+    chips.push({ x, y, tone, delay: (row / QUEEN.rows) * CRUMBLE_SECONDS, vx: away * 220 + (Math.random() - 0.5) * 80, vy: launch(80 + Math.random() * 160, y, ceiling, CHIP_GRAVITY) })
   })
   return chips
-}
-
-function pointerZone(engine) {
-  const { pointer } = engine
-  return zoneAt(document.elementFromPoint(pointer.x, pointer.y), pointer.y)
 }
 
 function queenSprite(chess) {
@@ -146,25 +141,20 @@ function centreOf(sprite, piece) {
   return { x: sprite.x + (piece.width * BEAD) / 2, y: sprite.y + (piece.rows * BEAD) / 2 }
 }
 
-function crownChips(queen) {
-  return CROWN_CHIPS.map(({ col, row }) => ({ x: queen.x + col * BEAD, y: queen.y + row * BEAD, vx: ((col - QUEEN.width / 2) / QUEEN.width) * 120, vy: -(150 + Math.random() * 50) }))
+function crownChips(queen, ceiling) {
+  return CROWN_CHIPS.map(({ col, row }) => {
+    const y = queen.y + row * BEAD
+    return { x: queen.x + col * BEAD, y, vx: ((col - QUEEN.width / 2) / QUEEN.width) * 120, vy: launch(100 + Math.random() * 30, y, ceiling + BEAD, CROWN_GRAVITY) }
+  })
 }
 
-function capture(chess) {
+function capture(engine, chess) {
   const queen = queenSprite(chess)
-  chess.chips = chipsOf(queen, centreOf(queen, QUEEN))
-  chess.crown = crownChips(queen)
+  const ceiling = engine.grid.view.top
+  chess.chips = chipsOf(queen, centreOf(queen, QUEEN), ceiling)
+  chess.crown = crownChips(queen, ceiling)
   chess.covered = beadsOf(pieceAt(chess.board, KNIGHT, QUEEN_SQUARE.across, QUEEN_SQUARE.down))
   chess.captured = true
-}
-
-function edgeRoom(grid, board) {
-  return Math.min(board.left, grid.width - board.left - board.width, board.top - grid.view.top, grid.view.top + grid.height - board.top - board.height)
-}
-
-function explode(engine, chess) {
-  chess.blast = startBlast(engine, centreOf(queenSprite(chess), QUEEN), pointerZone(engine), CAPTURE_CHARGE, edgeRoom(engine.grid, chess.board))
-  chess.exploded = true
 }
 
 function chipAt(chip, time) {
@@ -195,18 +185,11 @@ function showCrown(engine, chess, time) {
   }
 }
 
-function showCapture(engine, chess, time, dt) {
-  if (!chess.captured) capture(chess)
-  if (!chess.exploded && time >= BLAST_DELAY) explode(engine, chess)
-  if (chess.blast) stepBlast(engine, chess.blast, dt)
+function showCapture(engine, chess, time) {
+  if (!chess.captured) capture(engine, chess)
   showKnight(engine, chess, QUEEN_SQUARE.across, QUEEN_SQUARE.down)
   showChips(engine, chess, time)
   showCrown(engine, chess, time)
-}
-
-function dropBlast(engine, chess) {
-  if (chess.blast) endBlast(engine, chess.blast)
-  chess.blast = null
 }
 
 const FADE = [...CHESS.ash, CHESS.board]
@@ -217,7 +200,6 @@ function ashFor(progress) {
 }
 
 function showCool(engine, chess, progress) {
-  dropBlast(engine, chess)
   const sprite = pieceAt(chess.board, ashFor(progress), QUEEN_SQUARE.across, QUEEN_SQUARE.down)
   if (progress < ASH_SHARE) show(engine, chess, sprite)
   else scatterSprite(engine, sprite, (progress - ASH_SHARE) / (1 - ASH_SHARE))
@@ -236,7 +218,7 @@ const STAGE_SHOWS = {
     showQueen(engine, chess)
   },
   jump: (engine, chess, stage) => showJump(engine, chess, stage),
-  capture: (engine, chess, stage, dt) => showCapture(engine, chess, stage.time, dt),
+  capture: (engine, chess, stage) => showCapture(engine, chess, stage.time),
   cool: (engine, chess, stage) => showCool(engine, chess, stage.progress),
 }
 
@@ -249,7 +231,7 @@ export function boardLevel(stage) {
 export function planChess(engine, now) {
   const { grid, pointer } = engine
   const board = placeBoard({ width: grid.width, height: grid.height, top: grid.view.top }, pointer)
-  return board && { board, startedAt: now, time: 0, level: 0, shown: [], trail: [], trailClock: 0, chips: [], crown: [], captured: false, exploded: false, blast: null }
+  return board && { board, startedAt: now, time: 0, level: 0, shown: [], trail: [], trailClock: 0, chips: [], crown: [], captured: false }
 }
 
 export function stepChess(engine, chess, dt) {
@@ -258,7 +240,6 @@ export function stepChess(engine, chess, dt) {
   chess.shown = []
   if (!stage) {
     chess.level = 0
-    dropBlast(engine, chess)
     return false
   }
   chess.stage = stage.name
@@ -268,6 +249,5 @@ export function stepChess(engine, chess, dt) {
 }
 
 export function leaveChess(engine, chess) {
-  dropBlast(engine, chess)
   if (!engine.grid.reduced) for (const sprite of chess.shown) startVanish(engine, sprite, 0)
 }

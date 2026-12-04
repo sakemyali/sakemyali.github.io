@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { PALETTES, labToHex } from '../../src/lab/colour.js'
 import { CUT, SURFACE, TONES } from '../../src/lab/engine/constants.js'
-import { BEAD_COLOURS } from '../../src/lab/idle/colours.js'
+import { FIGHTER_COLOURS } from '../../src/lab/idle/palette.js'
 import { coloursOverFrames, litIn, litPixels, mostLitOverFrames, pressHoldRelease } from './grid.js'
 import { frames, open } from './site.js'
 
@@ -18,7 +18,7 @@ const COLOUR_FRAMES = 20
 const COLOUR_SPACING = 3
 const OLD_PALETTE_KEYS = ['q', 'w', 'e', 'r']
 const FIRE = PALETTES[0].stops.map(labToHex)
-const GRID_COLOURS = new Set([SURFACE, CUT, ...TONES, ...FIRE, ...BEAD_COLOURS].map((colour) => colour.toLowerCase()))
+const GRID_COLOURS = new Set([SURFACE, CUT, ...TONES, ...FIRE, ...FIGHTER_COLOURS].map((colour) => colour.toLowerCase()))
 
 function foreign(colours) {
   return colours.filter((colour) => !GRID_COLOURS.has(colour))
