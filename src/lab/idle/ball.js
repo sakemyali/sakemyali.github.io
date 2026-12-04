@@ -41,7 +41,7 @@ function stepBall(engine, ball, dt) {
   ball.travelled += BALL_SPEED * dt
   const meeting = meetingDistance(ball.length, engine.press ? chargeRadius(charge) : TARGET_RADIUS)
   if (ball.travelled >= meeting) {
-    startClash(engine, { point: headAt(ball, meeting), target: ball.to, facing: ball.facing, charge })
+    startClash(engine, { point: headAt(ball, meeting), target: ball.to, facing: ball.facing })
     return false
   }
   showBall(engine, ball, headAt(ball, ball.travelled))
