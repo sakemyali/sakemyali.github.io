@@ -12,11 +12,15 @@ permissions:
   id-token: write
 
 jobs:
-  tested-tip:
+  build-and-deploy:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-    outputs:
-      current: ${{ steps.tip.outputs.current }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: tip
         env:
@@ -26,34 +30,30 @@ jobs:
           tip=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
           echo "current=$([ "$tip" = "$TESTED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-  build-and-deploy:
-    needs: tested-tip
-    if: needs.tested-tip.outputs.current == 'true'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: pages
-      cancel-in-progress: true
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - uses: actions/checkout@v4
+        if: steps.tip.outputs.current == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
+        if: steps.tip.outputs.current == 'true'
         with:
           node-version: 22
           cache: npm
 
       - run: npm ci
+        if: steps.tip.outputs.current == 'true'
       - run: npm run build
+        if: steps.tip.outputs.current == 'true'
 
       - uses: actions/configure-pages@v4
+        if: steps.tip.outputs.current == 'true'
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.tip.outputs.current == 'true'
         with:
           path: dist
 
       - id: deployment
+        if: steps.tip.outputs.current == 'true'
         uses: actions/deploy-pages@v4
