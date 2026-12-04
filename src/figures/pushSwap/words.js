@@ -58,8 +58,9 @@ export function watchName(target) {
 }
 
 export function outcomeLine(count, target) {
-  const total = target.moves.length;
   const done = `Sorted in ${moves(count)}`;
+  if (!target) return `${done}.`;
+  const total = target.moves.length;
   if (target.kind === 'fewest') return count === total ? `${done}, the fewest possible.` : `${done}. The fewest for this shuffle is ${total}.`;
   if (count < total) return `${done}, fewer than the solver's ${total}.`;
   if (count === total) return `${done}, level with the solver.`;

@@ -75,4 +75,8 @@ describe('Space and the finish words', () => {
     expect(outcomeLine(2, solver)).toBe("Sorted in 2 moves, fewer than the solver's 3.")
     expect(outcomeLine(4, solver)).toBe('Sorted in 4 moves. The solver took 3.')
   })
+
+  test('the finish says sorted before the fewest count arrives', () => {
+    expect(outcomeLine(3, null)).toBe('Sorted in 3 moves.')
+  })
 })

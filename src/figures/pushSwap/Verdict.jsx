@@ -18,6 +18,6 @@ function hintText(game, preview) {
 
 export function Verdict({ game, done, finished, target, preview }) {
   if (done) return <Line strong>{solverLine(game, target)}</Line>;
-  if (finished && target) return <Line strong>{outcomeLine(game.count, target)}</Line>;
+  if (finished) return <Line strong>{outcomeLine(game.count, target)}</Line>;
   return <Line>{hintText(game, preview)}</Line>;
 }
