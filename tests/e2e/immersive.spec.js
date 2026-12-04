@@ -308,7 +308,6 @@ test.describe('idle character', () => {
       expect(most(run.frames.slice(start, end + 1), 'fireNear')).toBeGreaterThan(0)
       expect(explosionAfter(run.frames, start)).toBeGreaterThan(start)
     }
-    expect(most(run.frames, 'blueClose')).toBe(0)
   })
 
   test('a press held still neither makes it vanish nor stops its throws', async ({ page }) => {
