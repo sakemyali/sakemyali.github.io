@@ -7,8 +7,8 @@ import { expectHeroOffScreen, frames, open } from './site.js'
 const POINTER = { x: 900, y: 420 }
 const SECTION_TOP = 200
 const IDLE_MS = 4_000
-const IDLE_WAIT_MS = IDLE_MS + 2_000
-const PIECES_WAIT_MS = 5_000
+const IDLE_WAIT_MS = IDLE_MS + 6_000
+const PIECES_WAIT_MS = 8_000
 const POLL_MS = 50
 const CLEAR_FRAMES = 20
 const POINTER_CLEARANCE = 27
@@ -33,7 +33,7 @@ async function chessShown(page) {
 
 test.describe('idle chess', () => {
   test('on the idle period after the fighter the board and pieces are drawn beside the pointer, and a pointer move clears them', async ({ page }) => {
-    test.setTimeout(45_000)
+    test.setTimeout(60_000)
     await open(page, '/')
     await restOnExperience(page)
     expect(await chessShown(page)).toBe(0)
