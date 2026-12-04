@@ -37,7 +37,7 @@ function pointerZone(engine) {
 }
 
 function explode(engine, clash) {
-  explodeAt(engine, clash.target, pointerZone(engine), Math.max(clash.charge, CLASH_CHARGE))
+  explodeAt(engine, clash.target, pointerZone(engine), CLASH_CHARGE)
   if (engine.press) engine.press.at = performance.now()
   clash.embers = Array.from({ length: EMBER_COUNT }, () => ember(clash))
   clash.exploded = true
@@ -68,8 +68,8 @@ function stepClash(engine, clash, dt) {
   return since < EMBER_SECONDS
 }
 
-export function startClash(engine, { point, target, facing, charge }) {
-  const clash = { point, target, facing, charge, age: 0, exploded: false, embers: [] }
+export function startClash(engine, { point, target, facing }) {
+  const clash = { point, target, facing, age: 0, exploded: false, embers: [] }
   engine.grid.shake = Math.max(engine.grid.shake, FLASH_SHAKE)
   addHeat(engine.grid, point.x + facing * 2 * PITCH, point.y, 2 * PITCH, FLASH_HEAT)
   addGlow(engine, { x: point.x - facing * 2 * PITCH, y: point.y }, GLOW_SIGMA, 1, GLOW_FADE)
