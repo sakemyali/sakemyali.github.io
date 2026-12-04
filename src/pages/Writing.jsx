@@ -3,12 +3,10 @@ import { Plan, Glitch, Footer } from "../ui";
 import { posts, paper } from "../data";
 import { WRAP } from "./shared/layout.js";
 import EmailLink from "./shared/EmailLink.jsx";
-import Featured from "./writing/Featured.jsx";
-import PostList from "./writing/PostList.jsx";
+import Posts from "./writing/Posts.jsx";
 import Paper from "./writing/Paper.jsx";
 
 export default function Writing() {
-  const [featured, ...rest] = posts;
   useEffect(() => {
     document.title = "Writing · Moulay Ali";
   }, []);
@@ -36,13 +34,7 @@ export default function Writing() {
           </Plan>
         </div>
 
-        <Plan name="featured" className="mt-10 border-t-2 border-ink pt-8">
-          <Featured post={featured} />
-        </Plan>
-
-        <Plan name="posts" className="mt-20">
-          <PostList posts={rest} />
-        </Plan>
+        <Posts posts={posts} />
 
         <Plan name="papers" className="mt-24 grid grid-cols-1 gap-8 border-t border-line pt-8 md:grid-cols-[260px_minmax(0,1fr)]">
           <Paper paper={paper} />

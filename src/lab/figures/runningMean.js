@@ -1,14 +1,14 @@
-import { drawOrder, drawnColumns, rowOf } from './pathSet.js'
+import { drawnColumns, rowOf } from './pathSet.js'
 
-function isCounted(set, path, col, fadeCursor) {
-  return !path.knocked && col < drawnColumns(path) && drawOrder(set, path, col) > fadeCursor
+function isCounted(path, col) {
+  return !path.knocked && col < drawnColumns(path)
 }
 
-function meanRowAt(set, col, fadeCursor) {
+function meanRowAt(set, col) {
   let sum = 0
   let count = 0
   for (const path of set.paths) {
-    if (!isCounted(set, path, col, fadeCursor)) continue
+    if (!isCounted(path, col)) continue
     sum += Math.exp(path.logPrices[col])
     count++
   }
@@ -16,6 +16,6 @@ function meanRowAt(set, col, fadeCursor) {
   return rowOf(Math.log(sum / count), set.layout)
 }
 
-export function meanRows(set, fadeCursor) {
-  return Array.from({ length: set.cols }, (_, col) => meanRowAt(set, col, fadeCursor))
+export function meanRows(set) {
+  return Array.from({ length: set.cols }, (_, col) => meanRowAt(set, col))
 }

@@ -1,4 +1,4 @@
-import { frames } from './site.js'
+import { frameLimit, frames } from './site.js'
 
 export function litPixels(page, box) {
   return page.evaluate(([x, y, width, height]) => {
@@ -31,14 +31,31 @@ export function litMap(page, spacing) {
   }, spacing)
 }
 
+export function litHash(page, spacing) {
+  return page.evaluate((gap) => {
+    const canvas = document.querySelector('canvas.page-grid')
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    let hash = 0
+    for (let y = 0; y < canvas.height; y += gap) {
+      for (let x = 0; x < canvas.width; x += gap) {
+        const i = (y * canvas.width + x) * 4
+        const rest = (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) || (data[i] === 250 && data[i + 1] === 250 && data[i + 2] === 248)
+        hash = (hash * 31 + (rest ? 1 : 2) + x * 7 + y * 13) | 0
+      }
+    }
+    return hash
+  }, spacing)
+}
+
 export function litFootprint(page, spacing, frameCount) {
   return page.evaluate(
-    ({ gap, count }) =>
-      new Promise((done) => {
+    ({ gap, count, limit }) =>
+      new Promise((done, fail) => {
         const canvas = document.querySelector('canvas.page-grid')
         const context = canvas.getContext('2d')
         const footprint = []
         let left = count
+        const timer = setTimeout(() => fail(new Error(`${count} frames did not arrive within ${limit} ms`)), limit)
         const isRest = (data, i) =>
           (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) || (data[i] === 250 && data[i + 1] === 250 && data[i + 2] === 248)
         const sample = () => {
@@ -46,18 +63,24 @@ export function litFootprint(page, spacing, frameCount) {
           let index = 0
           for (let y = 0; y < canvas.height; y += gap) {
             for (let x = 0; x < canvas.width; x += gap) {
-              if (!isRest(data, (y * canvas.width + x) * 4)) footprint[index] = 1
-              else footprint[index] = footprint[index] || 0
+              footprint[index] = isRest(data, (y * canvas.width + x) * 4) ? footprint[index] || 0 : 1
               index++
             }
           }
-          if (--left > 0) requestAnimationFrame(sample)
-          else done(footprint)
+          left -= 1
+          if (left > 0) return requestAnimationFrame(sample)
+          clearTimeout(timer)
+          done(footprint)
         }
         requestAnimationFrame(sample)
       }),
-    { gap: spacing, count: frameCount },
+    { gap: spacing, count: frameCount, limit: frameLimit(frameCount) },
   )
+}
+
+export function clearAbove(map, spacing, width, top) {
+  const perRow = Math.ceil(width / spacing)
+  return map.map((lit, index) => (Math.floor(index / perRow) * spacing < top ? 0 : lit))
 }
 
 export function newlyLit(before, after) {

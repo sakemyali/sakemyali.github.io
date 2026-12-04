@@ -1,7 +1,7 @@
 import { INITIAL_FIELD, inField } from '../figures/terrain/field.js'
 import { gaussian, seeded } from '../lib/pixel.js'
 import { widestSpread } from './figures/randomWalk.js'
-import { createMonteCarlo } from './figures/monteCarlo.js'
+import { createStackSort } from './figures/stackSort/index.js'
 
 const memo = new Map()
 
@@ -155,7 +155,7 @@ function pipeline(col, row, cols, rows) {
 }
 
 export const PAINTERS = {
-  hero: { create: createMonteCarlo },
+  'push-swap': { create: createStackSort },
   'options-pricing': options,
   'layered-security-bench': layers,
   fyp: chain,

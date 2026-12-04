@@ -3,20 +3,18 @@ import { BRUSH_SKIP_SELECTOR, DESTROYED, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
 import { beginPress, releasePress } from './press.js'
 import { measure, watchWaits } from './regions.js'
+import { unwatchReducedMotion, watchReducedMotion } from './reducedMotion.js'
+import { isSkipArea } from './skip.js'
 import { resize } from './viewport.js'
 
 function isAlive(engine) {
   return engine.raf !== DESTROYED
 }
 
-function isSkipped(target) {
-  return target instanceof Element && Boolean(target.closest(BRUSH_SKIP_SELECTOR))
-}
-
 function refreshSkip(engine) {
   const { pointer } = engine
   if (!pointer.inside) return
-  pointer.skipped = isSkipped(document.elementFromPoint(pointer.x, pointer.y))
+  pointer.skipped = isSkipArea(document.elementFromPoint(pointer.x, pointer.y), BRUSH_SKIP_SELECTOR)
 }
 
 function markActive(engine) {
@@ -41,9 +39,18 @@ function handlePointerMove(engine, event) {
   engine.pointer.x = event.clientX
   engine.pointer.y = event.clientY
   engine.pointer.inside = true
-  engine.pointer.skipped = isSkipped(event.target)
+  engine.pointer.skipped = isSkipArea(event.target, BRUSH_SKIP_SELECTOR)
   markActive(engine)
   wake(engine)
+}
+
+function handleResize(engine) {
+  markActive(engine)
+  resize(engine)
+}
+
+function handleAttributes(engine) {
+  if (isAlive(engine)) watchWaits(engine)
 }
 
 function handleKeyDown(engine) {
@@ -78,9 +85,9 @@ function observeBody(engine) {
   return observer
 }
 
-function observeWaits(engine) {
+function observeAttributes(engine) {
   if (typeof MutationObserver === 'undefined') return null
-  const observer = new MutationObserver(() => isAlive(engine) && watchWaits(engine))
+  const observer = new MutationObserver(() => handleAttributes(engine))
   observer.observe(document.documentElement, { attributes: true, attributeFilter: [WAIT_ATTRIBUTE], subtree: true })
   return observer
 }
@@ -88,7 +95,7 @@ function observeWaits(engine) {
 function windowListeners(engine) {
   const onPointerUp = (event) => handlePointerUp(engine, event)
   return [
-    ['resize', () => resize(engine)],
+    ['resize', () => handleResize(engine)],
     ['scroll', () => handleScroll(engine), { passive: true }],
     ['pointermove', (event) => handlePointerMove(engine, event), { passive: true }],
     ['pointerdown', (event) => handlePointerDown(engine, event)],
@@ -111,9 +118,10 @@ function remeasureWhenFontsLoad(engine) {
 
 export function connect(engine) {
   const connection = {
-    observers: [observeBody(engine), observeWaits(engine)].filter(Boolean),
+    observers: [observeBody(engine), observeAttributes(engine)].filter(Boolean),
     windowListeners: windowListeners(engine),
     documentListeners: documentListeners(engine),
+    reducedMotion: watchReducedMotion(engine),
   }
   for (const [type, listener, options] of connection.windowListeners) window.addEventListener(type, listener, options)
   remeasureWhenFontsLoad(engine)
@@ -125,4 +133,5 @@ export function disconnect(connection) {
   for (const observer of connection.observers) observer.disconnect()
   for (const [type, listener] of connection.windowListeners) window.removeEventListener(type, listener)
   for (const [type, listener] of connection.documentListeners) document.removeEventListener(type, listener)
+  unwatchReducedMotion(connection.reducedMotion)
 }

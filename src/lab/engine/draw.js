@@ -1,4 +1,5 @@
-import { CUT, HEAT_BASE, LIT, OVERLAY_BASE, PITCH, SIZE, SURFACE, TONE_BASE } from './constants.js'
+import { fireBand } from './band.js'
+import { CUT, OVERLAY_BASE, PITCH, SIZE, SURFACE, TONE_BASE } from './constants.js'
 
 function shakeOffset(shake, dpr) {
   if (shake <= 0) return 0
@@ -26,12 +27,11 @@ function screenY(projection, y) {
 
 function tileBand(engine, i) {
   const { grid } = engine
-  const { bands } = engine.look
   const y = grid.ry[i] - grid.view.top
   if (y < -PITCH || y > grid.height) return -1
   if (engine.overlay[i]) return OVERLAY_BASE + engine.overlay[i] - 1
-  const glow = grid.heat[i] + engine.grain[i] * 0.12
-  if (grid.heat[i] > 0 && glow >= LIT) return HEAT_BASE + Math.min(bands - 1, Math.floor(((glow - LIT) / (1 - LIT)) * bands))
+  const fire = fireBand(engine, i, grid.heat[i] + engine.ambient[i])
+  if (fire) return fire
   if (engine.figureTone[i]) return TONE_BASE + engine.figureTone[i] - 1
   return 0
 }

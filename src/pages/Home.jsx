@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Plan, Notch, Footer } from "../ui/index.js";
-import { Figure } from "../figures/index.jsx";
 import Hero from "./home/Hero.jsx";
 import Work from "./home/Work.jsx";
 import Experience from "./home/Experience.jsx";
 import Education from "./home/Education.jsx";
 import WritingPreview from "./home/WritingPreview.jsx";
+import PushSwapFigure from "./home/PushSwapFigure.jsx";
 import PushSwapOverlay from "./home/PushSwapOverlay.jsx";
 
 let homeShown = false;
@@ -39,9 +39,7 @@ export default function Home() {
 
       <div data-grid-zone="contact" className="mt-32">
         <Footer>
-          <div className="mt-12">
-            <Figure slug="stack" size="card" />
-          </div>
+          <PushSwapFigure />
           <div className="mt-8 flex justify-center">
             <Notch onClick={() => setPlaying(true)}>play push_swap</Notch>
           </div>

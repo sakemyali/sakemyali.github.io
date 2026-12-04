@@ -10,6 +10,10 @@ const SIZES = [
 ]
 const TIMES = [0, 3.7, 12.4]
 const STEPS = [0, 0.4, 1.3, 2.9, 4.1, 6.2]
+const CONTEXTS = [
+  { focus: null, pointer: null },
+  { focus: '0', pointer: null },
+]
 
 function cold() {
   return 0
@@ -30,9 +34,11 @@ function functionTones(paint, cols, rows) {
 function figureTones(painter, cols, rows) {
   const seen = new Set()
   const figure = painter.create(cols, rows)
-  for (const seconds of STEPS) {
-    figure.step(seconds, cold)
-    collectCells(seen, cols, rows, figure.level)
+  for (const context of CONTEXTS) {
+    for (const seconds of STEPS) {
+      figure.step(seconds, cold, context)
+      collectCells(seen, cols, rows, figure.level)
+    }
   }
   return [...seen]
 }

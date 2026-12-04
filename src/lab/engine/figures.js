@@ -1,18 +1,6 @@
-import { PITCH, SCATTER_MS } from './constants.js'
+import { PITCH } from './constants.js'
 import { tileAt } from './grid.js'
-
-function revealProgress(held, reduced, now) {
-  if (held.waiting || held.since === undefined) return -1
-  if (held.since === null || reduced) return 2
-  return (now - held.since) / SCATTER_MS
-}
-
-function advanceReveal(held, seen, reduced, now) {
-  if (held.since === undefined && seen && !held.waiting) held.since = now
-  const shown = revealProgress(held, reduced, now)
-  if (shown >= 1) held.since = null
-  return shown
-}
+import { advanceReveal } from './reveal.js'
 
 function isStateful(figure) {
   return typeof figure.painter === 'object'
@@ -34,9 +22,13 @@ function instanceFor(engine, figure) {
   return instance
 }
 
+function isSettled(engine, instance) {
+  return engine.grid.reduced && instance.stepped
+}
+
 function stepInstance(engine, figure, dt) {
   const instance = instanceFor(engine, figure)
-  if (engine.grid.reduced && instance.stepped) return instance.figure
+  if (isSettled(engine, instance)) return instance.figure
   instance.figure.step(engine.grid.reduced ? 0 : dt, heatReader(engine, figure))
   instance.stepped = true
   return instance.figure
@@ -65,7 +57,7 @@ function paintFigure(engine, figure, rows, shown, levelAt) {
 }
 
 function keepsDrawing(figure, seen) {
-  return seen && (figure.name === 'hero' || isStateful(figure))
+  return seen && isStateful(figure)
 }
 
 export function paintFigures(engine, dt) {

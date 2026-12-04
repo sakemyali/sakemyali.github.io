@@ -11,11 +11,14 @@ export default defineConfig({
   retries: 0,
   workers: CI ? 2 : 4,
   timeout: 30_000,
+  globalTimeout: 10 * 60_000,
   expect: { timeout: 5_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE,
     trace: 'retain-on-failure',
+    actionTimeout: 10_000,
+    navigationTimeout: 20_000,
   },
   projects: [
     {
