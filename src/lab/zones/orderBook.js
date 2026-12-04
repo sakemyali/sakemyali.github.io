@@ -19,9 +19,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const orderBook = {
-  key: '3',
-  name: 'Order book',
-  line: 'The heat runs sideways fast and steps up and down slowly, one level of rows at a time, like the depth of an order book filling outward from the touch.',
-  colour: 'depth, hottest at the top of the book',
   fire,
 }

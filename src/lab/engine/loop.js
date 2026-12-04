@@ -29,7 +29,7 @@ function frame(engine, now) {
   engine.raf = 0
   const dt = Math.min(0.05, Math.max(0, (now - engine.last) / 1000))
   engine.last = now
-  grid.view.top = scrollTop(engine)
+  grid.view.top = scrollTop()
   scrollRows(engine, targetBase(engine))
   if (engine.press) holdPress(engine, now, dt)
   if (brushes(engine)) paintBrush(engine)

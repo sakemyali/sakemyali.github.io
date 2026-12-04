@@ -72,9 +72,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const downhill = {
-  key: '7',
-  name: 'Downhill',
-  line: 'The heat runs downhill over a smooth hidden terrain, quick down the slopes and slow up them, and pools in the low ground.',
-  colour: 'depth, hottest in the low ground',
   fire,
 }

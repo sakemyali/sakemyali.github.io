@@ -3,20 +3,12 @@ import { preloadFigure } from '../figures/index.jsx'
 import { ownKey } from './morph.js'
 
 const PROJECT_PREFIX = 'project-'
-const labModules = import.meta.glob('../pages/Lab.jsx')
-
-function loadLab() {
-  const loadLabModule = labModules['../pages/Lab.jsx']
-  if (loadLabModule) return loadLabModule()
-  return import('../pages/NotFound.jsx')
-}
 
 export const PAGES = [
   { path: '/', load: () => import('../pages/Home.jsx') },
   { path: '/project/:slug', load: () => import('../pages/Project.jsx') },
   { path: '/writing', load: () => import('../pages/Writing.jsx') },
   { path: '/writing/:slug', load: () => import('../pages/Article.jsx') },
-  { path: '/lab', load: loadLab },
   { path: '*', load: () => import('../pages/NotFound.jsx') },
 ]
 

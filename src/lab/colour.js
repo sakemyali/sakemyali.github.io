@@ -65,28 +65,8 @@ export function labToHex(lab) {
 
 export const PALETTES = [
   {
-    key: 'q',
     name: 'Fire',
-    note: 'Heat bands, ember violet through crimson and the site orange to a pale core',
     stops: [oklch(0.38, 0.15, 322), oklch(0.52, 0.2, 10), hexToLab('#FF4A1C'), oklch(0.79, 0.16, 68), oklch(0.95, 0.1, 100)],
-  },
-  {
-    key: 'w',
-    name: 'Ember',
-    note: 'Analogous, violet to the site orange',
-    stops: [oklch(0.34, 0.12, 290), oklch(0.44, 0.17, 318), oklch(0.53, 0.2, 345), oklch(0.6, 0.21, 10), oklch(0.64, 0.215, 24), hexToLab('#FF4A1C')],
-  },
-  {
-    key: 'e',
-    name: 'Tide',
-    note: 'Complementary, deep blue against amber',
-    stops: [oklch(0.36, 0.13, 266), oklch(0.5, 0.16, 252), oklch(0.66, 0.11, 225), oklch(0.78, 0.12, 95), oklch(0.72, 0.16, 70), oklch(0.62, 0.18, 48)],
-  },
-  {
-    key: 'r',
-    name: 'Prism',
-    note: 'Triadic, violet, teal and gold',
-    stops: [oklch(0.42, 0.18, 300), oklch(0.55, 0.15, 250), oklch(0.66, 0.12, 195), oklch(0.74, 0.15, 150), oklch(0.82, 0.16, 100)],
   },
 ]
 

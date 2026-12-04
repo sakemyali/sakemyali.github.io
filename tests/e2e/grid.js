@@ -134,3 +134,29 @@ export async function pressHoldRelease(page, point, holdFrames) {
   await frames(page, holdFrames)
   await page.mouse.up()
 }
+
+export function coloursOverFrames(page, spacing, frameCount) {
+  return page.evaluate(
+    ({ gap, count, limit }) =>
+      new Promise((done, fail) => {
+        const canvas = document.querySelector('canvas.page-grid')
+        const context = canvas.getContext('2d')
+        const seen = new Set()
+        let left = count
+        const timer = setTimeout(() => fail(new Error(`${count} frames did not arrive within ${limit} ms`)), limit)
+        const hex = (data, i) => `#${[data[i], data[i + 1], data[i + 2]].map((value) => value.toString(16).padStart(2, '0')).join('')}`
+        const sample = () => {
+          const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+          for (let y = 0; y < canvas.height; y += gap) {
+            for (let x = 0; x < canvas.width; x += gap) seen.add(hex(data, (y * canvas.width + x) * 4))
+          }
+          left -= 1
+          if (left > 0) return requestAnimationFrame(sample)
+          clearTimeout(timer)
+          done([...seen])
+        }
+        requestAnimationFrame(sample)
+      }),
+    { gap: spacing, count: frameCount, limit: frameLimit(frameCount) },
+  )
+}

@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { litIn, litPixels, mostLitOverFrames, pressHoldRelease } from './grid.js'
-import { open } from './site.js'
+import { PALETTES, labToHex } from '../../src/lab/colour.js'
+import { CUT, SURFACE, TONES } from '../../src/lab/engine/constants.js'
+import { FIGHTER_COLOURS } from '../../src/lab/idle/palette.js'
+import { coloursOverFrames, litIn, litPixels, mostLitOverFrames, pressHoldRelease } from './grid.js'
+import { frames, open } from './site.js'
 
 const PITCH = 9
 const PRESS = { x: 150, y: 500 }
@@ -11,6 +14,19 @@ const AWAY = { x: 1220, y: 760 }
 const HOLD_FRAMES = 30
 const REST_MS = 8_000
 const WATCH_FRAMES = 45
+const COLOUR_FRAMES = 20
+const COLOUR_SPACING = 3
+const OLD_PALETTE_KEYS = ['q', 'w', 'e', 'r']
+const FIRE = PALETTES[0].stops.map(labToHex)
+const GRID_COLOURS = new Set([SURFACE, CUT, ...TONES, ...FIRE, ...FIGHTER_COLOURS].map((colour) => colour.toLowerCase()))
+
+function foreign(colours) {
+  return colours.filter((colour) => !GRID_COLOURS.has(colour))
+}
+
+function fireIn(colours) {
+  return colours.filter((colour) => FIRE.includes(colour))
+}
 
 async function offPattern(page, line) {
   return page.evaluate(
@@ -69,6 +85,23 @@ test.describe('background grid', () => {
     await expect.poll(() => litPixels(page, TRAIL_BOX)).toBeGreaterThan(0)
     await moveAway(page)
     await backToRest(page, TRAIL_BOX)
+  })
+})
+
+test.describe('background grid on the home page', () => {
+  test('pressing q, w, e and r leaves the grid colours unchanged', async ({ page }) => {
+    await open(page, '/')
+    await page.mouse.move(PRESS.x, PRESS.y)
+    await page.mouse.down()
+    await frames(page, HOLD_FRAMES)
+    const before = await coloursOverFrames(page, COLOUR_SPACING, COLOUR_FRAMES)
+    for (const key of OLD_PALETTE_KEYS) await page.keyboard.press(key)
+    const after = await coloursOverFrames(page, COLOUR_SPACING, COLOUR_FRAMES)
+    await page.mouse.up()
+    expect(fireIn(before).length).toBeGreaterThan(1)
+    expect(fireIn(after).length).toBeGreaterThan(1)
+    expect(foreign(before)).toEqual([])
+    expect(foreign(after)).toEqual([])
   })
 })
 

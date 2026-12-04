@@ -7,8 +7,8 @@ export function createGrid(reduced) {
   return grid
 }
 
-export function scrollTop(engine) {
-  return engine.page ? window.scrollY : 0
+export function scrollTop() {
+  return window.scrollY
 }
 
 export function tileAt(grid, col, row) {
@@ -55,9 +55,8 @@ function resetRow(engine, row) {
 }
 
 export function targetBase(engine) {
-  if (!engine.page) return 0
   const margin = Math.ceil(engine.grid.height / PITCH / 2)
-  return Math.max(0, Math.floor(scrollTop(engine) / PITCH) - margin)
+  return Math.max(0, Math.floor(scrollTop() / PITCH) - margin)
 }
 
 export function scrollRows(engine, next) {
@@ -75,15 +74,14 @@ export function scrollRows(engine, next) {
   engine.dirty = true
 }
 
-function rowsFor(engine, screenRows) {
-  if (!engine.page) return screenRows
+function rowsFor(screenRows) {
   return screenRows + 2 * Math.ceil(screenRows / 2) + 1
 }
 
 export function allocateTiles(engine) {
   const { grid } = engine
   const cols = Math.ceil(grid.width / PITCH)
-  const rows = rowsFor(engine, Math.ceil(grid.height / PITCH))
+  const rows = rowsFor(Math.ceil(grid.height / PITCH))
   const tileCount = cols * rows
   grid.cols = cols
   grid.rows = rows

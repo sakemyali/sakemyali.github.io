@@ -17,9 +17,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const pulses = {
-  key: '4',
-  name: 'Pulses',
-  line: 'Instead of a smooth wave, separate rings hop outward on a beat, one month-sized step at a time.',
-  colour: 'one hot band per ring',
   fire,
 }

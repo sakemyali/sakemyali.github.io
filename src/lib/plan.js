@@ -1,6 +1,6 @@
 export { subscribe, getVersion } from './plan/store.js'
 export { register, unregister, blockById, blockList } from './plan/blocks.js'
-export { outsideBuild, setBusy, unwait, armRoute, getRoute, ready, isReady } from './plan/build.js'
+export { setBusy, unwait, armRoute, getRoute, ready, isReady } from './plan/build.js'
 export { fontsReady } from './plan/fonts.js'
 export { startIntro, getIntro } from './plan/intro.js'
 export { beginRun, markBuilt, showLayers, layersShown, layerList } from './plan/layers.js'

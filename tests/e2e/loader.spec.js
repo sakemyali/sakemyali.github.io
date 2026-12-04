@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ROUTES, frames, heading, loaderCover, navLink, open, runStarted, settled } from './site.js'
+import { ROUTES, goToFirstRun, heading, loaderCover, navLink, open, settled } from './site.js'
 
 const NATURAL_END_MS = 12_000
 const SKIP_MS = 1_000
@@ -13,6 +13,29 @@ async function skippedWithin(page) {
   await expect(loaderCover(page)).toHaveCount(0, { timeout: SKIP_MS })
   await expect(marks(page)).toHaveCount(0)
   await settled(page)
+}
+
+async function recordFirstRun(page) {
+  await page.addInitScript(() => {
+    window.firstRun = { startedAt: 0, endedAt: 0, scrolledAt: 0, skipped: false }
+    const run = window.firstRun
+    const seen = () => {
+      const cover = document.querySelector('.loader-cover')
+      const marks = document.querySelector('canvas.loader-marks')
+      if (cover && !run.startedAt) run.startedAt = performance.now()
+      if (!cover && run.startedAt && !run.endedAt) run.endedAt = performance.now()
+      if (marks?.style.opacity === '0') run.skipped = true
+    }
+    const scrolled = () => {
+      if (run.startedAt && !run.scrolledAt) run.scrolledAt = performance.now()
+    }
+    new MutationObserver(seen).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+    window.addEventListener('scroll', scrolled, { passive: true })
+  })
+}
+
+function firstRunSeen(page) {
+  return page.evaluate(() => window.firstRun)
 }
 
 async function recordLoaderMounts(page) {
@@ -47,8 +70,7 @@ function routeRunSeen(page) {
 
 test.describe('first-load loader', () => {
   test('finishes by itself and leaves the page fully visible', async ({ page }) => {
-    await page.goto('/')
-    await runStarted(page)
+    await goToFirstRun(page, '/')
     await expect(loaderCover(page)).toHaveCount(0, { timeout: NATURAL_END_MS })
     await expect(marks(page)).toHaveCount(0)
     await settled(page)
@@ -57,29 +79,28 @@ test.describe('first-load loader', () => {
   })
 
   test('one click skips it', async ({ page }) => {
-    await page.goto('/')
-    await runStarted(page)
+    await goToFirstRun(page, '/')
     await page.mouse.click(4, 796)
     await skippedWithin(page)
   })
 
   test('one key press skips it', async ({ page }) => {
-    await page.goto('/')
-    await runStarted(page)
+    await goToFirstRun(page, '/')
     await page.keyboard.press('Shift')
     await skippedWithin(page)
   })
 
   test('scrolling during it does not skip it', async ({ page }) => {
-    await page.goto('/')
-    await runStarted(page)
+    await recordFirstRun(page)
+    await goToFirstRun(page, '/')
     await page.mouse.move(640, 400)
     await page.mouse.wheel(0, 600)
     await page.mouse.wheel(0, 600)
-    await frames(page, 6)
-    await expect(loaderCover(page)).toHaveCount(1)
-    await expect(marks(page)).not.toHaveCSS('opacity', '0')
     await expect(loaderCover(page)).toHaveCount(0, { timeout: NATURAL_END_MS })
+    const run = await firstRunSeen(page)
+    expect(run.skipped).toBe(false)
+    expect(run.scrolledAt).toBeGreaterThan(run.startedAt)
+    expect(run.endedAt - run.scrolledAt).toBeGreaterThan(SKIP_MS)
   })
 })
 
