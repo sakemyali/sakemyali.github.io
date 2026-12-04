@@ -4,7 +4,8 @@ import { PALETTES, labToHex, swatches } from '../../src/lab/colour.js'
 const HEX = /^#[0-9a-f]{6}$/i
 const ENGINE_BANDS = 6
 
-describe.each(PALETTES)('palette $name', (palette) => {
+describe('the Fire palette', () => {
+  const palette = PALETTES[0]
   const tints = swatches(palette)
 
   test('stops fit the heat bands the engine draws', () => {
@@ -18,10 +19,9 @@ describe.each(PALETTES)('palette $name', (palette) => {
   })
 })
 
-describe('palettes', () => {
-  test('keys and names are unique', () => {
-    expect(new Set(PALETTES.map((p) => p.key)).size).toBe(PALETTES.length)
-    expect(new Set(PALETTES.map((p) => p.name)).size).toBe(PALETTES.length)
+describe('colour', () => {
+  test('the grid draws one palette, Fire', () => {
+    expect(PALETTES.map((p) => p.name)).toEqual(['Fire'])
   })
 
   test('labToHex clamps colours outside the screen gamut', () => {

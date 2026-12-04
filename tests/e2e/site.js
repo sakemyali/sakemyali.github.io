@@ -3,13 +3,10 @@ import { person, projects } from '../../src/data/index.js'
 
 export const MISSING = 'This page does not exist.'
 
-export const LAB_HEADING = 'Cells that light up, then cool down.'
-
 export const ROUTES = [
   { path: '/', heading: person.headline.split('\n')[0] },
   ...projects.map((p) => ({ path: `/project/${p.slug}`, heading: p.title })),
   { path: '/writing', heading: 'Writing' },
-  { path: '/lab', heading: LAB_HEADING },
   { path: '/no-such-page', heading: MISSING },
   { path: '/project/no-such-project', heading: MISSING },
   { path: '/writing/the-cheapest-move', heading: MISSING },
@@ -61,10 +58,6 @@ export function siteNameLink(page) {
   return page.locator('[data-topbar]').getByRole('link', { name: person.name })
 }
 
-export function hasLoader(path) {
-  return path !== '/lab' && !path.startsWith('/lab/')
-}
-
 export async function runStarted(page) {
   await loaderCover(page).waitFor({ state: 'attached' })
   await page.locator('.tool-strip[data-open]').waitFor({ state: 'attached' })
@@ -81,9 +74,15 @@ export async function settled(page) {
   await expect(page.locator('.page-body')).toHaveCSS('opacity', '1')
 }
 
+export async function goToFirstRun(page, path) {
+  await page.goto(path, { waitUntil: 'domcontentloaded' })
+  await runStarted(page)
+}
+
 export async function open(page, path) {
-  await page.goto(path)
-  if (hasLoader(path)) await skipLoader(page)
+  await page.goto(path, { waitUntil: 'domcontentloaded' })
+  await skipLoader(page)
+  await page.waitForLoadState('load')
   await settled(page)
   await expect(heading(page)).toBeVisible()
 }

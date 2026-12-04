@@ -28,6 +28,12 @@ test.describe('every route', () => {
     })
   }
 
+  test('/lab shows the 404 page after the loader', async ({ page }) => {
+    await open(page, '/lab')
+    await expect(heading(page)).toHaveText(MISSING)
+    await expect(page.getByText('Error 404')).toBeVisible()
+  })
+
   test('an unknown path shows the 404 page', async ({ page }) => {
     await open(page, '/this/path/is/not/real')
     await expect(heading(page)).toHaveText(MISSING)
