@@ -7,6 +7,7 @@ import { preloadCv } from './window/cvImage.js'
 
 const SOURCE = 'https://github.com/sakemyali/sakemyali.github.io'
 const PIECES_LICENCE = 'https://creativecommons.org/licenses/by-sa/3.0/'
+const CREDITS = `${SOURCE}/blob/main/CREDITS.md`
 
 function scrollToTop() {
   window.scrollTo(0, 0)
@@ -60,9 +61,16 @@ export function Footer({ children }) {
           <span>
             © {new Date().getFullYear()} {person.name}
           </span>
-          <a href={PIECES_LICENCE} target="_blank" rel="noreferrer" className="hover:text-ink">
-            Chess pieces: Cburnett, CC BY-SA 3.0
-          </a>
+          <span>
+            Chess pieces adapted from{' '}
+            <a href={CREDITS} target="_blank" rel="noreferrer" className="hover:text-ink">
+              Cburnett
+            </a>
+            ,{' '}
+            <a href={PIECES_LICENCE} target="_blank" rel="noreferrer" className="hover:text-ink">
+              CC BY-SA 3.0
+            </a>
+          </span>
         </span>
         <span className="flex gap-6">
           <a href={SOURCE} target="_blank" rel="noreferrer" className="hover:text-ink">
