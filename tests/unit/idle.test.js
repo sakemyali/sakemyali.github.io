@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { PITCH } from '../../src/lab/engine/constants.js'
 import { meetingDistance } from '../../src/lab/idle/ball.js'
 import { BEAD, mirroredCol, runsOf, snap } from '../../src/lab/idle/beads.js'
-import { AUTO_CHARGE } from '../../src/lab/idle/levels.js'
+import { TARGET_RADIUS } from '../../src/lab/idle/target.js'
 import { planWalk, stepWalk } from '../../src/lab/idle/place.js'
 import { stepIdle } from '../../src/lab/idle/schedule.js'
 import { FLASH_BEADS, ringBeads } from '../../src/lab/idle/shapes.js'
@@ -26,7 +26,7 @@ const NARROW = [
   { width: 480, height: 800 },
 ]
 const MOBILE_MIDDLE = { width: 390, height: 844, pointer: { x: 195, y: 420 } }
-const NO_ROOM = { width: 320, height: 640, pointer: { x: 160, y: 320 } }
+const NO_ROOM = { width: 280, height: 640, pointer: { x: 140, y: 320 } }
 const MOST_REACH = 260
 const SCROLL_TOP = 1200
 const SCROLL_TOPS = [SCROLL_TOP, 1201, 1202]
@@ -64,7 +64,7 @@ function expectStandsInside(walk, viewport, top) {
 
 function expectClearOfBall(walk, pointer) {
   const gap = Math.abs(pointer.x - palmX(walk))
-  const radius = chargeRadius(AUTO_CHARGE)
+  const radius = TARGET_RADIUS
   const front = BODY_LEFT + BODY_WIDTH
   const frontX = walk.stopX + BEAD * (walk.facing > 0 ? front : SPRITE_WIDTH - front)
   expect((pointer.x - frontX) * walk.facing).toBeGreaterThanOrEqual(radius)

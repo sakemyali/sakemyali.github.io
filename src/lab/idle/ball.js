@@ -1,11 +1,12 @@
 import { PITCH } from '../engine/constants.js'
 import { chargeAt } from '../engine/press.js'
-import { chargeHeat, chargeRadius } from '../zones/charge.js'
+import { chargeRadius } from '../zones/charge.js'
 import { BEAD, snap } from './beads.js'
 import { startClash } from './clash.js'
 import { addGlow } from './glow.js'
 import { AUTO_CHARGE } from './levels.js'
 import { palmPoint, pointerPoint } from './place.js'
+import { TARGET_RADIUS, heatTarget } from './target.js'
 import { BALL_HEIGHT, BALL_SPRITES, BALL_WIDTH } from './sprites.js'
 
 const BALL_SPEED = 420
@@ -35,10 +36,10 @@ function showBall(engine, ball, head) {
 
 function stepBall(engine, ball, dt) {
   const charge = chargeNow(engine)
-  if (!engine.press) chargeHeat(engine.grid, ball.to.x, ball.to.y, AUTO_CHARGE, dt)
+  if (!engine.press) heatTarget(engine.grid, ball.to, 1, dt)
   ball.age += dt
   ball.travelled += BALL_SPEED * dt
-  const meeting = meetingDistance(ball.length, chargeRadius(charge))
+  const meeting = meetingDistance(ball.length, engine.press ? chargeRadius(charge) : TARGET_RADIUS)
   if (ball.travelled >= meeting) {
     startClash(engine, { point: headAt(ball, meeting), target: ball.to, facing: ball.facing, charge })
     return false
