@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { litPixels, mostLitOverFrames, pressHoldRelease } from './grid.js'
+import { mostLitInFrames, pressHoldRelease } from './grid.js'
 import { open } from './site.js'
 
 const BACKDROP = { x: 20, y: 780 }
@@ -32,6 +32,10 @@ function fades(image) {
   return image.locator('xpath=../..').locator(':scope > span[aria-hidden="true"]')
 }
 
+function sheetWidth(dialog) {
+  return dialog.evaluate((element) => element.clientWidth)
+}
+
 async function shownSize(image) {
   const { width, height } = await image.evaluate((element) => ({ width: element.offsetWidth, height: element.offsetHeight }))
   return `cv.pdf${width} × ${height}`
@@ -48,26 +52,26 @@ function watchDrawnSizes() {
 
 async function litAfterHold(page, point) {
   await pressHoldRelease(page, point, HOLD_FRAMES)
-  return mostLitOverFrames(page, () => litPixels(page, FOOTER_GUTTER), WATCH_FRAMES)
+  return mostLitInFrames(page, FOOTER_GUTTER, WATCH_FRAMES)
 }
 
 test.describe('windows', () => {
-  test('the page grid does not answer the pointer while a window is open, and does again once it closes', async ({ page }) => {
-    await open(page, '/')
-    for (const [opener, name] of [
-      [playButton(page), 'push_swap'],
-      [cvLink(page), 'cv.pdf'],
-    ]) {
-      const dialog = await openWindow(page, opener, name)
+  for (const [opener, name] of [
+    [playButton, 'push_swap'],
+    [cvLink, 'cv.pdf'],
+  ]) {
+    test(`the page grid does not answer the pointer while the ${name} window is open, and does again once it closes`, async ({ page }) => {
+      await open(page, '/')
+      const dialog = await openWindow(page, opener(page), name)
       expect(await litAfterHold(page, BACKDROP)).toBe(0)
       expect(await litAfterHold(page, WINDOW_EDGE)).toBe(0)
       await page.mouse.move(BACKDROP.x + 40, BACKDROP.y - 300, { steps: 8 })
-      expect(await mostLitOverFrames(page, () => litPixels(page, FOOTER_GUTTER), IDLE_FRAMES)).toBe(0)
+      expect(await mostLitInFrames(page, FOOTER_GUTTER, IDLE_FRAMES)).toBe(0)
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
-    }
-    expect(await litAfterHold(page, BACKDROP)).toBeGreaterThan(0)
-  })
+      expect(await litAfterHold(page, BACKDROP)).toBeGreaterThan(0)
+    })
+  }
 
   test('the push_swap window carries its frame label, closes on Escape and gives focus back', async ({ page }) => {
     await open(page, '/')
@@ -106,7 +110,7 @@ test.describe('windows', () => {
     const dialog = await openWindow(page, cvLink(page), 'cv.pdf')
     const image = dialog.getByRole('img', { name: /Page one of the CV/ })
     await expect(dialog.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => image.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(390)
+    await expect.poll(() => image.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(await sheetWidth(dialog))
     await expect(dialog.getByRole('link', { name: /Download PDF/ })).toBeInViewport()
     await expect(dialog.getByRole('link', { name: /Open in a new tab/ })).toBeInViewport()
     await expect(dialog.getByRole('button', { name: 'Actual size' })).toBeInViewport()
