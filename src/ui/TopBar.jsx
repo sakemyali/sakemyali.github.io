@@ -35,7 +35,7 @@ export function TopBar() {
             aria-current={item.active ? 'page' : undefined}
           >
             {item.label}
-            {item.count != null && <span className="ml-1 text-ink-faint">({item.count})</span>}
+            {item.count > 0 && <span className="ml-1 text-ink-faint">({item.count})</span>}
           </Link>
         ))}
       </nav>
