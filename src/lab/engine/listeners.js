@@ -1,5 +1,5 @@
 import { IDLE_MS } from '../idle/schedule.js'
-import { BRUSH_SKIP_SELECTOR, DESTROYED, WAIT_ATTRIBUTE } from './constants.js'
+import { BRUSH_SKIP_SELECTOR, DESTROYED, MODAL_SELECTOR, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
 import { beginPress, releasePress } from './press.js'
 import { measure, watchWaits } from './regions.js'
@@ -45,8 +45,16 @@ function handleResize(engine) {
   resize(engine)
 }
 
+function settleUnderModal(engine) {
+  if (document.querySelector(MODAL_SELECTOR)) engine.press = null
+  refreshSkip(engine)
+  wake(engine)
+}
+
 function handleAttributes(engine) {
-  if (isAlive(engine)) watchWaits(engine)
+  if (!isAlive(engine)) return
+  watchWaits(engine)
+  settleUnderModal(engine)
 }
 
 function handleKeyDown(engine) {
@@ -84,7 +92,7 @@ function observeBody(engine) {
 function observeAttributes(engine) {
   if (typeof MutationObserver === 'undefined') return null
   const observer = new MutationObserver(() => handleAttributes(engine))
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: [WAIT_ATTRIBUTE], subtree: true })
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: [WAIT_ATTRIBUTE, 'open'], subtree: true })
   return observer
 }
 

@@ -1,35 +1,32 @@
 import { CONTROL_KEYS } from './keys.js';
-import { NOTCH } from './notch.js';
+import { Button } from './Button.jsx';
+import { watchName } from './words.js';
 
-function ControlButton({ label, name, shortcut, dark, disabled, onClick }) {
-  const tone = dark ? 'bg-ink text-page' : 'bg-pale';
-  return (
-    <button
-      type="button"
-      aria-label={name}
-      aria-keyshortcuts={shortcut}
-      disabled={disabled}
-      onClick={onClick}
-      className={`${tone} px-3 py-1.5 font-mono text-[11px] focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40`}
-      style={{ clipPath: NOTCH }}
-    >
-      {label}
-    </button>
-  );
+const SHOW = `${CONTROL_KEYS.showMe.toUpperCase()} Space`;
+const STEP = CONTROL_KEYS.step;
+const ROW = 'flex flex-wrap items-center gap-1 max-sm:w-full';
+
+function solverLabel(game, done) {
+  if (!game.program) return 'Show me';
+  if (done) return 'Watch again';
+  return game.playing ? 'Pause' : 'Play';
 }
 
-function showMeLabel(playing) {
-  if (playing) return 'Stop';
-  return 'Show me';
-}
-
-export function PlayControls({ game, canUndo, onShowMe, onUndo, onShuffle }) {
-  const label = showMeLabel(game.playing);
+export function PlayControls({ game, done, ready, finished, target, control, actions }) {
+  if (finished && target) {
+    return (
+      <div className={ROW}>
+        <Button ref={control} name={watchName(target)} tone="ink" onClick={actions.showMe} />
+        <Button name="Try a new shuffle" onClick={actions.shuffle} />
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <ControlButton label={label} name={label} shortcut={CONTROL_KEYS.showMe.toUpperCase()} dark onClick={onShowMe} />
-      <ControlButton label="Undo" name="Undo" shortcut={`${CONTROL_KEYS.undo.toUpperCase()} Backspace Control+Z Meta+Z`} disabled={!canUndo} onClick={onUndo} />
-      <ControlButton label="New shuffle" name="New shuffle" shortcut={CONTROL_KEYS.shuffle.toUpperCase()} disabled={game.playing} onClick={onShuffle} />
+    <div className={ROW}>
+      <Button ref={control} name={solverLabel(game, done)} shortcut={SHOW} tone="ink" disabled={!ready} onClick={actions.showMe} />
+      {game.program && !done && <Button name="Step" shortcut={STEP} onClick={actions.step} />}
+      {game.program && !done && <Button name="Stop" onClick={actions.stop} />}
+      {done && <Button name="Back to my game" onClick={actions.stop} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { PITCH } from './constants.js'
+import { MODAL_SELECTOR, PITCH } from './constants.js'
 import { tileAt } from './grid.js'
 import { advanceReveal } from './reveal.js'
 
@@ -66,6 +66,7 @@ export function paintFigures(engine, dt) {
   const top = Math.floor(grid.view.top / PITCH) - 1
   const bottom = Math.ceil((grid.view.top + grid.height) / PITCH) + 1
   const now = performance.now()
+  const held = document.querySelector(MODAL_SELECTOR) !== null
   let changed = false
   let live = false
   for (const figure of engine.figures) {
@@ -75,8 +76,8 @@ export function paintFigures(engine, dt) {
     if (shown >= 0 && shown < 1) live = true
     const rows = { first: Math.max(figure.firstRow, grid.base), last: Math.min(lastFigureRow, grid.base + grid.rows - 1) }
     if (rows.first > rows.last) continue
-    if (keepsDrawing(figure, seen)) live = true
-    if (paintFigure(engine, figure, rows, shown, levelReader(engine, figure, seen, dt, time))) changed = true
+    if (keepsDrawing(figure, seen && !held)) live = true
+    if (paintFigure(engine, figure, rows, shown, levelReader(engine, figure, seen && !held, dt, time))) changed = true
   }
   return { changed, live: live && !grid.reduced }
 }

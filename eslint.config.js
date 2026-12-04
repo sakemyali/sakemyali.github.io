@@ -27,7 +27,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['tests/**/*.js', 'playwright.config.js', 'vitest.config.js'],
+    files: ['tests/**/*.js', 'scripts/**/*.js', 'playwright.config.js', 'vitest.config.js'],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
     },

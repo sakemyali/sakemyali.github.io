@@ -33,7 +33,7 @@ export function forEachTileNear(grid, x, y, radius, visit) {
   }
 }
 
-function noise(a, b) {
+export function noise(a, b) {
   const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
   return value - Math.floor(value)
 }

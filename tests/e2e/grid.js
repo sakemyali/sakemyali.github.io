@@ -78,6 +78,41 @@ export function litFootprint(page, spacing, frameCount) {
   )
 }
 
+export function mostLitInFrames(page, box, frameCount) {
+  return page.evaluate(
+    ({ area: [x, y, width, height], count, limit }) =>
+      new Promise((done, fail) => {
+        const canvas = document.querySelector('canvas.page-grid')
+        const context = canvas.getContext('2d')
+        const timer = setTimeout(() => fail(new Error(`${count} frames did not arrive within ${limit} ms`)), limit)
+        const isRest = (data, i) =>
+          (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) || (data[i] === 250 && data[i + 1] === 250 && data[i + 2] === 248)
+        const litNow = () => {
+          const left = Math.max(0, Math.round(x))
+          const top = Math.max(0, Math.round(y))
+          const right = Math.min(canvas.width, Math.round(x + width))
+          const bottom = Math.min(canvas.height, Math.round(y + height))
+          if (right <= left || bottom <= top) return 0
+          const data = context.getImageData(left, top, right - left, bottom - top).data
+          let lit = 0
+          for (let i = 0; i < data.length; i += 4) if (!isRest(data, i)) lit++
+          return lit
+        }
+        let most = 0
+        let remaining = count
+        const sample = () => {
+          most = Math.max(most, litNow())
+          remaining -= 1
+          if (remaining > 0) return requestAnimationFrame(sample)
+          clearTimeout(timer)
+          done(most)
+        }
+        requestAnimationFrame(sample)
+      }),
+    { area: box, count: frameCount, limit: frameLimit(frameCount) },
+  )
+}
+
 export function clearAbove(map, spacing, width, top) {
   const perRow = Math.ceil(width / spacing)
   return map.map((lit, index) => (Math.floor(index / perRow) * spacing < top ? 0 : lit))
