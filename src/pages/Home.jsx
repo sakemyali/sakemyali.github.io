@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plan, Notch, Footer } from "../ui/index.js";
 import Hero from "./home/Hero.jsx";
 import Work from "./home/Work.jsx";
@@ -11,7 +11,8 @@ import PushSwapOverlay from "./home/PushSwapOverlay.jsx";
 let homeShown = false;
 
 export default function Home() {
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(null);
+  const closed = useCallback(() => setPlaying(null), []);
   const [again] = useState(() => homeShown);
   useEffect(() => {
     homeShown = true;
@@ -41,12 +42,12 @@ export default function Home() {
         <Footer>
           <PushSwapFigure />
           <div className="mt-8 flex justify-center">
-            <Notch onClick={() => setPlaying(true)}>play push_swap</Notch>
+            <Notch onClick={(event) => setPlaying({ opener: event.currentTarget })}>play push_swap</Notch>
           </div>
         </Footer>
       </div>
 
-      <PushSwapOverlay open={playing} onClose={() => setPlaying(false)} />
+      <PushSwapOverlay request={playing} onClosed={closed} />
     </div>
   );
 }

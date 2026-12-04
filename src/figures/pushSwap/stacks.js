@@ -1,8 +1,11 @@
 export const OPERATIONS = ['sa', 'sb', 'ss', 'pa', 'pb', 'ra', 'rb', 'rr', 'rra', 'rrb', 'rrr'];
-export const DESCRIPTIONS = ['Swap A', 'Swap B', 'Swap both', 'Push B to A', 'Push A to B', 'Rotate A', 'Rotate B', 'Rotate both', 'Reverse rotate A', 'Reverse rotate B', 'Reverse rotate both'];
 
 export function sorted(a, b = []) {
   return b.length === 0 && a.every((value, index) => index === 0 || a[index - 1] < value);
+}
+
+export function outOfPlace(a, size) {
+  return size - a.filter((value, index) => value === index + 1).length;
 }
 
 function swapTop(stack) {
@@ -15,6 +18,11 @@ function rotate(stack) {
 
 function reverseRotate(stack) {
   if (stack.length > 1) stack.unshift(stack.pop());
+}
+
+export function changes(a, b, command) {
+  const next = operate(a, b, command);
+  return next.a.join() !== a.join() || next.b.join() !== b.join();
 }
 
 export function operate(a, b, command) {

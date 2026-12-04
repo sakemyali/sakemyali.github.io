@@ -13,7 +13,7 @@ function handleGameKey(actionsRef, event) {
   runKey(actionsRef.current, pressed);
 }
 
-export function useGameKeys(actions) {
+export function useGameKeys(actions, figure) {
   const actionsRef = useRef(actions);
 
   useEffect(() => {
@@ -21,8 +21,15 @@ export function useGameKeys(actions) {
   });
 
   useEffect(() => {
-    const listener = (event) => handleGameKey(actionsRef, event);
-    window.addEventListener('keydown', listener);
-    return () => window.removeEventListener('keydown', listener);
-  }, []);
+    const node = figure.current;
+    const dialog = node.closest('dialog');
+    const target = dialog || window;
+    const listener = (event) => {
+      if (node.closest('[inert]') || (dialog && !dialog.open)) return;
+      if (!dialog && document.querySelector('dialog[open]')) return;
+      handleGameKey(actionsRef, event);
+    };
+    target.addEventListener('keydown', listener);
+    return () => target.removeEventListener('keydown', listener);
+  }, [figure]);
 }
