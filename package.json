@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "npm run cv:image",
     "dev": "vite",
+    "prebuild": "npm run cv:image",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",

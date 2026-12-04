@@ -4,3 +4,5 @@ dist
 playwright-report
 test-results
 .vitest
+public/cv.avif
+public/cv-816.avif
