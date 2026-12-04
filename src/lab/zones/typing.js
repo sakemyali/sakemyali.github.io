@@ -43,9 +43,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const typing = {
-  key: '8',
-  name: 'Typing',
-  line: 'Lines are typed left to right, word by word, then a carriage return and the next line, row after row away from the press.',
-  colour: 'one hot band, brightest at the cursor',
   fire,
 }

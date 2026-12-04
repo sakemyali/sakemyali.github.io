@@ -41,9 +41,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const pipes = {
-  key: '9',
-  name: 'Pipes',
-  line: 'Heat runs through right-angled pipes from the press: straight runs that turn or fork at each junction, like output passed down a shell pipeline.',
-  colour: 'one hot band, junctions brighter',
   fire,
 }

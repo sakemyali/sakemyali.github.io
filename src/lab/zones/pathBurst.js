@@ -102,9 +102,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const pathBurst = {
-  key: '1',
-  name: 'Path burst',
-  line: 'Letting go sends banded rings of heat across the grid and fires several dozen random walks out from the point, like a Monte Carlo run fanning out, each one a trail of tiles burning hottest at its head and cooling behind it.',
-  colour: 'heat, in stepped fire bands',
   fire,
 }

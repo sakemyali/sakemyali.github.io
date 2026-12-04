@@ -26,10 +26,6 @@ function markActive(engine) {
 function handleScroll(engine) {
   markActive(engine)
   refreshSkip(engine)
-  if (!engine.page) {
-    measure(engine)
-    return
-  }
   engine.dirty = true
   wake(engine)
 }
@@ -79,7 +75,7 @@ function handlePointerUp(engine, event) {
 }
 
 function observeBody(engine) {
-  if (!engine.page || typeof ResizeObserver === 'undefined') return null
+  if (typeof ResizeObserver === 'undefined') return null
   const observer = new ResizeObserver(() => isAlive(engine) && measure(engine))
   observer.observe(document.body)
   return observer

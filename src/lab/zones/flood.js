@@ -12,9 +12,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const flood = {
-  key: '2',
-  name: 'Flood',
-  line: 'The wave turns every cell it passes to one hot band behind a brighter front; the cells hold, then dissolve back to white one by one.',
-  colour: 'one hot band with a bright front',
   fire,
 }

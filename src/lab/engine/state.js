@@ -1,15 +1,14 @@
+import { PALETTES } from '../colour.js'
 import { BAND_COUNT } from './constants.js'
 import { createGrid } from './grid.js'
 import { shadesFor } from './look.js'
 
-export function createEngineState(canvas, { variant, palette, reduced, page }) {
+export function createEngineState(canvas, { reduced }) {
   const engine = {
     canvas,
     context: canvas.getContext('2d'),
-    page,
     born: performance.now(),
-    variant,
-    look: shadesFor(palette),
+    look: shadesFor(PALETTES[0]),
     grain: new Float32Array(0),
     reveal: new Float32Array(0),
     figureTone: new Uint8Array(0),

@@ -6,7 +6,7 @@ export function resize(engine) {
   engine.dpr = Math.min(window.devicePixelRatio || 1, 2)
   grid.width = document.documentElement.clientWidth
   grid.height = document.documentElement.clientHeight
-  grid.view.top = scrollTop(engine)
+  grid.view.top = scrollTop()
   canvas.width = Math.round(grid.width * engine.dpr)
   canvas.height = Math.round(grid.height * engine.dpr)
   allocateTiles(engine)

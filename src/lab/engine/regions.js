@@ -47,7 +47,7 @@ export function watchWaits(engine) {
 }
 
 export function measure(engine) {
-  const top = scrollTop(engine)
+  const top = scrollTop()
   engine.figures = collectFigures(engine, top)
   engine.heroArea = heroArea(engine, top)
   watchWaits(engine)

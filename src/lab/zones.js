@@ -20,8 +20,6 @@ const ZONE_PROFILES = new Map([
   ['project-minishell', pipes],
 ])
 
-export const PROFILES = [pathBurst, flood, orderBook, pulses, shells, chain, downhill, typing, pipes]
-
 export function profileForZone(zone) {
   return ZONE_PROFILES.get(zone) || flood
 }

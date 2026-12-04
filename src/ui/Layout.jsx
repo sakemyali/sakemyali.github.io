@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
-import { outsideBuild, ready } from '../lib/plan.js'
+import { ready } from '../lib/plan.js'
 import { commitRoute, reloadOnce, waitForPage } from './layout/routeChange.js'
 import { seekHash, skipToContent } from './layout/scroll.js'
 import { Loader } from './Loader.jsx'
@@ -65,11 +65,10 @@ export default function Layout() {
   useGridMeasure(view, grid, loader)
 
   const Page = view ? view.Page : null
-  const path = view ? view.location.pathname : location.pathname
 
   return (
     <>
-      {!outsideBuild(path) && <PageGrid engineRef={grid} />}
+      <PageGrid engineRef={grid} />
       <div className="page-body relative z-[1] flex min-h-screen flex-col">
         <a href="#content" className="skip-link label" onClick={skipToContent}>
           Skip to content

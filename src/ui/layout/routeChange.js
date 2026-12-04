@@ -1,4 +1,3 @@
-import { outsideBuild } from '../../lib/plan.js'
 import { morphKey, ownKey } from '../../lib/morph.js'
 import { loaded, loadPage, preload } from '../../lib/pages.js'
 import { reducedMotion } from '../../lib/pixel.js'
@@ -60,7 +59,7 @@ function createTransition(navigation, next, reduced) {
     fromKey,
     fromPath: previous.pathname,
     key: transitionKey(mode, toKey, fromKey),
-    build: !reduced && mode !== 'back' && !outsideBuild(location.pathname),
+    build: !reduced && mode !== 'back',
     saved: savedScroll(scrolls, location, navType),
     root: document.documentElement,
     viewTransition: null,

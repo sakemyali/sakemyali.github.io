@@ -48,9 +48,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const chain = {
-  key: '6',
-  name: 'Chain reaction',
-  line: 'Blocks of cells light one after another in lines outward from the press, each one lit by the block before it, like links of a hash chain.',
-  colour: 'blocks hot, links between them cooler',
   fire,
 }

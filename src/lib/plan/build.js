@@ -12,10 +12,6 @@ export function markWaiting(element) {
   if ((planState.armed || planState.busy) && holdsGridFigure(element)) element.dataset.gridWait = ''
 }
 
-export function outsideBuild(pathname) {
-  return pathname === '/lab' || pathname.startsWith('/lab/')
-}
-
 export function setBusy(on) {
   planState.busy = on
 }

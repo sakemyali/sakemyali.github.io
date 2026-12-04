@@ -21,9 +21,5 @@ function fire(grid, x, y, charge) {
 }
 
 export const shells = {
-  key: '5',
-  name: 'Shells',
-  line: 'Concentric layers around the press each take a share of the heat as the wave crosses them, so it visibly weakens layer by layer.',
-  colour: 'heat left after each layer',
   fire,
 }
