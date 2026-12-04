@@ -1,8 +1,12 @@
-import { MONTE_CARLO_PATHS } from "./pricing.js";
+function estimateText(estimate) {
+  if (!estimate) return "—";
+  if (estimate.se === null) return estimate.price.toFixed(3);
+  return `${estimate.price.toFixed(3)} ± ${estimate.se.toFixed(3)}`;
+}
 
-export function Readout({ view, pathCount, prices }) {
+export function Readout({ view, pathCount, blackScholes }) {
   return (
-    <dl className="label mt-3 flex flex-wrap gap-x-8 gap-y-2 text-ink-soft" aria-live="polite">
+    <dl className="label mt-3 flex flex-wrap gap-x-8 gap-y-2 text-ink-soft">
       <div className="flex items-center gap-2">
         <span className="inline-block h-[8px] w-[8px] bg-accent" aria-hidden="true" />
         <dt>Strike</dt>
@@ -11,18 +15,18 @@ export function Readout({ view, pathCount, prices }) {
       <div className="flex gap-2">
         <dt>In the money</dt>
         <dd className="text-ink">
-          {view.inTheMoney} / {pathCount}
+          {view.inTheMoney} / {view.finished}
         </dd>
       </div>
       <div className="flex gap-2">
-        <dt>Monte Carlo, {MONTE_CARLO_PATHS.toLocaleString("en")} paths</dt>
-        <dd className="text-ink">
-          {prices.monteCarlo.price.toFixed(3)} ± {prices.monteCarlo.se.toFixed(3)}
-        </dd>
+        <dt>
+          Monte Carlo, {view.finished} of {pathCount} paths
+        </dt>
+        <dd className="text-ink">{estimateText(view.estimate)}</dd>
       </div>
       <div className="flex gap-2">
         <dt>Black–Scholes</dt>
-        <dd className="text-ink">{prices.blackScholes.toFixed(3)}</dd>
+        <dd className="text-ink">{blackScholes.toFixed(3)}</dd>
       </div>
     </dl>
   );

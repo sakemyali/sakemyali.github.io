@@ -1,80 +1,95 @@
 import { colours } from "../../lib/pixel.js";
-import { level } from "./noiseWalk.js";
+import { cellSpan, drawnColumns, stepSpan } from "../../lab/figures/pathSet.js";
+import { flareTone, isFlaring } from "../../lab/figures/knockOut.js";
+import { meanRows } from "../../lab/figures/runningMean.js";
+import { advanceSimulation, runningPaths } from "./simulation.js";
+import { isFinished, readSet, strikePrice, terminalPrice } from "./reading.js";
+import { paintBarrier, pointerHeat } from "./barrier.js";
 
-const PALE = "#DADAD4";
-const PALE_ACCENT = "#FFC7B3";
-const GUIDE = "#9E9E99";
+const FINISHED = "#DADAD4";
+const MAX_SECONDS = 0.1;
+const FLARE_COLOURS = [null, null, colours.mid, colours.dark, colours.accent];
 
-function pickPlace(pointer, grid, scene, hero) {
-  if (!pointer.inside) {
-    return scene.held ?? { now: Math.floor(grid.columns * 0.5), strike: Math.floor(grid.rows * 0.5) };
-  }
-  const place = { now: Math.floor(pointer.x / grid.cell), strike: Math.floor((grid.height - pointer.y) / grid.cell) };
-  if (hero) scene.held = place;
-  return place;
+function elapsed(scene, time) {
+  const seconds = scene.time === null ? 0 : time - scene.time;
+  scene.time = time;
+  return Math.max(0, Math.min(MAX_SECONDS, seconds));
 }
 
-function pathLevels(seed, grid, sigma) {
-  const levels = new Int32Array(grid.drawCols);
-  for (let x = 0; x < grid.drawCols; x++) levels[x] = Math.floor(level(x, grid.columns, grid.rows, seed, sigma));
-  return levels;
+function pickStrikeRow(pointer, grid, scene, hero) {
+  if (!pointer.inside) return Math.min(grid.rows - 1, scene.held ?? grid.rows - 1 - Math.floor(grid.rows * 0.5));
+  const row = Math.floor(pointer.y / grid.cell);
+  if (hero) scene.held = row;
+  return row;
 }
 
-function markPath(covered, levels, mark, grid) {
-  for (let x = 0; x < grid.drawCols; x++) {
-    const before = levels[Math.max(x - 1, 0)];
-    const low = Math.max(Math.min(levels[x], before), 0);
-    const high = Math.min(Math.max(levels[x], before), grid.drawRows - 1);
-    for (let y = low; y <= high; y++) {
-      const at = y * grid.drawCols + x;
-      if (covered[at] < mark) covered[at] = mark;
-    }
+function fillColumn(context, grid, col, span, colour) {
+  context.fillStyle = colour;
+  for (let row = Math.max(0, span.top); row <= Math.min(grid.rows - 1, span.bottom); row++) {
+    context.fillRect(col * grid.cell + 1, row * grid.cell, grid.cell - 1, grid.cell - 1);
   }
 }
 
-function coverPaths(grid, strike, pathCount, sigma) {
-  const covered = new Uint8Array(grid.drawCols * grid.drawRows);
-  let inTheMoney = 0;
-  for (let seed = 1; seed <= pathCount; seed++) {
-    const end = Math.floor(level(grid.columns - 1, grid.columns, grid.rows, seed, sigma));
-    const hit = end >= strike + 1;
-    if (hit) inTheMoney++;
-    markPath(covered, pathLevels(seed, grid, sigma), hit ? 2 : 1, grid);
-  }
-  return { covered, inTheMoney };
+function paintStrike(context, grid, strikeRow) {
+  for (let col = 1; col < grid.cols; col += 2) fillColumn(context, grid, col, { top: strikeRow, bottom: strikeRow }, colours.dark);
 }
 
-function cellTone(mark, x, y, place) {
-  const past = x <= place.now;
-  if (mark === 2) return past ? colours.accent : PALE_ACCENT;
-  if (mark === 1) return past ? colours.ink : PALE;
-  if ((y === place.strike && x % 2 === 1) || (x === place.now && y % 2 === 1)) return GUIDE;
-  return null;
+function cellColour(path, col, colour) {
+  if (isFlaring(path, col)) return FLARE_COLOURS[flareTone(path)];
+  return colour;
 }
 
-function paintCells(context, grid, covered, place) {
-  for (let y = 0; y < grid.drawRows; y++) {
-    for (let x = 0; x < grid.drawCols; x++) {
-      const tone = cellTone(covered[y * grid.drawCols + x], x, y, place);
-      if (!tone) continue;
-      context.fillStyle = tone;
-      context.fillRect(x * grid.cell + 1, grid.height - (y + 1) * grid.cell, grid.cell - 1, grid.cell - 1);
-    }
+function paintPath(context, grid, set, path, colour) {
+  for (let col = 0; col < drawnColumns(path); col++) {
+    const shade = cellColour(path, col, colour);
+    if (shade) fillColumn(context, grid, col, cellSpan(set, path, col), shade);
   }
 }
 
-export function drawPaths(context, frame, scene, pathCount, hero) {
-  const { cell, pointer } = frame;
-  const width = Math.floor(frame.width);
-  const height = Math.floor(frame.height);
-  const sigma = scene.sigma;
-  const columns = Math.floor(width / cell);
-  const rows = Math.floor(height / cell);
-  context.clearRect(0, 0, frame.width, frame.height);
-  if (columns < 2 || rows < 2) return null;
-  const grid = { cell, height, columns, rows, drawCols: Math.ceil(width / cell), drawRows: Math.ceil(height / cell) };
-  const place = pickPlace(pointer, grid, scene, hero);
-  const { covered, inTheMoney } = coverPaths(grid, place.strike, pathCount, sigma);
-  paintCells(context, grid, covered, place);
-  return { strikeRow: place.strike, rows, inTheMoney };
+function isDrawnBehind(set, path, running) {
+  return !running.includes(path) && (path.knocked || isFinished(set, path));
+}
+
+function paintMean(context, grid, set) {
+  const rows = meanRows(set);
+  rows.forEach((row, col) => {
+    if (row < 0) return;
+    const before = col > 0 && rows[col - 1] >= 0 ? rows[col - 1] : row;
+    fillColumn(context, grid, col, stepSpan(row, before), colours.accent);
+  });
+}
+
+function endColour(path, strike) {
+  return terminalPrice(path) > strike ? colours.accent : colours.dark;
+}
+
+function paintEnds(context, grid, set, strike) {
+  const col = set.cols - 1;
+  for (const path of set.paths) {
+    if (!isFinished(set, path)) continue;
+    fillColumn(context, grid, col, { top: path.rows[col], bottom: path.rows[col] }, endColour(path, strike));
+  }
+}
+
+function paintSet(context, grid, simulation, strikeRow, strike) {
+  const { set } = simulation;
+  const running = runningPaths(simulation);
+  for (const path of set.paths) if (isDrawnBehind(set, path, running)) paintPath(context, grid, set, path, FINISHED);
+  paintStrike(context, grid, strikeRow);
+  paintMean(context, grid, set);
+  for (const path of running) paintPath(context, grid, set, path, colours.ink);
+  paintEnds(context, grid, set, strike);
+}
+
+export function drawPaths(context, frame, scene, run) {
+  const grid = { cell: frame.cell, cols: frame.cols, rows: frame.rows };
+  if (grid.cols < 2 || grid.rows < 2) return null;
+  const { simulation } = scene;
+  const heatAt = pointerHeat(frame.pointer, grid, !run.still);
+  advanceSimulation(simulation, { grid, pathCount: run.pathCount, workers: run.workers, sigma: scene.sigma, still: run.still }, elapsed(scene, frame.time), heatAt);
+  const strikeRow = pickStrikeRow(frame.pointer, grid, scene, run.hero);
+  const strike = strikePrice(strikeRow, simulation.set.layout);
+  paintSet(context, grid, simulation, strikeRow, strike);
+  if (!run.still) paintBarrier(context, grid, frame.pointer, heatAt);
+  return readSet(simulation.set, strike);
 }

@@ -7,8 +7,6 @@ import { drawTerrain } from './terrain/drawTerrain.js';
 import { FieldCanvas } from './terrain/FieldCanvas.jsx';
 import { FactorPanel } from './terrain/FactorPanel.jsx';
 
-const FACTOR_STYLE = `.terrain-factor{appearance:none;width:100%;height:14px;background:repeating-linear-gradient(to right,var(--ink,#0b0b0c) 0 12px,transparent 12px 14px);cursor:pointer}.terrain-factor::-webkit-slider-thumb{appearance:none;width:14px;height:22px;background:var(--page,#fff);border:2px solid var(--ink,#0b0b0c);border-radius:0}.terrain-factor::-moz-range-thumb{width:12px;height:20px;background:var(--page,#fff);border:2px solid var(--ink,#0b0b0c);border-radius:0}`;
-
 function useGridResize(ref, setDimensions) {
   useEffect(() => {
     const canvas = ref.current;
@@ -44,7 +42,6 @@ export default function Terrain({ size = 'hero' }) {
 
   return (
     <figure className="m-0 w-full text-ink">
-      <style>{FACTOR_STYLE}</style>
       <div style={{ display: 'grid', gridTemplateColumns: hero ? 'repeat(auto-fit,minmax(min(100%,280px),1fr))' : '1fr', gap: hero ? 28 : 0 }}>
         <FieldCanvas canvasRef={ref} size={size} dimensions={dimensions} onFieldChange={setField} />
         {hero && <FactorPanel estimate={estimate} slopeFactor={slopeFactor} cellCount={cells.size} factors={factors} onFactorChange={changeFactor} onReset={() => setField(INITIAL_FIELD)} />}
