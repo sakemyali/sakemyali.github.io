@@ -188,8 +188,10 @@ const POSE_SPRITES = {
 }
 
 export const BALL_SPRITES = [BALL_A, BALL_B].map((lines) => parse(lines, BALL_WIDTH))
+const WALK_FRAMES_PER_SECOND = 5
 
 export function spriteFor(fighter) {
-  if (fighter.phase === 'run') return RUN_SPRITES[Math.floor(fighter.phaseTime * 12) % RUN_SPRITES.length]
+  if (fighter.phase === 'walk') return RUN_SPRITES[Math.floor(fighter.phaseTime * WALK_FRAMES_PER_SECOND) % RUN_SPRITES.length]
+  if (fighter.phase === 'appear') return GUARD_SPRITE
   return POSE_SPRITES[fighter.phase]
 }
