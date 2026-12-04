@@ -32,6 +32,7 @@ export function createEngineState(canvas, { reduced }) {
     fighter: null,
     chess: null,
     lastIdle: null,
+    idleHeat: null,
     beads: { sprites: [], particles: [] },
     glows: [],
     idleEffects: [],

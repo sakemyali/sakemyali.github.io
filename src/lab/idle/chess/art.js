@@ -30,6 +30,7 @@ function fireball(width, rows) {
 
 export const BALL = fireball(9, 9)
 export const SQUASHED = fireball(13, 5)
+export const STRETCHED = fireball(7, 11)
 
 export function recoloured(piece, toneFor) {
   return { ...piece, tones: piece.tones.map((tone, index) => (tone ? toneFor(tone, Math.floor(index / piece.width)) : 0)) }

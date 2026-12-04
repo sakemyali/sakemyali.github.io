@@ -112,6 +112,10 @@ function resetBeads(engine) {
 }
 
 function stepEffects(engine, dt) {
+  if (engine.grid.reduced) {
+    engine.idleEffects = []
+    return
+  }
   const running = engine.idleEffects
   engine.idleEffects = []
   const kept = running.filter((effect) => effect.step(engine, dt))

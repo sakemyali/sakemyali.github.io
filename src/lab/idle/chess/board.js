@@ -6,21 +6,26 @@ export const SQUARE = SQUARE_TILES * PITCH
 export const BOARD_COLS = 3
 export const BOARD_ROWS = 2
 const GAP_TILES = 3
+const EDGE_TILES = 1
 const WIDE = BOARD_COLS * SQUARE_TILES
 const TALL = BOARD_ROWS * SQUARE_TILES
 
+function fitsAcross(view, col) {
+  return col >= EDGE_TILES && (col + WIDE + EDGE_TILES) * PITCH <= view.width
+}
+
 function boardCol(view, pointer) {
   const col = Math.floor(pointer.x / PITCH)
-  const right = { col: col + 1 + GAP_TILES, fits: (col + 1 + GAP_TILES + WIDE) * PITCH <= view.width }
-  const left = { col: col - GAP_TILES - WIDE, fits: col - GAP_TILES - WIDE >= 0 }
+  const right = col + 1 + GAP_TILES
+  const left = col - GAP_TILES - WIDE
   const sides = view.width - pointer.x >= pointer.x ? [right, left] : [left, right]
-  const side = sides.find((candidate) => candidate.fits)
-  return side ? side.col : null
+  const side = sides.find((candidate) => fitsAcross(view, candidate))
+  return side === undefined ? null : side
 }
 
 function boardRow(view, pointer) {
-  const highest = Math.ceil(view.top / PITCH)
-  const lowest = Math.floor((view.top + view.height) / PITCH) - TALL
+  const highest = Math.ceil(view.top / PITCH) + EDGE_TILES
+  const lowest = Math.floor((view.top + view.height) / PITCH) - TALL - EDGE_TILES
   if (lowest < highest) return null
   return Math.max(highest, Math.min(lowest, Math.round((view.top + pointer.y) / PITCH) - TALL / 2))
 }
@@ -37,11 +42,11 @@ export function isLightSquare(across, down) {
 }
 
 function paintSquare(engine, board, across, down, level) {
-  const { grid, overlay, reveal } = engine
+  const { grid, overlay, reveal, idleHeat } = engine
   for (let row = 0; row < SQUARE_TILES; row++) {
     for (let col = 0; col < SQUARE_TILES; col++) {
       const i = grid.at(board.col + across * SQUARE_TILES + col, board.row + down * SQUARE_TILES + row)
-      if (i >= 0 && reveal[i] < level && grid.heat[i] < LIT) overlay[i] = CHESS.board
+      if (i >= 0 && reveal[i] < level && grid.heat[i] + (idleHeat ? idleHeat[i] : 0) < LIT) overlay[i] = CHESS.board
     }
   }
 }

@@ -1,5 +1,5 @@
 export const HOPS = [
-  { shape: 'fall', seconds: 0.5, from: 2.6, to: 1.5, height: 1.45 },
+  { shape: 'fall', seconds: 0.5, from: 2.6, to: 1.5, height: 1.6 },
   { shape: 'squash', seconds: 0.12, from: 1.5, to: 1.5, height: 0 },
   { shape: 'arc', seconds: 0.55, from: 1.5, to: 0.6, height: 0.9 },
   { shape: 'squash', seconds: 0.12, from: 0.6, to: 0.6, height: 0 },
@@ -16,13 +16,15 @@ export const STAGES = [
   { name: 'queen', seconds: 0.4 },
   { name: 'wait', seconds: 0.5 },
   { name: 'jump', seconds: 0.6 },
-  { name: 'capture', seconds: 0.9 },
+  { name: 'capture', seconds: 1 },
   { name: 'cool', seconds: 1.2 },
 ]
 
 export const RUN_SECONDS = STAGES.reduce((total, stage) => total + stage.seconds, 0)
 
 const JUMP_LIFT = 0.35
+const STRETCH_RISE = 0.4
+const STRETCH_DROP = 0.7
 
 function within(list, time) {
   let start = 0
@@ -43,13 +45,20 @@ function liftOf(hop, progress) {
   return 4 * hop.height * progress * (1 - progress)
 }
 
+function shapeOf(hop, progress) {
+  if (hop.shape === 'squash') return 'squashed'
+  if (hop.shape === 'arc' && progress < STRETCH_RISE) return 'stretched'
+  if (hop.shape === 'fall' && progress > STRETCH_DROP) return 'stretched'
+  return 'round'
+}
+
 export function ballAt(time) {
   const found = within(HOPS, Math.min(time, BOUNCE_SECONDS - 1e-9))
   const { entry: hop, progress } = found
-  return { across: hop.from + (hop.to - hop.from) * progress, lift: liftOf(hop, progress), squashed: hop.shape === 'squash' }
+  return { across: hop.from + (hop.to - hop.from) * progress, lift: liftOf(hop, progress), shape: shapeOf(hop, progress) }
 }
 
 export function jumpAt(progress) {
-  const along = 3 * (1 - Math.cos(Math.PI * progress)) / 2
-  return { across: Math.min(2, along), up: Math.max(0, along - 2) + JUMP_LIFT * Math.sin(Math.PI * progress) }
+  const eased = (1 - Math.cos(Math.PI * progress)) / 2
+  return { across: 2 * eased, up: eased * eased + JUMP_LIFT * Math.sin(Math.PI * progress) }
 }

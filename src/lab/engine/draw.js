@@ -8,7 +8,7 @@ function tileBand(engine, i) {
   const y = grid.ry[i] - grid.view.top
   if (y < -PITCH || y > grid.height) return -1
   if (engine.overlay[i]) return OVERLAY_BASE + engine.overlay[i] - 1
-  const fire = fireBand(engine, i, grid.heat[i] + engine.ambient[i])
+  const fire = fireBand(engine, i, grid.heat[i] + engine.ambient[i] + (engine.idleHeat ? engine.idleHeat[i] : 0))
   if (fire) return fire
   if (engine.figureTone[i]) return TONE_BASE + engine.figureTone[i] - 1
   return 0

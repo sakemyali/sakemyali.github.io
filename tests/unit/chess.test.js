@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { PITCH } from '../../src/lab/engine/constants.js'
+import { LIT, PITCH } from '../../src/lab/engine/constants.js'
 import { allocateTiles, createGrid } from '../../src/lab/engine/grid.js'
 import { BEAD } from '../../src/lab/idle/beads.js'
 import { BEAD_COLOURS, CHESS } from '../../src/lab/idle/colours.js'
@@ -31,6 +31,13 @@ function pointersIn(viewport) {
     for (let y = 1; y < viewport.height; y += 47) points.push({ x, y })
   }
   return points
+}
+
+function expectRoomAround(board, viewport, top) {
+  expect(board.left).toBeGreaterThanOrEqual(PITCH)
+  expect(board.left + board.width).toBeLessThanOrEqual(viewport.width - PITCH)
+  expect(board.top).toBeGreaterThanOrEqual(top + PITCH)
+  expect(board.top + board.height).toBeLessThanOrEqual(top + viewport.height - PITCH)
 }
 
 function landings() {
@@ -77,6 +84,45 @@ function moveAt(engine, now) {
   return run(engine, now, FRAME)
 }
 
+function startOf(name) {
+  let start = 0
+  for (const stage of STAGES) {
+    if (stage.name === name) return start
+    start += stage.seconds
+  }
+  return null
+}
+
+function runTo(engine, seconds) {
+  return run(engine, IDLE_MS - 100, 0.1 + seconds)
+}
+
+function chessEngine(pointer = { x: 900, y: 420 }) {
+  const engine = engineFor(WIDE[0], pointer)
+  engine.lastIdle = 'ryu'
+  return engine
+}
+
+function beadSpots(sprite) {
+  const spots = []
+  sprite.tones.forEach((tone, index) => {
+    if (tone) spots.push({ x: sprite.x + (index % sprite.width) * BEAD, y: sprite.y + Math.floor(index / sprite.width) * BEAD })
+  })
+  return spots
+}
+
+function closest(a, b) {
+  let best = Infinity
+  for (const p of beadSpots(a)) for (const q of beadSpots(b)) best = Math.min(best, Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)))
+  return best
+}
+
+function edgeRoom(engine) {
+  const { board } = engine.chess
+  const { grid } = engine
+  return Math.min(board.left, grid.width - board.left - board.width, board.top - grid.view.top, grid.view.top + grid.height - board.top - board.height)
+}
+
 function boardTiles(engine) {
   return engine.overlay.filter((tone) => tone === CHESS.board).length
 }
@@ -121,10 +167,7 @@ describe('chess board placement', () => {
           expect(board.left % PITCH).toBe(0)
           expect(board.top % PITCH).toBe(0)
           expect([board.width, board.height]).toEqual([BOARD_WIDTH, BOARD_HEIGHT])
-          expect(board.left).toBeGreaterThanOrEqual(0)
-          expect(board.left + board.width).toBeLessThanOrEqual(viewport.width)
-          expect(board.top).toBeGreaterThanOrEqual(top)
-          expect(board.top + board.height).toBeLessThanOrEqual(top + viewport.height)
+          expectRoomAround(board, viewport, top)
           const clear = pointer.x < board.left ? board.left - pointer.x : pointer.x - (board.left + board.width)
           expect(clear).toBeGreaterThanOrEqual(GAP)
         }
@@ -143,8 +186,8 @@ describe('chess board placement', () => {
     const viewport = { ...WIDE[0], top: 0 }
     const middle = placeBoard(viewport, { x: 300, y: 400 })
     expect(Math.abs(middle.top + BOARD_HEIGHT / 2 - 400)).toBeLessThanOrEqual(PITCH)
-    expect(placeBoard(viewport, { x: 300, y: 2 }).top).toBe(0)
-    expect(placeBoard(viewport, { x: 300, y: 798 }).top + BOARD_HEIGHT).toBeLessThanOrEqual(800)
+    expect(placeBoard(viewport, { x: 300, y: 2 }).top).toBe(PITCH)
+    expect(placeBoard(viewport, { x: 300, y: 798 }).top + BOARD_HEIGHT).toBe(800 - PITCH - (800 % PITCH))
   })
 
   test('is skipped on a narrow phone with the pointer mid-screen', () => {
@@ -155,9 +198,19 @@ describe('chess board placement', () => {
     for (const viewport of PHONES) {
       for (const pointer of pointersIn(viewport)) {
         const board = placeBoard({ ...viewport, top: 0 }, pointer)
-        if (!board) continue
-        expect(board.left).toBeGreaterThanOrEqual(0)
-        expect(board.left + board.width).toBeLessThanOrEqual(viewport.width)
+        if (board) expectRoomAround(board, viewport, 0)
+      }
+    }
+  })
+
+  test('checks both edges against the current viewport when the pointer is left over from a wider one', () => {
+    expect(placeBoard({ width: 800, height: 800, top: 0 }, { x: 900, y: 420 })).toBeNull()
+    for (const viewport of [...WIDE, ...PHONES, { width: 800, height: 800 }]) {
+      for (const x of [-500, -1, viewport.width, viewport.width + 120, 2 * viewport.width]) {
+        for (const y of [-300, 0, viewport.height + 200]) {
+          const board = placeBoard({ ...viewport, top: 0 }, { x, y })
+          if (board) expectRoomAround(board, viewport, 0)
+        }
       }
     }
   })
@@ -186,8 +239,20 @@ describe('chess sequence', () => {
     const start = ballAt(0)
     expect(start.across).toBeGreaterThan(2)
     expect(start.lift).toBeGreaterThan(1)
-    for (const time of landings()) expect(ballAt(time)).toMatchObject({ lift: 0, squashed: true })
-    expect(ballAt(0.25).squashed).toBe(false)
+    for (const time of landings()) expect(ballAt(time)).toMatchObject({ lift: 0, shape: 'squashed' })
+    expect(ballAt(0.1).shape).toBe('round')
+    expect(ballAt(0.1).lift).toBeGreaterThan(1.4)
+  })
+
+  test('the ball stretches as it leaves the floor on each rebound', () => {
+    let time = 0
+    for (const hop of HOPS) {
+      if (hop.shape === 'arc') {
+        expect(ballAt(time + hop.seconds * 0.1).shape).toBe('stretched')
+        expect(ballAt(time + hop.seconds * 0.5).shape).toBe('round')
+      }
+      time += hop.seconds
+    }
   })
 
   test('each bounce is lower than the one before and the last lands on the knight square', () => {
@@ -293,5 +358,100 @@ describe('chess in the idle schedule', () => {
     expect(engine.chess).toBeNull()
     expect(engine.idleEffects).toHaveLength(0)
     expect(boardTiles(engine)).toBe(0)
+  })
+
+  test('a pointer move after the capture cancels its wave, heat and shake and leaves the pointer\'s own effects alone', () => {
+    const engine = chessEngine()
+    let now = runTo(engine, startOf('capture') + 0.3)
+    expect(engine.idleHeat).not.toBeNull()
+    expect(engine.idleHeat.some((heat) => heat >= LIT)).toBe(true)
+    expect(engine.grid.shake).toBeGreaterThan(0)
+    expect(engine.grid.effects).toHaveLength(0)
+    expect(engine.grid.heat.every((heat) => heat === 0)).toBe(true)
+    const pointerEffect = { step: () => true }
+    engine.grid.effects.push(pointerEffect)
+    engine.grid.heat[5] = 0.8
+    now = moveAt(engine, now)
+    expect(engine.chess).toBeNull()
+    expect(engine.idleHeat).toBeNull()
+    expect(engine.grid.shake).toBe(0)
+    expect(engine.grid.effects).toEqual([pointerEffect])
+    expect(engine.grid.heat[5]).toBeCloseTo(0.8, 6)
+    run(engine, now, 0.3)
+    expect(engine.idleHeat).toBeNull()
+    expect(boardTiles(engine)).toBe(0)
+    expect(engine.beads.particles).toHaveLength(0)
+  })
+
+  test('a stronger shake from elsewhere is kept when the capture is cancelled', () => {
+    const engine = chessEngine()
+    const now = runTo(engine, startOf('capture') + 0.3)
+    engine.grid.shake = 20
+    moveAt(engine, now)
+    expect(engine.grid.shake).toBe(20)
+  })
+
+  test('the capture shake never reaches past the room between the board and the viewport edge', () => {
+    const engine = chessEngine({ x: 300, y: 2 })
+    let now = runTo(engine, startOf('capture'))
+    const room = edgeRoom(engine)
+    expect(room).toBeGreaterThanOrEqual(PITCH)
+    let most = 0
+    for (let k = 0; k < 30; k++) {
+      now = run(engine, now, FRAME)
+      most = Math.max(most, engine.grid.shake)
+    }
+    expect(most).toBeGreaterThan(0)
+    expect(most).toBeLessThanOrEqual(room)
+  })
+
+  test('the capture rings have faded before the cooldown and are gone once it starts', () => {
+    const engine = chessEngine()
+    const now = runTo(engine, startOf('cool') - 0.03)
+    expect(engine.chess.stage).toBe('capture')
+    expect(engine.idleHeat.every((heat) => heat < LIT)).toBe(true)
+    run(engine, now, 0.05)
+    expect(engine.chess.stage).toBe('cool')
+    expect(engine.idleHeat).toBeNull()
+  })
+
+  test('reduced motion switched on during the scatter stops it at once', () => {
+    const engine = chessEngine()
+    let now = runTo(engine, startOf('wait') + 0.2)
+    now = moveAt(engine, now)
+    expect(engine.idleEffects.length).toBeGreaterThan(0)
+    expect(engine.beads.particles.length).toBeGreaterThan(0)
+    engine.grid.reduced = true
+    run(engine, now, FRAME)
+    expect(engine.idleEffects).toHaveLength(0)
+    expect(engine.beads.particles).toHaveLength(0)
+  })
+
+  test('halfway through the unfold the head, muzzle and neck are whole while the lower body still glows', () => {
+    const engine = chessEngine()
+    runTo(engine, startOf('unfold') + STAGES[1].seconds / 2)
+    const knight = engine.chess.shown[0]
+    const rows = knight.tones.length / PIECE_WIDTH
+    const visible = [...Array(rows).keys()].filter((row) => knight.tones.slice(row * PIECE_WIDTH, (row + 1) * PIECE_WIDTH).some(Boolean))
+    expect(visible[0]).toBe(0)
+    for (let i = 0; i < 15 * PIECE_WIDTH; i++) expect(knight.tones[i]).toBe(KNIGHT.tones[i])
+    expect(knight.tones.some((tone) => CHESS.fire.includes(tone))).toBe(true)
+  })
+
+  test('mid-jump there is a clear gap between the knight and the queen, and takeoff beads on the start square', () => {
+    const engine = chessEngine()
+    runTo(engine, startOf('jump') + STAGES[5].seconds / 2)
+    const [knight, queen] = engine.chess.shown
+    expect(closest(knight, queen)).toBeGreaterThanOrEqual(3 * BEAD)
+    const start = engine.chess.board.left + SQUARE
+    expect(engine.beads.particles.filter((bead) => bead.x < start && bead.tone === CHESS.ash[2]).length).toBeGreaterThanOrEqual(2)
+  })
+
+  test('in the cooldown the knight fades toward the tile colour', () => {
+    const engine = chessEngine()
+    runTo(engine, startOf('cool') + STAGES[7].seconds * 0.55)
+    const [knight] = engine.chess.shown
+    expect(knight.tones.includes(CHESS.ink)).toBe(false)
+    expect(knight.tones.includes(CHESS.board)).toBe(true)
   })
 })
