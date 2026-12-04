@@ -4,6 +4,8 @@ import { frames, open, projectBySlug } from './site.js'
 
 const OPTIONS = projectBySlug('options-pricing')
 const [FIRST, SECOND] = OPTIONS.sections[0].blocks
+const CODE = OPTIONS.sections.flatMap((section) => section.blocks).find((block) => block.type === 'code')
+const BLANK_LINE = CODE.lines.indexOf('')
 const WATCH_FRAMES = 40
 const BELOW = 70
 const SPREAD = 200
@@ -28,6 +30,28 @@ function litBelow(page, first, y) {
 
 function selectedText(page) {
   return page.evaluate(() => String(document.getSelection()))
+}
+
+function selectWord(page, block) {
+  return paragraph(page, block).evaluate((element) => {
+    const range = document.createRange()
+    range.setStart(element.firstChild, 3)
+    range.setEnd(element.firstChild, 9)
+    document.getSelection().removeAllRanges()
+    document.getSelection().addRange(range)
+  })
+}
+
+function dispatchPress(page, point, end) {
+  return page.evaluate(
+    ({ x, y, type }) => {
+      const target = document.elementFromPoint(x, y)
+      const init = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType: 'touch', isPrimary: true }
+      target.dispatchEvent(new PointerEvent('pointerdown', init))
+      target.dispatchEvent(new PointerEvent(type, init))
+    },
+    { ...point, type: end },
+  )
 }
 
 async function click(page, x, y) {
@@ -76,5 +100,31 @@ test.describe('text selection and the grid press', () => {
     await click(page, first.x + 300, gap)
     expect(await selectedText(page)).toBe('')
     expect(await litBelow(page, first, gap)).toBeGreaterThan(500)
+  })
+
+  test('a tap on blank space explodes while an old selection is still showing', async ({ page }) => {
+    const { first, gap } = await showParagraphs(page)
+    await selectWord(page, FIRST)
+    await dispatchPress(page, { x: first.x + 300, y: gap }, 'pointerup')
+    expect((await selectedText(page)).length).toBeGreaterThan(0)
+    expect(await litBelow(page, first, gap)).toBeGreaterThan(500)
+  })
+
+  test('a press cancelled by the browser, as when a touch turns into a scroll, sets off nothing', async ({ page }) => {
+    const { first, gap } = await showParagraphs(page)
+    await dispatchPress(page, { x: first.x + 300, y: gap }, 'pointercancel')
+    expect(await litBelow(page, first, gap)).toBe(0)
+  })
+
+  test('clicking the blank line of a code sample still explodes', async ({ page }) => {
+    expect(BLANK_LINE).toBeGreaterThan(0)
+    await open(page, `/project/${OPTIONS.slug}`)
+    const blank = page.locator('figure').filter({ hasText: CODE.file }).locator('pre code').nth(BLANK_LINE)
+    await blank.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await frames(page, 10)
+    const box = await blank.boundingBox()
+    const point = { x: box.x + 2, y: box.y + box.height / 2 }
+    await click(page, point.x, point.y)
+    expect(await litBelow(page, { x: point.x - 100, width: 400 }, point.y)).toBeGreaterThan(500)
   })
 })

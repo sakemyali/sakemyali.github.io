@@ -1,20 +1,26 @@
-import { afterEach, describe, expect, test } from 'vitest'
-import { cancelPress } from '../../src/lab/engine/press.js'
-import { hasSelection, holdsPoint, isOnText } from '../../src/lab/engine/text.js'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { cancelPress, cancelSelectingPress, releasePress } from '../../src/lab/engine/press.js'
+import { holdsPoint, isOnText, sameMark, selectionMark } from '../../src/lab/engine/text.js'
+
+const fire = vi.fn()
+
+vi.mock('../../src/lab/zones.js', () => ({ profileForZone: () => ({ fire }) }))
 
 const TEXT_NODE = 3
 const GLYPH = 10
 
-function fakeText(length) {
-  return { nodeType: TEXT_NODE, length }
+function fakeText(data) {
+  return { nodeType: TEXT_NODE, length: data.length, data }
 }
 
 function glyphRect(index) {
   return { left: index * GLYPH, right: (index + 1) * GLYPH, top: 0, bottom: 16, width: GLYPH, height: 16 }
 }
 
-function fakeDocument(caret, rectFor = glyphRect) {
+function fakeDocument(caret, rectFor = glyphRect, selection = null) {
   return {
+    querySelector: () => null,
+    getSelection: () => selection,
     caretPositionFromPoint: () => caret,
     createRange: () => {
       const range = { start: 0 }
@@ -34,6 +40,7 @@ function useDocument(document) {
 }
 
 afterEach(() => {
+  fire.mockClear()
   globalThis.document = saved.document
   globalThis.Node = saved.Node
 })
@@ -54,23 +61,30 @@ describe('holdsPoint', () => {
 
 describe('isOnText', () => {
   test('a point on the glyph before the caret is on text', () => {
-    useDocument(fakeDocument({ offsetNode: fakeText(5), offset: 3 }))
+    useDocument(fakeDocument({ offsetNode: fakeText('abcde'), offset: 3 }))
     expect(isOnText(25, 8)).toBe(true)
   })
 
   test('a point on the glyph after the caret is on text', () => {
-    useDocument(fakeDocument({ offsetNode: fakeText(5), offset: 2 }))
+    useDocument(fakeDocument({ offsetNode: fakeText('abcde'), offset: 2 }))
     expect(isOnText(25, 8)).toBe(true)
   })
 
   test('a point past the end of a line is not on text', () => {
-    useDocument(fakeDocument({ offsetNode: fakeText(5), offset: 5 }))
+    useDocument(fakeDocument({ offsetNode: fakeText('abcde'), offset: 5 }))
     expect(isOnText(200, 8)).toBe(false)
   })
 
   test('a point below the glyphs is not on text', () => {
-    useDocument(fakeDocument({ offsetNode: fakeText(5), offset: 2 }))
+    useDocument(fakeDocument({ offsetNode: fakeText('abcde'), offset: 2 }))
     expect(isOnText(25, 30)).toBe(false)
+  })
+
+  test('a point on a preserved space is not on text', () => {
+    useDocument(fakeDocument({ offsetNode: fakeText(' '), offset: 0 }))
+    expect(isOnText(5, 8)).toBe(false)
+    useDocument(fakeDocument({ offsetNode: fakeText('a b'), offset: 1 }))
+    expect(isOnText(15, 8)).toBe(false)
   })
 
   test('a caret in an element or no caret is not on text', () => {
@@ -81,12 +95,90 @@ describe('isOnText', () => {
   })
 })
 
-describe('hasSelection', () => {
-  test('follows whether the selection is collapsed', () => {
-    useDocument({ getSelection: () => ({ isCollapsed: false }) })
-    expect(hasSelection()).toBe(true)
-    useDocument({ getSelection: () => ({ isCollapsed: true }) })
-    expect(hasSelection()).toBe(false)
+function selected(anchorOffset, focusOffset, node = fakeText('abcde')) {
+  return { isCollapsed: anchorOffset === focusOffset, anchorNode: node, anchorOffset, focusNode: node, focusOffset }
+}
+
+function pressWith(selection) {
+  return { press: { x: 1, y: 2, at: performance.now(), zone: 'flood', selection }, grid: {} }
+}
+
+function useSelection(selection) {
+  useDocument(fakeDocument(null, glyphRect, selection))
+}
+
+describe('selectionMark and sameMark', () => {
+  test('a collapsed or missing selection has no mark', () => {
+    useSelection(selected(2, 2))
+    expect(selectionMark()).toBeNull()
+    useSelection(null)
+    expect(selectionMark()).toBeNull()
+  })
+
+  test('marks match only for the same ends', () => {
+    const node = fakeText('abcde')
+    useSelection(selected(1, 3, node))
+    const mark = selectionMark()
+    expect(sameMark(mark, selectionMark())).toBe(true)
+    useSelection(selected(1, 4, node))
+    expect(sameMark(mark, selectionMark())).toBe(false)
+    expect(sameMark(mark, null)).toBe(false)
+    expect(sameMark(null, null)).toBe(true)
+  })
+})
+
+describe('releasePress', () => {
+  test('fires when no selection appeared', () => {
+    useSelection(null)
+    const engine = pressWith(null)
+    releasePress(engine)
+    expect(fire).toHaveBeenCalledTimes(1)
+    expect(engine.press).toBeNull()
+  })
+
+  test('fires when a selection made before the press is still unchanged', () => {
+    const node = fakeText('abcde')
+    useSelection(selected(1, 3, node))
+    const engine = pressWith(selectionMark())
+    releasePress(engine)
+    expect(fire).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not fire when a selection appeared during the press', () => {
+    useSelection(null)
+    const engine = pressWith(null)
+    useSelection(selected(1, 3))
+    releasePress(engine)
+    expect(fire).not.toHaveBeenCalled()
+    expect(engine.press).toBeNull()
+  })
+
+  test('does not fire when the press was cancelled by the browser', () => {
+    useSelection(null)
+    const engine = pressWith(null)
+    releasePress(engine, false)
+    expect(fire).not.toHaveBeenCalled()
+    expect(engine.press).toBeNull()
+  })
+})
+
+describe('cancelSelectingPress', () => {
+  test('drops the press once a new selection appears', () => {
+    useSelection(null)
+    const engine = pressWith(null)
+    useSelection(selected(0, 4))
+    expect(cancelSelectingPress(engine)).toBe(true)
+    expect(engine.press).toBeNull()
+  })
+
+  test('keeps the press while the old selection is unchanged or gone', () => {
+    const node = fakeText('abcde')
+    useSelection(selected(1, 3, node))
+    const engine = pressWith(selectionMark())
+    expect(cancelSelectingPress(engine)).toBe(false)
+    useSelection(selected(2, 2, node))
+    expect(cancelSelectingPress(engine)).toBe(false)
+    expect(engine.press).not.toBeNull()
   })
 })
 

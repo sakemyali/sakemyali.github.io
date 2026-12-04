@@ -3,7 +3,7 @@ import { profileForZone } from '../zones.js'
 import { HOLD_MS, MODAL_SELECTOR, SKIP_SELECTOR } from './constants.js'
 import { scrollTop } from './grid.js'
 import { isSkipArea } from './skip.js'
-import { hasSelection, isOnText } from './text.js'
+import { isOnText, sameMark, selectionMark } from './text.js'
 import { zoneAt } from './zone.js'
 
 export function chargeAt(engine, now) {
@@ -28,7 +28,13 @@ export function beginPress(engine, event) {
   if (event.button !== 0 || engine.grid.reduced) return false
   if (document.querySelector(MODAL_SELECTOR) || isSkipArea(event.target, SKIP_SELECTOR)) return false
   if (isOnText(event.clientX, event.clientY)) return false
-  engine.press = { x: event.clientX, y: event.clientY + scrollTop(), at: performance.now(), zone: zoneAt(event.target, event.clientY) }
+  engine.press = {
+    x: event.clientX,
+    y: event.clientY + scrollTop(),
+    at: performance.now(),
+    zone: zoneAt(event.target, event.clientY),
+    selection: selectionMark(),
+  }
   return true
 }
 
@@ -38,7 +44,16 @@ export function cancelPress(engine) {
   return true
 }
 
-export function releasePress(engine) {
-  if (!document.querySelector(MODAL_SELECTOR) && !hasSelection()) firePress(engine, chargeAt(engine, performance.now()))
+export function selectionAppeared(press) {
+  const mark = selectionMark()
+  return Boolean(mark) && !sameMark(mark, press.selection)
+}
+
+export function cancelSelectingPress(engine) {
+  return Boolean(engine.press) && selectionAppeared(engine.press) && cancelPress(engine)
+}
+
+export function releasePress(engine, fire = true) {
+  if (fire && !document.querySelector(MODAL_SELECTOR) && !selectionAppeared(engine.press)) firePress(engine, chargeAt(engine, performance.now()))
   engine.press = null
 }

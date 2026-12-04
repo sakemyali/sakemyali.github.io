@@ -370,7 +370,7 @@ test.describe('immersive grid with reduced motion', () => {
     expect(await mostLitFor(page, rowBandAwayFrom(page, POINTER), IDLE_WATCH_MS)).toBe(0)
   })
 
-  test('a press on text lights nothing', async ({ page }) => {
+  test('a press beside a section heading lights nothing', async ({ page }) => {
     await bringToTop(page, '#experience h2', SECTION_PRESS.y)
     await expectHeroOffScreen(page)
     const viewport = litIn(page, VIEWPORT)
