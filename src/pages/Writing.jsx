@@ -22,7 +22,7 @@ export default function Writing() {
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <Plan name="statement">
             <p className="max-w-[480px] text-[18px] leading-snug text-ink">
-              Notes on the problems inside the projects. One idea per post, with the code that shows it.
+              Notes on the problems I ran into in these projects, one idea per post, with the code that goes with it.
             </p>
           </Plan>
           <Plan name="contact">

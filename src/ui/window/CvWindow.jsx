@@ -27,7 +27,7 @@ function CvPage({ view }) {
           src="/cv.avif"
           srcSet={CV_SOURCES}
           sizes={CV_SIZES[view]}
-          alt="Page one of the CV, as an image; the PDF has the same text"
+          alt="Page one of the CV as an image, with the same text as the PDF"
           width={1632}
           height={2112}
           className={LOOK[view]}

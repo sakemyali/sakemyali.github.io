@@ -6,7 +6,6 @@ import MonthGrid from "./MonthGrid.jsx";
 import ExperienceRow from "./ExperienceRow.jsx";
 import { SPLIT } from "./layout.js";
 import { buildTimeline, holds } from "./timeline.js";
-import { plural } from "./words.js";
 
 export default function Experience() {
   const [role, setRole] = useState(null);
@@ -17,7 +16,7 @@ export default function Experience() {
   return (
     <div className={SPLIT}>
       <div>
-        <Heading title="Experience" note={`${plural(experience.length, "role", "roles")}, newest first.`} />
+        <Heading title="Experience" />
         <MonthGrid timeline={timeline} role={role} hoveredMonth={month} onHoverMonth={setMonth} />
       </div>
       <div>

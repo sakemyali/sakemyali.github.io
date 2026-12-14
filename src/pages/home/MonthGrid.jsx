@@ -51,11 +51,6 @@ export default function MonthGrid({ timeline, role, hoveredMonth, onHoverMonth }
       {timeline.years.map((year) => (
         <YearRow key={year} year={year} timeline={timeline} role={role} hoveredMonth={hoveredMonth} onHoverMonth={onHoverMonth} />
       ))}
-      <p className="mt-3 text-sm text-ink-soft">
-        One square per month in work.
-        <br />
-        Darker means more roles at once.
-      </p>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { person, projects } from '../../src/data/index.js'
 
-export const MISSING = 'This page does not exist.'
+export const MISSING = "I couldn't find this page."
 
 export const ROUTES = [
   { path: '/', heading: person.headline.split('\n')[0] },

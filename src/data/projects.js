@@ -5,8 +5,8 @@ export const projects = [
     name: "options-pricing",
     title: "Options Pricing Engine",
     authorship: "SOLO",
-    what: "European option pricer: closed-form Black–Scholes, Monte Carlo, Greeks three ways and an implied-volatility solver.",
-    statement: "A European option pricer in C++17, with tests that justify their own tolerances.",
+    what: "Prices European calls and puts in C++, by the Black–Scholes formula and by Monte Carlo.",
+    statement: "An options pricer in C++17, which is where I first met stochastic calculus, and I tried to give every tolerance in the tests a reason.",
     langs: ["C++17"],
     tests: "76 cases",
     testsDetail: "76 cases in 18 files",
@@ -15,7 +15,6 @@ export const projects = [
     proofs: [
       { file: "tests/test_mc_antithetic.cpp", claim: "Variance of the antithetic estimator measured across 40 seeds" },
       { file: "src/implied_volatility.cpp", claim: "Newton step kept inside a bisection bracket that always holds the root" },
-      { file: "src/monte_carlo_pricer.cpp", claim: "Allocation-free inner loop over an injected random-number source" },
     ],
     sections: [
       {
@@ -24,11 +23,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "It prices European calls and puts on one non-dividend underlying in two ways: by the closed-form Black–Scholes formula and by Monte Carlo over the price at expiry.",
-          },
-          {
-            type: "p",
-            text: "Greeks come three ways: closed form, central finite differences over any pricer, and finite differences over the Monte Carlo pricer with common random numbers. An implied-volatility solver inverts the price.",
+            text: "It prices European calls and puts on one underlying with no dividends, either by the closed-form Black–Scholes formula or by Monte Carlo over the price at expiry, and it also works out the Greeks and solves back from a price to the implied volatility.",
           },
         ],
       },
@@ -38,7 +33,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "The Monte Carlo loop allocates nothing. Drift, diffusion and discount are computed once outside it. Each pass draws one normal, moves the price to expiry and hands the payoff to a running-statistics object.",
+            text: "The Monte Carlo loop allocates nothing, the drift, diffusion and discount are worked out once before it starts, and each pass draws one normal, moves the price to expiry and adds the payoff to the running statistics.",
           },
           {
             type: "code",
@@ -64,47 +59,12 @@ export const projects = [
         ],
       },
       {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              {
-                file: "tests/test_mc_antithetic.cpp",
-                claim: "Estimator variance measured across 40 seeds. The paired variance must come in under 0.81 of the plain one.",
-              },
-              {
-                file: "tests/test_fd_vs_mc_greeks.cpp",
-                claim: "Finite-difference Greeks over the Monte Carlo pricer, with common random numbers.",
-              },
-              {
-                file: "tests/test_implied_volatility.cpp",
-                claim: "The solver falls back to bisection deep in the money.",
-              },
-            ],
-          },
-        ],
-      },
-      {
         id: "hard",
         title: "What was hard",
         blocks: [
           {
             type: "p",
-            text: "A single antithetic run reports almost the same standard error as plain Monte Carlo. The running statistics assume independent samples, and antithetic pairs are not independent.",
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "0.01577", label: "Plain, one run" },
-              { value: "0.01569", label: "Antithetic, one run" },
-              { value: "0.995", label: "Ratio", accent: true },
-            ],
-          },
-          {
-            type: "p",
-            text: "So the test stops trusting that figure. It prices the same option forty times, with forty seeds of 10,000 paths, plain and paired, and compares the variance of the forty prices.",
+            text: "One antithetic run reported almost the same standard error as plain Monte Carlo, 0.01569 against 0.01577, because the running statistics assume the samples are independent and antithetic pairs are not. So the test does not trust that figure, it prices the same option with forty seeds of 10,000 paths, plain and paired, and the variance of the paired prices has to come in under 0.81 of the plain one.",
           },
         ],
       },
@@ -114,7 +74,7 @@ export const projects = [
         blocks: [
           {
             type: "list",
-            items: ["European calls and puts only.", "One underlying, no dividends.", "No continuous integration yet."],
+            items: ["European calls and puts only, on one underlying with no dividends.", "No continuous integration yet."],
           },
         ],
       },
@@ -126,8 +86,8 @@ export const projects = [
     name: "minirt",
     title: "miniRT",
     authorship: "SOLO",
-    what: "CPU ray tracer: spheres, planes, capped cylinders and cones from a text scene file, with Phong light, coloured lights, hard shadows, checkerboards and bump maps.",
-    statement: "A ray tracer in C with no maths or image library beyond libm and MiniLibX, that rejects a bad scene with its line number and the reason.",
+    what: "A ray tracer in C that renders spheres, planes, cylinders and cones from a text scene file.",
+    statement: "A ray tracer in C with no maths or graphics library beyond libm and MiniLibX, and when a scene file is wrong it tells you which line and why.",
     langs: ["C"],
     tests: "77 cases",
     testsDetail: "67 bad scenes, 5 CLI cases per build",
@@ -135,7 +95,6 @@ export const projects = [
     source: null,
     proofs: [
       { file: "src_bonus/render/cone_bonus.c", claim: "Cone quadratic with a linear fallback and range tests that reject NaN" },
-      { file: "src_bonus/render/light_bonus.c", claim: "Shadow ray offset along the geometric normal, not the bumped one" },
       { file: "scenes/test_invalid.sh", claim: "Every bad scene must exit 1 and print Error, under valgrind when it is installed" },
     ],
     sections: [
@@ -145,11 +104,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "It reads a .rt scene and renders it at 1280 x 720, one ray per pixel. miniRT draws spheres, planes and capped cylinders with ambient and diffuse light from one point light. miniRT_bonus adds cones, Phong specular, any number of coloured lights, checkerboards and bump maps from XPM height maps.",
-          },
-          {
-            type: "p",
-            text: "It uses libc, libm, MiniLibX for the window and my own libft. Vectors, rays and colours are structs passed by value. The Makefile picks the MiniLibX for macOS or Linux from uname.",
+            text: "It reads a .rt scene and renders it at 1280 x 720 with one ray per pixel. The core build draws spheres, planes and capped cylinders lit by one point light, and the bonus build adds cones, Phong specular, any number of coloured lights, checkerboards and bump maps.",
           },
         ],
       },
@@ -159,7 +114,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Every object is tested against every ray, and the nearest hit above 1e-6 wins. The normal is then turned to face the ray, which is what lights the inside of a sphere or a cylinder. For each light, a second ray checks whether anything sits between the hit and the light.",
+            text: "Every ray is tested against every object and the nearest hit wins, then the normal is turned to face the ray, which is what lets the inside of a sphere or a cylinder light up, and for each light a second ray checks whether anything sits in the way.",
           },
           {
             type: "code",
@@ -185,39 +140,7 @@ export const projects = [
           {
             type: "margin",
             key: "bias",
-            text: "The shadow ray starts 1e-4 along the geometric normal. The bumped normal could tilt the start back under the surface.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              {
-                file: "src_bonus/render/cone_bonus.c",
-                claim: "Cone side as a quadratic, solved as linear when the ray runs along the slope, with a closed base disc.",
-              },
-              { file: "src_bonus/render/intersect_bonus.c", claim: "Nearest hit over every object, then the normal turned to face the ray." },
-              {
-                file: "src_bonus/render/texture_bonus.c",
-                claim: "Bump normal from bilinear heights and central differences one texel apart.",
-              },
-              {
-                file: "scenes/test_invalid.sh",
-                claim: "Runs every bad scene and five command-line cases. Each must exit 1 with Error on the first line of stderr.",
-              },
-            ],
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "57", label: "Bad core scenes" },
-              { value: "10", label: "Bad bonus scenes" },
-              { value: "77 / 77", label: "Cases passing", accent: true },
-            ],
+            text: "The shadow ray starts 1e-4 along the geometric normal, since the bumped normal could tilt the start back under the surface.",
           },
         ],
       },
@@ -227,11 +150,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "The cone's equation breaks down in two places. When the ray runs parallel to the slope the squared term is zero, so that case is solved as a linear equation. At the apex the normal has no length, so it falls back to the axis.",
-          },
-          {
-            type: "p",
-            text: "Its range tests are written as !(t > EPSILON && t < hit->t) rather than t <= EPSILON || t >= hit->t. A NaN from a degenerate quadratic then fails the test instead of passing it.",
+            text: "The cone's equation breaks down in two places, when the ray runs parallel to the slope the squared term is zero, so that case is solved as a linear equation, and at the apex the normal has no length, so it falls back to the axis. I also wrote the range tests as !(t > EPSILON && t < hit->t), so that a NaN from a bad quadratic fails the test instead of slipping through.",
           },
         ],
       },
@@ -242,10 +161,9 @@ export const projects = [
           {
             type: "list",
             items: [
-              "One thread and no acceleration structure: every primary and shadow ray is tested against every object.",
+              "One thread and no acceleration structure, so every ray is tested against every object.",
               "No anti-aliasing, reflection or refraction.",
-              "The core build takes one light and checks its colour, but does not use it.",
-              "On a cone the checker squares narrow toward the apex, because they are sized from the base radius.",
+              "The core build reads the light's colour but does not use it.",
               "No continuous integration.",
             ],
           },
@@ -259,7 +177,7 @@ export const projects = [
     name: "fract-ol",
     title: "fract-ol",
     authorship: "SOLO",
-    what: "Interactive viewer for the Mandelbrot set, Julia sets and the Burning Ship fractal, in C on MiniLibX and X11.",
+    what: "Three fractals in C, drawn in a window you can zoom and pan.",
     statement: "A fractal viewer in C that zooms around the cursor and raises the iteration limit as it goes deeper.",
     langs: ["C"],
     tests: "—",
@@ -269,7 +187,6 @@ export const projects = [
     proofs: [
       { file: "mouse_and_keys.c", claim: "Zoom by 1.42x that keeps the point under the cursor in place" },
       { file: "burning_ship.c", claim: "Burning Ship as the Mandelbrot loop with absolute values" },
-      { file: "utils3.c", claim: "The Julia constant checked and parsed by hand" },
     ],
     sections: [
       {
@@ -278,11 +195,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Three fractals in a 700 x 700 window. Mandelbrot and Burning Ship start z at 0 for each point of the plane. Julia starts z at the pixel and keeps the constant c fixed, read from the command line.",
-          },
-          {
-            type: "p",
-            text: "The mouse wheel zooms around the cursor. Arrow keys move the view by 42 screen pixels at any depth, p and m change the iteration limit, c shifts the palette and r resets the view.",
+            text: "It draws the Mandelbrot set, Julia sets and the Burning Ship in a 700 x 700 window, with the Julia constant read from the command line. The mouse wheel zooms around the cursor, the arrow keys move the view by 42 pixels at any depth, and a few more keys change the iteration limit and the palette or reset the view.",
           },
         ],
       },
@@ -292,7 +205,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Pixel (x, y) maps to (x / zoom + offset_x, y / zoom + offset_y). Zooming in recomputes the offset so the point under the cursor lands on the same pixel at the new scale, and each notch adds 10 iterations.",
+            text: "Pixel (x, y) maps to (x / zoom + offset_x, y / zoom + offset_y), and zooming in recomputes the offset so that the point under the cursor stays on the same pixel at the new scale, while each notch adds 10 iterations.",
           },
           {
             type: "code",
@@ -313,33 +226,7 @@ export const projects = [
           {
             type: "margin",
             key: "escape",
-            text: "There is no radius-2 test: the loop stops when |z|² reaches DBL_MAX. Over the launch view that costs 8.96 extra iterations per escaping pixel, measured with a copy of the loop.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              {
-                file: "mouse_and_keys.c",
-                claim: "Zoom around the cursor, and arrow steps of 42 / zoom, which is 42 pixels at any depth.",
-              },
-              { file: "burning_ship.c", claim: "The Mandelbrot loop with fabs taken in the update." },
-              { file: "julia.c", claim: "z starts at the pixel and c stays fixed." },
-              { file: "utils3.c", claim: "Command-line numbers checked and parsed without strtod." },
-            ],
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "1.42x", label: "Zoom per notch" },
-              { value: "42 to 4,200", label: "Iteration limit" },
-              { value: "490,000", label: "Pixels per redraw", accent: true },
-            ],
+            text: "There is no radius-2 test, the loop runs until |z|² reaches DBL_MAX, which over the launch view costs 8.96 extra iterations per escaping pixel (measured with a copy of the loop).",
           },
         ],
       },
@@ -349,11 +236,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Zoom and detail pull against each other. With a fixed iteration limit, deep views turn black, because points near the set need more steps before they escape. So the limit rises by 10 for every notch in and falls by 10 for every notch out, within 42 to 4,200.",
-          },
-          {
-            type: "p",
-            text: "Every key except Escape, and every mouse button event, recomputes all 490,000 pixels on one thread before the image is put in the window.",
+            text: "Zoom and detail pull against each other, with a fixed iteration limit the deep views turn black, because points near the set need more steps before they escape. So the limit goes up by 10 for every notch in and down by 10 for every notch out, between 42 and 4,200, and every redraw still works through all 490,000 pixels on one thread.",
           },
         ],
       },
@@ -366,10 +249,8 @@ export const projects = [
             items: [
               "With the default colour, color * i overflows a signed int from 130 iterations on.",
               "j passes the real part of c twice, so the imaginary part never changes.",
-              "julia 0 0 draws the default constant: c = 0 is taken as unset.",
               "Escape and the close button both exit with status 1.",
-              "One thread: THREAD_NUMBER is defined but never used.",
-              "No tests and no continuous integration.",
+              "One thread, and no tests or continuous integration.",
             ],
           },
         ],
@@ -382,8 +263,8 @@ export const projects = [
     name: "minishell",
     title: "Minishell",
     authorship: "TEAM OF 2",
-    what: "A bash-like shell: tokenizer, parser, pipes, redirections, heredocs, built-ins and signals.",
-    statement: "A bash-like shell in C, written by two people: from the typed line to tokens, to commands, to processes.",
+    what: "A bash-like shell in C, with pipes, redirections, heredocs and signals.",
+    statement: "A bash-like shell in C that I wrote with a teammate, which takes the line you type and turns it into running processes.",
     langs: ["C"],
     tests: "—",
     testsDetail: "None",
@@ -392,7 +273,6 @@ export const projects = [
     proofs: [
       { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
       { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
-      { file: "process_heredocs.c", claim: "Heredocs read in a forked child" },
     ],
     sections: [
       {
@@ -401,11 +281,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A readline loop, a tokenizer, a parser to a command list, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling. cd keeps PWD and OLDPWD up to date and takes cd -.",
-          },
-          {
-            type: "p",
-            text: "Two people wrote it. By line, about three quarters is mine; my teammate's commits cover much of the parser, PATH lookup, signals and several built-ins.",
+            text: "It has a readline loop, a tokenizer and a parser, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling. About three quarters of the lines are mine, and my teammate wrote much of the parser, the PATH lookup, the signals and several of the built-ins.",
           },
         ],
       },
@@ -415,7 +291,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A pipeline forks one child per command, each reading from the previous pipe. The shell then waits for every child and keeps the status of the last one in the line.",
+            text: "A pipeline forks one child per command, each reading from the previous pipe, and the shell then waits for every child and keeps the status of the last one in the line.",
           },
           {
             type: "code",
@@ -444,31 +320,12 @@ export const projects = [
         ],
       },
       {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for all children and takes the last one's status." },
-              { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors." },
-              { file: "process_heredocs.c", claim: "Heredocs read in a forked child." },
-              { file: "expand_cmd_utils.c", claim: "${VAR} expansion alongside $VAR." },
-            ],
-          },
-        ],
-      },
-      {
         id: "hard",
         title: "What was hard",
         blocks: [
           {
             type: "p",
-            text: "Bash's rules come in layers: quotes, then expansion, then quote removal, and the order matters. Here quote removal runs after expansion, so quotes that came from a variable's value are stripped too, and an empty quoted argument is lost.",
-          },
-          {
-            type: "p",
-            text: "A lone built-in with a redirection runs in a forked child, so cd /tmp > f or export A=1 > f does not change the shell itself.",
+            text: "Bash looks at the quotes first, then expands, then removes only the quotes that were typed, and in ours quote removal runs over everything after expansion, so quotes that came from a variable's value get stripped too and an empty quoted argument is lost. A lone built-in with a redirection also runs in a forked child, so cd /tmp > f does not change the shell itself.",
           },
         ],
       },
@@ -480,9 +337,8 @@ export const projects = [
             type: "list",
             items: [
               "No tests.",
-              "A double free on ls || wc: the parser frees a token tail the loop frees again.",
+              "A double free on ls || wc, where the parser frees a token tail that the loop frees again.",
               "exit 42 ends the shell with status 0.",
-              "Every heredoc reuses one temporary file.",
               "No &&, ||, ; or wildcards.",
             ],
           },
@@ -496,8 +352,8 @@ export const projects = [
     name: "japonette",
     title: "Japonette",
     authorship: "SOLO",
-    what: "Command-line client for the 42 school API, with a Cloudflare Worker that brokers sign-in so no secret ships in the tool.",
-    statement: "A command-line client for the 42 school API that never ships its client secret: a Cloudflare Worker brokers the sign-in.",
+    what: "A TypeScript command-line client for the 42 school API.",
+    statement: "A command-line client for the 42 school API, where a Cloudflare Worker does the sign-in so the client secret never ships with the tool.",
     langs: ["TypeScript"],
     tests: "unit",
     testsDetail: "39 cases in 8 files",
@@ -506,7 +362,6 @@ export const projects = [
     proofs: [
       { file: "worker/src/index.ts", claim: "A Worker that holds the client secret and brokers the OAuth exchange" },
       { file: "src/commands/login.ts", claim: "Localhost handoff with a random nonce" },
-      { file: "src/client.ts", claim: "Request spacing with one retry on 401 and 429" },
     ],
     sections: [
       {
@@ -515,11 +370,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A TypeScript CLI over the 42 API for campus presence, profiles, logtime, seat maps and a local friends list, with generated shell completions and six cluster maps.",
-          },
-          {
-            type: "p",
-            text: "Sign-in goes through a Cloudflare Worker that holds the OAuth client secret. The CLI waits on a localhost handoff guarded by a random nonce, so the secret never reaches the user's machine.",
+            text: "A TypeScript CLI over the 42 API for campus presence, profiles, logtime, seat maps and a local friends list. Sign-in goes through a Cloudflare Worker that holds the OAuth client secret, and the CLI waits on a localhost handoff guarded by a random nonce, so the secret never reaches your machine.",
           },
         ],
       },
@@ -529,7 +380,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Every request is spaced and gets one retry. On 429 it waits for Retry-After; on 401 it expires the cached token, so the next call refreshes through the Worker.",
+            text: "Every request is spaced out and gets one retry, on a 429 it waits for Retry-After, and on a 401 it expires the cached token so that the next call refreshes through the Worker.",
           },
           {
             type: "code",
@@ -558,39 +409,12 @@ export const projects = [
         ],
       },
       {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "worker/src/index.ts", claim: "The Worker holds the client secret and completes the OAuth exchange." },
-              { file: "src/commands/login.ts", claim: "Localhost handoff guarded by a random nonce." },
-              { file: "src/client.ts", claim: "Request spacing, with one retry on 401 and on 429." },
-              { file: "src/completion.ts", claim: "Shell completions generated from the command tree." },
-            ],
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "39", label: "Test cases" },
-              { value: "8", label: "Test files" },
-              { value: "6", label: "Cluster maps", accent: true },
-            ],
-          },
-        ],
-      },
-      {
         id: "hard",
         title: "What was hard",
         blocks: [
           {
             type: "p",
-            text: "A CLI is a public client: anything bundled in it can be read. So the secret stays in the Worker, and the tool only ever holds the user's own token.",
-          },
-          {
-            type: "p",
-            text: "Only the client ID sits in the Worker's config. A scan of the whole history found no secret committed.",
+            text: "A CLI is a public client, anything bundled in it can be read, so the secret stays in the Worker and the tool only ever holds your own token. Only the client ID sits in the Worker's config, and a scan of the whole history found no secret committed.",
           },
         ],
       },
@@ -601,11 +425,10 @@ export const projects = [
           {
             type: "list",
             items: [
-              "-c is ignored on campus online and friends online: parent and child declare the same option.",
+              "-c is ignored on campus online and friends online, because parent and child declare the same option.",
               "Logtime drops a session that began before the range, so totals can come out low.",
-              "logout deletes the local token; it does not revoke it on the server.",
-              "No tests yet for login, the retry client, logtime or the Worker.",
-              "No continuous integration.",
+              "logout deletes the local token but does not revoke it on the server.",
+              "No tests yet for login, the retry client, logtime or the Worker, and no continuous integration.",
             ],
           },
         ],

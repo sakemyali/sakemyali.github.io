@@ -59,9 +59,6 @@ export function Footer({ children }) {
       <div data-part="End line" className="label mt-16 flex flex-col gap-3 py-8 text-ink-faint sm:flex-row sm:items-center sm:justify-between">
         <span className="flex flex-wrap gap-x-6 gap-y-3">
           <span>
-            © {new Date().getFullYear()} {person.name}
-          </span>
-          <span>
             Chess pieces adapted from{' '}
             <a href={CREDITS} target="_blank" rel="noreferrer" className="hover:text-ink">
               Cburnett
