@@ -106,4 +106,16 @@ test.describe('Monte Carlo figure', () => {
     expect(counts[0]).toBe(0)
     expect(Math.max(...counts)).toBeLessThan(PATH_COUNT)
   })
+
+  test('moving the pointer up and down leaves the strike where it is', async ({ page }) => {
+    await showFigure(page)
+    const strike = page.getByText('Strike', { exact: true }).locator('xpath=following-sibling::dd')
+    const rect = await figure(page).boundingBox()
+    const atRest = await strike.textContent()
+    for (const share of [0.15, 0.85]) {
+      await page.mouse.move(rect.x + rect.width * 0.7, rect.y + rect.height * share)
+      await page.waitForTimeout(300)
+      await expect(strike).toHaveText(atRest)
+    }
+  })
 })

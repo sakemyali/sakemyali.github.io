@@ -21,7 +21,7 @@ export default function OptionsPaths({ size = "hero" }) {
   const hero = size === "hero";
   const [sigma, setSigma] = useState(SIGMA_START);
   const [view, setView] = useState(EMPTY_VIEW);
-  const scene = useRef({ sigma: SIGMA_START, held: null, lastKey: "", time: null, simulation: createSimulation() });
+  const scene = useRef({ sigma: SIGMA_START, lastKey: "", time: null, simulation: createSimulation() });
 
   useEffect(() => {
     scene.current.sigma = sigma;

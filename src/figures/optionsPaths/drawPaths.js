@@ -16,11 +16,8 @@ function elapsed(scene, time) {
   return Math.max(0, Math.min(MAX_SECONDS, seconds));
 }
 
-function pickStrikeRow(pointer, grid, scene, hero) {
-  if (!pointer.inside) return Math.min(grid.rows - 1, scene.held ?? grid.rows - 1 - Math.floor(grid.rows * 0.5));
-  const row = Math.floor(pointer.y / grid.cell);
-  if (hero) scene.held = row;
-  return row;
+function strikeRow(grid) {
+  return grid.rows - 1 - Math.floor(grid.rows * 0.5);
 }
 
 function fillColumn(context, grid, col, span, colour) {
@@ -28,10 +25,6 @@ function fillColumn(context, grid, col, span, colour) {
   for (let row = Math.max(0, span.top); row <= Math.min(grid.rows - 1, span.bottom); row++) {
     context.fillRect(col * grid.cell + 1, row * grid.cell, grid.cell - 1, grid.cell - 1);
   }
-}
-
-function paintStrike(context, grid, strikeRow) {
-  for (let col = 1; col < grid.cols; col += 2) fillColumn(context, grid, col, { top: strikeRow, bottom: strikeRow }, colours.dark);
 }
 
 function cellColour(path, col, colour) {
@@ -71,11 +64,10 @@ function paintEnds(context, grid, set, strike) {
   }
 }
 
-function paintSet(context, grid, simulation, strikeRow, strike) {
+function paintSet(context, grid, simulation, strike) {
   const { set } = simulation;
   const running = runningPaths(simulation);
   for (const path of set.paths) if (isDrawnBehind(set, path, running)) paintPath(context, grid, set, path, FINISHED);
-  paintStrike(context, grid, strikeRow);
   paintMean(context, grid, set);
   for (const path of running) paintPath(context, grid, set, path, colours.ink);
   paintEnds(context, grid, set, strike);
@@ -87,9 +79,8 @@ export function drawPaths(context, frame, scene, run) {
   const { simulation } = scene;
   const heatAt = pointerHeat(frame.pointer, grid, !run.still);
   advanceSimulation(simulation, { grid, pathCount: run.pathCount, workers: run.workers, sigma: scene.sigma, still: run.still }, elapsed(scene, frame.time), heatAt);
-  const strikeRow = pickStrikeRow(frame.pointer, grid, scene, run.hero);
-  const strike = strikePrice(strikeRow, simulation.set.layout);
-  paintSet(context, grid, simulation, strikeRow, strike);
+  const strike = strikePrice(strikeRow(grid), simulation.set.layout);
+  paintSet(context, grid, simulation, strike);
   if (!run.still) paintBarrier(context, grid, frame.pointer, heatAt);
   return readSet(simulation.set, strike);
 }
