@@ -3,7 +3,7 @@ import { flood } from './zones/flood.js'
 import { light } from './zones/light.js'
 import { orderBook } from './zones/orderBook.js'
 import { paper } from './zones/paper.js'
-import { pathBurst } from './zones/pathBurst.js'
+import { monteCarlo, pathBurst } from './zones/pathBurst.js'
 import { pipes } from './zones/pipes.js'
 import { pulses } from './zones/pulses.js'
 import { steps } from './zones/steps.js'
@@ -12,7 +12,7 @@ import { typing } from './zones/typing.js'
 
 const ZONE_RULES = new Map([
   ['hero', pathBurst],
-  ['project-options-pricing', pathBurst],
+  ['project-options-pricing', monteCarlo],
   ['work', orderBook],
   ['experience', pulses],
   ['education', steps],

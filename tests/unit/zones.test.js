@@ -10,7 +10,7 @@ import { ringShape, rowRules, ruleAt, startRing, touchTile } from '../../src/lab
 import { light, lightLevel } from '../../src/lab/zones/light.js'
 import { orderBook } from '../../src/lab/zones/orderBook.js'
 import { paper } from '../../src/lab/zones/paper.js'
-import { pathBurst } from '../../src/lab/zones/pathBurst.js'
+import { burstShape, monteCarlo, pathBurst } from '../../src/lab/zones/pathBurst.js'
 import { pipes } from '../../src/lab/zones/pipes.js'
 import { pulses } from '../../src/lab/zones/pulses.js'
 import { steps } from '../../src/lab/zones/steps.js'
@@ -115,6 +115,8 @@ describe('rules per zone', () => {
     expect(ruleForZone('topbar')).toBe(strip)
     expect(ruleForZone('project-minirt')).toBe(light)
     expect(ruleForZone('project-fract-ol')).toBe(escape)
+    expect(ruleForZone('project-options-pricing')).toBe(monteCarlo)
+    expect(ruleForZone('hero')).toBe(pathBurst)
     expect(ruleForZone('contact')).toBe(flood)
     expect(ruleForZone(null)).toBe(flood)
   })
@@ -294,5 +296,58 @@ describe('one ring over three sections', () => {
     grid.tileCount = 10
     stepTiles(grid, FRAME)
     expect(grid.effects).toHaveLength(0)
+  })
+})
+
+describe('the Monte Carlo burst on the options page', () => {
+  const OWN_ROWS = 40
+
+  function burstFrom(charge, isOwnRow = () => true) {
+    const grid = makeGrid()
+    const point = centre()
+    const wave = { ...ringShape(grid, charge), x: point.x, y: point.y, charge }
+    monteCarlo.spawn(grid, wave, isOwnRow)
+    const lit = new Set()
+    for (let t = 0; t < 1; t += FRAME) {
+      const running = grid.effects
+      grid.effects = running.filter((effect) => effect.step(grid, FRAME))
+      grid.heat.forEach((heat, i) => heat === 1 && lit.add(i))
+    }
+    return { grid, wave, lit: [...lit] }
+  }
+
+  function distanceOf(grid, wave, i) {
+    return Math.hypot(grid.rx[i] + HALF - wave.x, grid.ry[i] + HALF - wave.y)
+  }
+
+  test('a press in the options zone starts the paths beside the ring, and other zones start only the ring', () => {
+    const options = makeGrid()
+    startRing(options, centre(), 0.5, [], rowRules(options, () => 'project-options-pricing'))
+    expect(options.effects).toHaveLength(2)
+    const work = makeGrid()
+    startRing(work, centre(), 0.5, [], rowRules(work, () => 'work'))
+    expect(work.effects).toHaveLength(1)
+  })
+
+  test('paths walk outwards from the press and end once they are drawn', () => {
+    const { grid, wave, lit } = burstFrom(1)
+    const far = lit.filter((i) => distanceOf(grid, wave, i) > 20 * PITCH)
+    expect(far.length).toBeGreaterThan(40)
+    expect(grid.effects).toHaveLength(0)
+  })
+
+  test('a tap draws a few short paths and a full charge many long ones', () => {
+    const tap = burstFrom(0)
+    const full = burstFrom(1)
+    expect(burstShape(tap.wave).count).toBeLessThan(burstShape(full.wave).count / 4)
+    expect(Math.max(...tap.lit.map((i) => distanceOf(tap.grid, tap.wave, i)))).toBeLessThan(3 * tap.wave.reach)
+    expect(Math.max(...full.lit.map((i) => distanceOf(full.grid, full.wave, i)))).toBeGreaterThan(3 * tap.wave.reach)
+  })
+
+  test('paths stay inside the rows of their own zone', () => {
+    const { grid } = burstFrom(1, (row) => row < OWN_ROWS)
+    const outside = grid.heat.subarray(OWN_ROWS * COLS)
+    expect(outside.every((heat) => heat === 0)).toBe(true)
+    expect(grid.heat.subarray(0, OWN_ROWS * COLS).some((heat) => heat > 0)).toBe(true)
   })
 })
