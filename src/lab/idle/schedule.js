@@ -7,6 +7,7 @@ import { planWalk, stepWalk } from './place.js'
 import { SPRITE_WIDTH, spriteFor } from './sprites.js'
 import { recoilOf, startThrow, stepThrow } from './throw.js'
 import { scatterSprite, startVanish } from './vanish.js'
+import { isTrailOff } from '../engine/trail.js'
 
 export const IDLE_MS = 4000
 const APPEAR_SECONDS = 0.35
@@ -16,7 +17,7 @@ const LEAVE_AFTER = 1
 
 function isPointerFree(engine) {
   const { grid, pointer } = engine
-  return !grid.reduced && pointer.inside && !pointer.skipped
+  return !grid.reduced && pointer.inside && !pointer.skipped && !isTrailOff()
 }
 
 function isDue(engine, now) {

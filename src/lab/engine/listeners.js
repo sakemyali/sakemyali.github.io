@@ -5,6 +5,7 @@ import { beginPress, cancelSelectingPress, markDoublePress, releasePress, trackP
 import { measure, watchWaits } from './regions.js'
 import { unwatchReducedMotion, watchReducedMotion } from './reducedMotion.js'
 import { isSkipArea } from './skip.js'
+import { TRAIL_ATTRIBUTE, isTrailOff } from './trail.js'
 import { resize } from './viewport.js'
 
 function isAlive(engine) {
@@ -47,7 +48,7 @@ function handleResize(engine) {
 }
 
 function settleUnderModal(engine) {
-  if (document.querySelector(MODAL_SELECTOR)) engine.press = null
+  if (document.querySelector(MODAL_SELECTOR) || isTrailOff()) engine.press = null
   refreshSkip(engine)
   wake(engine)
 }
@@ -101,7 +102,7 @@ function observeBody(engine) {
 function observeAttributes(engine) {
   if (typeof MutationObserver === 'undefined') return null
   const observer = new MutationObserver(() => handleAttributes(engine))
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: [WAIT_ATTRIBUTE, 'open'], subtree: true })
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: [WAIT_ATTRIBUTE, 'open', TRAIL_ATTRIBUTE], subtree: true })
   return observer
 }
 
