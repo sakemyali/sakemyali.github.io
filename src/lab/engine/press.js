@@ -1,22 +1,21 @@
 import { chargeHeat } from '../zones/charge.js'
-import { profileForZone } from '../zones.js'
+import { fireRing } from '../zones/front.js'
 import { HOLD_MS, MODAL_SELECTOR, SKIP_SELECTOR } from './constants.js'
 import { scrollTop } from './grid.js'
 import { isSkipArea } from './skip.js'
 import { isOnText, sameMark, selectionMark } from './text.js'
-import { zoneAt } from './zone.js'
 
 export function chargeAt(engine, now) {
   return engine.press ? Math.min(1, (now - engine.press.at) / HOLD_MS) : 0
 }
 
-export function explodeAt(engine, point, zone, charge) {
+export function explodeAt(engine, point, charge) {
   engine.grid.shake = 4 + 16 * charge
-  profileForZone(zone).fire(engine.grid, point.x, point.y, charge)
+  fireRing(engine.grid, point, charge)
 }
 
 function firePress(engine, charge) {
-  explodeAt(engine, engine.press, engine.press.zone, charge)
+  explodeAt(engine, engine.press, charge)
 }
 
 export function holdPress(engine, now, dt) {
@@ -32,7 +31,6 @@ export function beginPress(engine, event) {
     x: event.clientX,
     y: event.clientY + scrollTop(),
     at: performance.now(),
-    zone: zoneAt(event.target, event.clientY),
     selection: selectionMark(),
   }
   return true

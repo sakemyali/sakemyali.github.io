@@ -4,7 +4,7 @@ import { holdsPoint, isOnText, sameMark, selectionMark } from '../../src/lab/eng
 
 const fire = vi.fn()
 
-vi.mock('../../src/lab/zones.js', () => ({ profileForZone: () => ({ fire }) }))
+vi.mock('../../src/lab/zones/front.js', () => ({ fireRing: (...args) => fire(...args) }))
 
 const TEXT_NODE = 3
 const GLYPH = 10
@@ -100,7 +100,7 @@ function selected(anchorOffset, focusOffset, node = fakeText('abcde')) {
 }
 
 function pressWith(selection) {
-  return { press: { x: 1, y: 2, at: performance.now(), zone: 'flood', selection }, grid: {} }
+  return { press: { x: 1, y: 2, at: performance.now(), selection }, grid: {} }
 }
 
 function useSelection(selection) {

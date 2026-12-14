@@ -108,11 +108,17 @@ async function releasePattern(context, selector, zone) {
   await bringToTop(page, `${selector} h2`, SECTION_PRESS.y)
   expect(await pointTarget(page, SECTION_PRESS)).toEqual({ zone, interactive: false })
   const fieldEdge = (await heroBottom(page)) + FIELD_MARGIN
+  const section = await page.locator(selector).boundingBox()
   const before = await litMap(page, MAP_SPACING)
   await page.mouse.click(SECTION_PRESS.x, SECTION_PRESS.y)
   const pattern = newlyLit(before, await litFootprint(page, MAP_SPACING, FOOTPRINT_FRAMES))
   await page.close()
-  return clearAbove(pattern, MAP_SPACING, VIEWPORT[2], fieldEdge)
+  return insideRows(clearAbove(pattern, MAP_SPACING, VIEWPORT[2], Math.max(fieldEdge, section.y)), section.y + section.height)
+}
+
+function insideRows(map, bottom) {
+  const perRow = Math.ceil(VIEWPORT[2] / MAP_SPACING)
+  return map.map((lit, index) => (Math.floor(index / perRow) * MAP_SPACING >= bottom ? 0 : lit))
 }
 
 function most(frames, key) {
@@ -235,7 +241,7 @@ test.describe('heat runs under text', () => {
 })
 
 test.describe('a release propagates by section', () => {
-  test('releases in work and experience light different patterns a moment later', async ({ context }) => {
+  test('releases in work and experience light different patterns inside their own sections a moment later', async ({ context }) => {
     const work = await releasePattern(context, '#work', 'work')
     const workAgain = await releasePattern(context, '#work', 'work')
     const experience = await releasePattern(context, '#experience', 'experience')
