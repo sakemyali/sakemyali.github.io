@@ -3,7 +3,7 @@ export const person = {
   headline: "SYSTEMS, NUMBERS,\nPEOPLE.",
   role: "SYSTEM ENGINEERING STUDENT / 42 TOKYO · GEORGIA TECH M.S. CS",
   statement:
-    "I build trading systems and numerical code, and the tests that prove them. Six projects below, strongest first.",
+    "I build trading systems and numerical code, and the tests that prove them. Five projects below, strongest first.",
   email: "myali.sakurai.elidrissi@gmail.com",
   cv: "/cv.pdf",
   links: [
