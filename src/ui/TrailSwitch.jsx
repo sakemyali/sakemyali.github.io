@@ -10,10 +10,13 @@ export function TrailSwitch({ style }) {
       aria-checked={on}
       onClick={toggle}
       data-part="Trail switch"
-      className="intro-nav label nav-link cursor-pointer whitespace-nowrap text-ink"
+      className="intro-nav trail-switch label inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-ink"
       style={style}
     >
-      Trail<span aria-hidden="true" className="ml-1 text-ink-faint">{on ? 'on' : 'off'}</span>
+      Trail
+      <span aria-hidden="true" className="trail-track">
+        <span className="trail-knob" />
+      </span>
     </button>
   )
 }

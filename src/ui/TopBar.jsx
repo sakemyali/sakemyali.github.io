@@ -36,7 +36,7 @@ export function TopBar() {
   }
 
   return (
-    <Plan as="header" name="Top bar" data-topbar="" data-grid-zone="topbar" data-reveal={reveal === 'rest' ? undefined : reveal} className="topbar wrap grid items-center gap-y-3 py-5 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
+    <Plan as="header" name="Top bar" data-topbar="" data-grid-zone="topbar" data-reveal={reveal === 'rest' ? undefined : reveal} className="topbar wrap max-w-none grid items-center gap-y-3 py-5 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
       <nav data-part="Menu" className="flex flex-wrap justify-center gap-x-6 gap-y-2 md:col-start-2 md:gap-8" aria-label="Main">
         {items.map((item, index) => (
           <Link

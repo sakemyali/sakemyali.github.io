@@ -69,7 +69,7 @@ test.describe('trail switch', () => {
   test('sits at the right end of the top bar, starts on and works from the keyboard', async ({ page }) => {
     await open(page, '/no-such-page')
     await expect(trailSwitch(page)).toHaveAttribute('aria-checked', 'true')
-    await expect(trailSwitch(page)).toHaveText(/^Trail\s*on$/)
+    await expect(trailSwitch(page)).toHaveText('Trail')
     const navRight = await page.locator('[data-topbar] nav').evaluate((nav) => Math.max(...[...nav.querySelectorAll('a')].map((link) => link.getBoundingClientRect().right)))
     const box = await trailSwitch(page).boundingBox()
     const barRight = await page.locator('[data-topbar]').evaluate((bar) => bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight))
@@ -81,6 +81,29 @@ test.describe('trail switch', () => {
     await expect(trailSwitch(page)).toHaveCSS('outline-style', 'solid')
     await page.keyboard.press('Enter')
     await expect(trailSwitch(page)).toHaveAttribute('aria-checked', 'true')
+  })
+
+  test('on a wide screen the bar spans the whole window and the knob slides with the state', async ({ page }) => {
+    await page.setViewportSize({ width: 1728, height: 900 })
+    await open(page, '/no-such-page')
+    const bar = await page.locator('[data-topbar]').boundingBox()
+    expect(bar.x).toBe(0)
+    expect(bar.width).toBe(1728)
+    const knob = trailSwitch(page).locator('.trail-knob')
+    const onX = (await knob.boundingBox()).x
+    await turn(page, false)
+    await expect.poll(async () => onX - (await knob.boundingBox()).x).toBe(12)
+  })
+
+  test('in forced colours the knob still shows against its track in both states', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    await open(page, '/no-such-page')
+    const colours = () => trailSwitch(page).evaluate((element) => [element.querySelector('.trail-track'), element.querySelector('.trail-knob')].map((part) => getComputedStyle(part).backgroundColor))
+    const [onTrack, onKnob] = await colours()
+    expect(onKnob).not.toBe(onTrack)
+    await turn(page, false)
+    const [offTrack, offKnob] = await colours()
+    expect(offKnob).not.toBe(offTrack)
   })
 
   test('off stops the trail and the press, stays off after a reload, and on brings both back', async ({ page }) => {
