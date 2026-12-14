@@ -1,4 +1,4 @@
-import { Plan, Reveal } from "../../ui/index.js";
+import { Notch, Plan, Reveal } from "../../ui/index.js";
 import { person } from "../../data/index.js";
 import { useCvWindow } from "../../ui/window/useCvWindow.jsx";
 
@@ -29,9 +29,7 @@ export default function Hero() {
             <RoleLines role={person.role} />
             <div className="self-start">
               <Reveal delay={0.3}>
-                <a {...linkProps} className="notch relative inline-flex h-10 items-center justify-center bg-ink px-6 font-mono text-xs text-page hover:bg-ink-soft">
-                  CV
-                </a>
+                <Notch {...linkProps}>CV</Notch>
               </Reveal>
             </div>
           </div>

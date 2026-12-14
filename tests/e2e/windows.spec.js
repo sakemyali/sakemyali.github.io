@@ -118,6 +118,8 @@ test.describe('windows', () => {
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(button).toBeFocused()
+    expect(await button.evaluate((element) => getComputedStyle(element).clipPath)).not.toBe('none')
+    await expect(button.locator('canvas.notch-cells')).toHaveCount(1)
     await openWindow(page, button, 'cv.pdf')
   })
 

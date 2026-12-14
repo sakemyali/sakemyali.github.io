@@ -97,7 +97,11 @@
   }
 
   .notch:focus-visible {
-    clip-path: none;
+    outline-offset: -4px;
+  }
+
+  .notch.bg-pale:focus-visible {
+    outline-color: var(--ink);
   }
 
   .notch-cells {
