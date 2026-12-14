@@ -28,8 +28,10 @@ export function TopBar() {
     if (pathname !== '/') return
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    if (hash) navigate('/')
-    window.scrollTo(0, 0)
+    const toTop = () => window.scrollTo({ top: 0, behavior: 'instant' })
+    if (!hash) return toTop()
+    navigate('/')
+    requestAnimationFrame(toTop)
   }
 
   return (
