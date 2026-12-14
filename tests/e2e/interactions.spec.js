@@ -22,19 +22,14 @@ function canvasPixels(page) {
   return fractalPicture(page).evaluate((canvas) => canvas.toDataURL())
 }
 
-function terminalInput(page) {
-  return page.getByRole('textbox', { name: 'Japonette command' })
-}
-
-function terminalLog(page) {
-  return page.getByRole('log', { name: 'Japonette command output' })
+function japonetteResult(page) {
+  return page.getByRole('status', { name: 'Result' })
 }
 
 async function runCommand(page, command) {
-  await terminalInput(page).fill(command)
-  await terminalInput(page).press('Enter')
-  await expect(terminalLog(page)).toContainText(`$ ${command}`)
-  await expect(terminalInput(page)).toHaveValue('')
+  const preset = page.getByRole('button', { name: `Command: ${command}`, exact: true })
+  await preset.click()
+  await expect(preset).toHaveAttribute('aria-pressed', 'true')
 }
 
 function movesMade(dialog) {
@@ -126,12 +121,14 @@ test.describe('figures', () => {
     await expect(magnification(page)).toHaveText('1.00x')
   })
 
-  test('the terminal answers typed commands', async ({ page }) => {
+  test('the japonette presets drive the cluster picture', async ({ page }) => {
     await open(page, '/project/japonette')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await runCommand(page, 'login')
-    await expect(terminalLog(page)).toContainText('Sample login: fictional-pixel')
-    await runCommand(page, 'campus list')
-    await expect(terminalLog(page)).toContainText('Sample Campus')
+    await expect(japonetteResult(page)).toHaveText('✓ logged in as mosakura')
+    await runCommand(page, 'campus')
+    await expect(japonetteResult(page)).toContainText('3 clusters')
+    await expect(page.getByRole('img', { name: /Three clusters of the sample campus/ })).toBeVisible()
   })
 
   test('play push_swap opens the player, Show me makes moves and Stop halts', async ({ page }) => {
