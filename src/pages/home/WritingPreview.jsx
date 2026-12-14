@@ -7,7 +7,7 @@ function ReadLink() {
   return (
     <li className="pt-6">
       <Notch to="/writing" tone="pale" size="sm">
-        Read the writing
+        All writing
       </Notch>
     </li>
   );

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 function Intro({ hero }) {
   return (
     <div className="text-white/60">
-      <p>A small CLI for the 42 API.</p>
+      <p>A CLI for the 42 API.</p>
       <p className="mt-2">Type help, me, campus or friends.</p>
       {hero && <p className="mt-4 text-white/55">Sample logins: fictional-pixel, fictional-rook, fictional-fern.</p>}
     </div>

@@ -41,7 +41,7 @@ function Caption({ limit }) {
   return (
     <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line pt-3">
       <span className="label text-ink-soft">Click, or ⌘/Ctrl + scroll, to zoom · arrow keys pan · 1.42x a notch · <output aria-label="Iteration limit">{limit}</output> iterations</span>
-      <span className="font-mono text-xs leading-relaxed text-ink-soft">Each notch in adds 10 iterations and each notch out takes 10 off, never below 42. From the launch view, zoom stops 81 notches in and 8 notches out. Ink cells reached the limit, orange cells escaped beside an ink cell, and greys darken as the escape count rises.</span>
+      <span className="font-mono text-xs leading-relaxed text-ink-soft">Each notch in adds 10 iterations and each notch out takes 10 off, never below 42. Ink cells reached the limit, orange cells escaped right next to one, and the greys get darker the longer a cell took to escape.</span>
     </figcaption>
   );
 }

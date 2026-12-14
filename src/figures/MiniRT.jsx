@@ -32,7 +32,7 @@ function nudgedLight(event, cell, current, offset) {
 }
 
 function Caption() {
-  return <figcaption className="mt-3 flex flex-wrap justify-between gap-2 font-mono text-xs uppercase tracking-wider text-ink-soft"><span>Drag to move the light · arrow keys too</span><span>One ray per cell, plus a shadow ray · ambient + diffuse · hard shadows</span></figcaption>;
+  return <figcaption className="mt-3 flex flex-wrap justify-between gap-2 font-mono text-xs uppercase tracking-wider text-ink-soft"><span>Drag to move the light · arrow keys too</span><span>One ray per cell, plus a shadow ray · ambient and diffuse light with hard shadows</span></figcaption>;
 }
 
 export default function MiniRT({ size = 'hero' }) {
