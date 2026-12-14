@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { experience, posts, projects } from '../data/index.js'
 import { Plan } from './Plan.jsx'
 import { useTopbarReveal } from './useTopbarReveal.js'
@@ -10,6 +10,7 @@ function isWorkActive(pathname, hash) {
 
 function navItems(pathname, hash) {
   return [
+    { label: 'Home', to: '/' },
     { label: 'Work', to: '/#work', count: projects.length, active: isWorkActive(pathname, hash) },
     { label: 'Writing', to: '/writing', count: posts.length, active: pathname.startsWith('/writing') },
     { label: 'Experience', to: '/#experience', count: experience.length, active: pathname === '/' && hash === '#experience' },
@@ -21,6 +22,15 @@ export function TopBar() {
   const { pathname, hash } = useLocation()
   const items = navItems(pathname, hash)
   const reveal = useTopbarReveal()
+  const navigate = useNavigate()
+
+  function goHome(event) {
+    if (pathname !== '/') return
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    if (hash) navigate('/')
+    window.scrollTo(0, 0)
+  }
 
   return (
     <Plan as="header" name="Top bar" data-topbar="" data-grid-zone="topbar" data-reveal={reveal === 'rest' ? undefined : reveal} className="topbar wrap flex justify-center py-5">
@@ -29,6 +39,7 @@ export function TopBar() {
           <Link
             key={item.label}
             to={item.to}
+            onClick={item.label === 'Home' ? goHome : undefined}
             className="intro-nav label nav-link text-ink"
             style={{ '--n': index / (items.length - 1) }}
             aria-current={item.active ? 'page' : undefined}
