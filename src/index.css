@@ -204,6 +204,30 @@
   view-transition-name: topbar;
 }
 
+.topbar[data-reveal] {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  translate: 0 -100%;
+  border-image: linear-gradient(to top, var(--line) 1px, var(--page) 1px) fill 0 / 0 / 0 100vmax;
+}
+
+.topbar[data-reveal="hidden"],
+.topbar[data-reveal="shown"] {
+  transition: translate 240ms var(--ease-out);
+}
+
+.topbar[data-reveal="shown"],
+.topbar[data-reveal]:has(:focus-visible) {
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar[data-reveal] {
+    transition: none;
+  }
+}
+
 ::view-transition-old(root) {
   animation: vt-out 150ms var(--ease-out) both;
 }

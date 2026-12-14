@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { experience, posts, projects } from '../data/index.js'
 import { Plan } from './Plan.jsx'
+import { useTopbarReveal } from './useTopbarReveal.js'
 
 function isWorkActive(pathname, hash) {
   if (pathname.startsWith('/project/')) return true
@@ -19,9 +20,10 @@ function navItems(pathname, hash) {
 export function TopBar() {
   const { pathname, hash } = useLocation()
   const items = navItems(pathname, hash)
+  const reveal = useTopbarReveal()
 
   return (
-    <Plan as="header" name="Top bar" data-topbar="" className="topbar wrap flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-end">
+    <Plan as="header" name="Top bar" data-topbar="" data-reveal={reveal === 'rest' ? undefined : reveal} className="topbar wrap flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-end">
       <nav data-part="Menu" className="flex flex-wrap gap-x-6 gap-y-2 md:gap-8" aria-label="Main">
         {items.map((item, index) => (
           <Link
