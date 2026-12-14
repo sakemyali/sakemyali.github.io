@@ -2,9 +2,8 @@ import { lazy, Suspense, useMemo } from 'react'
 
 const LOADERS = {
   'options-pricing': () => import('./OptionsPaths.jsx'),
-  'layered-security-bench': () => import('./LayersToggle.jsx'),
-  fyp: () => import('./HashChain.jsx'),
-  ichack26: () => import('./Terrain.jsx'),
+  minirt: () => import('./MiniRT.jsx'),
+  'fract-ol': () => import('./Fractol.jsx'),
   japonette: () => import('./Terminal.jsx'),
   minishell: () => import('./ShellPipeline.jsx'),
   'push-swap': () => import('./PushSwap.jsx'),

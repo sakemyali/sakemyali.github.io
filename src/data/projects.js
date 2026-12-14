@@ -2,7 +2,6 @@ export const projects = [
   {
     slug: "options-pricing",
     no: "01",
-    piece: "♔",
     name: "options-pricing",
     title: "Options Pricing Engine",
     authorship: "SOLO",
@@ -122,23 +121,22 @@ export const projects = [
     ],
   },
   {
-    slug: "layered-security-bench",
+    slug: "minirt",
     no: "02",
-    piece: "♕",
-    name: "layered-security-bench",
-    title: "Layered Security Bench",
+    name: "minirt",
+    title: "miniRT",
     authorship: "SOLO",
-    what: "A trading service whose security layers switch on one at a time, each timed, with a benchmark harness that measures what every layer costs.",
-    statement: "A trading service and the harness that charges each of its security layers for its own latency, and nothing else.",
-    langs: ["Python"],
-    tests: "600",
-    testsDetail: "600 in 43 files",
-    size: "11 configs, 15 tiers",
+    what: "CPU ray tracer: spheres, planes, capped cylinders and cones from a text scene file, with Phong light, coloured lights, hard shadows, checkerboards and bump maps.",
+    statement: "A ray tracer in C with no maths or image library beyond libm and MiniLibX, that rejects a bad scene with its line number and the reason.",
+    langs: ["C"],
+    tests: "77 cases",
+    testsDetail: "67 bad scenes, 5 CLI cases per build",
+    size: "3,024 lines",
     source: null,
     proofs: [
-      { file: "app/layers/timing.py", claim: "Enter and exit marks subtract the inner app's time from each layer's span" },
-      { file: "app/storage/audit.py", claim: "Hash-chained audit log serialised by an advisory lock, with its verifier" },
-      { file: "bench/run_matrix.py", claim: "Refuses a dirty working tree and pins the image to the commit label" },
+      { file: "src_bonus/render/cone_bonus.c", claim: "Cone quadratic with a linear fallback and range tests that reject NaN" },
+      { file: "src_bonus/render/light_bonus.c", claim: "Shadow ray offset along the geometric normal, not the bumped one" },
+      { file: "scenes/test_invalid.sh", claim: "Every bad scene must exit 1 and print Error, under valgrind when it is installed" },
     ],
     sections: [
       {
@@ -147,11 +145,11 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A FastAPI trading service on PostgreSQL 18 with pg_tde: orders matched per symbol, a hash-chained audit log, role-based access and server-built pages. An inline anomaly scorer loads frozen models: Isolation Forest, LOF, one-class SVM, LightGBM and a random forest.",
+            text: "It reads a .rt scene and renders it at 1280 x 720, one ray per pixel. miniRT draws spheres, planes and capped cylinders with ambient and diffuse light from one point light. miniRT_bonus adds cones, Phong specular, any number of coloured lights, checkerboards and bump maps from XPM height maps.",
           },
           {
             type: "p",
-            text: "Around it sits a Linux benchmark harness, standard library only, that runs a CPU-pinned Docker Compose stack under k6 load. It climbs a ladder of 11 configurations, from L0 to L5, each adding one layer, across 15 tiers, with validation gates on every run.",
+            text: "It uses libc, libm, MiniLibX for the window and my own libft. Vectors, rays and colours are structs passed by value. The Makefile picks the MiniLibX for macOS or Linux from uname.",
           },
         ],
       },
@@ -161,151 +159,33 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Each layer is wrapped by two marks. The outer one notes when a request enters the layer; the inner one notes when it reaches the code inside and when the response leaves it. The layer is charged for the time on either side, and each total is reported as a Server-Timing span.",
+            text: "Every object is tested against every ray, and the nearest hit above 1e-6 wins. The normal is then turned to face the ray, which is what lights the inside of a sphere or a cylinder. For each light, a second ray checks whether anything sits between the hit and the light.",
           },
           {
             type: "code",
-            file: "app/layers/timing.py",
+            file: "src_bonus/render/light_bonus.c",
             lines: [
-              "mark = scope[self.key] = [perf_counter_ns(), 0, 0]",
+              "static bool\tin_shadow(t_scene *scene, t_hit *hit, t_light *light)",
+              "{",
+              "\tt_ray\tray;",
+              "\tt_hit\tblock;",
+              "\tt_vec3\tto_light;",
+              "\tdouble\tdist;",
               "",
-              "async def send_out(message: Message) -> None:",
-              "    if message[\"type\"] == \"http.response.start\":",
-              "        now = perf_counter_ns()",
-              "        entered, reached, left = mark",
-              "        spent = (reached - entered) + (now - left) if reached else now - entered",
-              "        timings[self.name] = timings.get(self.name, 0) + spent",
-              "    await send(message)",
-            ],
-          },
-          {
-            type: "margin",
-            key: "flags",
-            text: "Six layers are app flags. TLS and encryption at rest are switched by the runner: a compose overlay and a prepared data directory.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "app/layers/timing.py", claim: "Enter and exit marks around every layer, so each span excludes the inner app's time." },
-              { file: "app/storage/audit.py", claim: "Hash-chained audit log, serialised by an advisory lock, with a verifier." },
-              { file: "app/storage/matching.py", claim: "Per-symbol order matching under its own lock key." },
-              { file: "bench/run_matrix.py", claim: "Refuses a dirty working tree and pins the image to the commit label." },
-              { file: "bench/gates.py", claim: "Validation gates checked for every config run." },
-            ],
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "600", label: "Test functions" },
-              { value: "43", label: "Test files" },
-              { value: "11", label: "Configurations", accent: true },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hard",
-        title: "What was hard",
-        blocks: [
-          {
-            type: "p",
-            text: "A middleware timer measures everything beneath it. Stack the layers and the outer ones are charged for all the inner ones. So the inner mark is installed under the layer and the outer mark over it, and only the gap on each side counts.",
-          },
-          {
-            type: "p",
-            text: "Not every layer lives in the app. TLS terminates in nginx and encryption at rest lives in the database build, so the runner switches those two itself and the app only reports them.",
-          },
-        ],
-      },
-      {
-        id: "limits",
-        title: "Limits",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "The async scoring mode is accepted but does the same as off.",
-              "The app connects to PostgreSQL as the superuser.",
-              "The benchmark host must match a fixed 48-CPU layout, and its CPU confinement is partial.",
-              "No continuous integration.",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "fyp",
-    no: "03",
-    piece: "♖",
-    name: "fyp",
-    title: "Secure Trading Platform",
-    authorship: "SOLO",
-    what: "Trading platform with an order-matching engine, a hash-chained audit log and an encrypted database, plus an anomaly-detection service in Go.",
-    statement: "A trading platform on one encrypted database, read by a Python app and a Go anomaly service through a driver written for it.",
-    langs: ["Python", "Go"],
-    tests: "203",
-    testsDetail: "167 Python, 36 Go",
-    size: "3 containers",
-    source: null,
-    proofs: [
-      { file: "services/detect-svc-go/db_cipher_driver.go", claim: "A database/sql driver over libsqlcipher that keys the connection before any PRAGMA" },
-      { file: "platform/audit.py", claim: "SHA-256 hash-chained audit log with append and chain verification" },
-      { file: "platform/order_book.py", claim: "In-memory limit-order book with price-time matching" },
-    ],
-    sections: [
-      {
-        id: "what",
-        title: "What it is",
-        blocks: [
-          {
-            type: "p",
-            text: "A FastAPI app with server-rendered pages: registration and login with Argon2id passwords and revocable JWTs, an in-memory limit-order book with price-time matching, a SHA-256 hash-chained audit log, and GDPR export, anonymisation and retention purge. Everything is stored in SQLCipher.",
-          },
-          {
-            type: "p",
-            text: "A Go service extracts five features from price windows, scores them with an Isolation Forest and writes anomalies with perturbation contributions. Docker Compose runs the app, the scorer and nginx with TLS 1.3 and rate limiting.",
-          },
-        ],
-      },
-      {
-        id: "how",
-        title: "How it works",
-        blocks: [
-          {
-            type: "p",
-            text: "Both languages open the same encrypted file. The Go side could not use go-sqlite3: it runs a PRAGMA before any connect hook fires, and SQLCipher rejects every statement until the key is applied. So the service carries its own database/sql driver over CGO, which keys the connection straight after opening it.",
-          },
-          {
-            type: "code",
-            file: "services/detect-svc-go/db_cipher_driver.go",
-            lines: [
-              "static int openCipher(const char *path, sqlite3 **db, const char *keyStr) {",
-              "    int rc = sqlite3_open_v2(path, db,",
-              "        SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,",
-              "        NULL);",
-              "    if (rc != SQLITE_OK) return rc;",
-              "",
-              "    rc = sqlite3_key(*db, keyStr, (int)strlen(keyStr));",
-              "    if (rc != SQLITE_OK) {",
-              "        sqlite3_close_v2(*db);",
-              "        *db = NULL;",
-              "        return rc;",
-              "    }",
-              "    return SQLITE_OK;",
+              "\tray.origin = vec_add(hit->point, vec_scale(hit->normal, SHADOW_BIAS));",
+              "\tto_light = vec_sub(light->pos, ray.origin);",
+              "\tdist = vec_length(to_light);",
+              "\tif (dist < EPSILON)",
+              "\t\treturn (false);",
+              "\tray.dir = vec_scale(to_light, 1.0 / dist);",
+              "\treturn (find_hit(scene, ray, &block) && block.t < dist - SHADOW_BIAS);",
               "}",
             ],
           },
           {
             type: "margin",
-            key: "hexkey",
-            text: "The key is passed as x'…', which SQLCipher reads as a raw hex key with no passphrase KDF, the same form the Python side uses.",
+            key: "bias",
+            text: "The shadow ray starts 1e-4 along the geometric normal. The bumped normal could tilt the start back under the surface.",
           },
         ],
       },
@@ -317,20 +197,26 @@ export const projects = [
             type: "rows",
             rows: [
               {
-                file: "services/detect-svc-go/db_cipher_driver.go",
-                claim: "A database/sql driver over libsqlcipher through CGO that applies the key before any PRAGMA.",
+                file: "src_bonus/render/cone_bonus.c",
+                claim: "Cone side as a quadratic, solved as linear when the ray runs along the slope, with a closed base disc.",
               },
-              { file: "tests/test_audit.py", claim: "17 tests over appending to the audit log and verifying the chain." },
-              { file: "tests/test_trading.py", claim: "18 tests over the order book and matching." },
-              { file: "tests/test_cross_validation.py", claim: "Go anomaly scores cross-checked against scikit-learn." },
+              { file: "src_bonus/render/intersect_bonus.c", claim: "Nearest hit over every object, then the normal turned to face the ray." },
+              {
+                file: "src_bonus/render/texture_bonus.c",
+                claim: "Bump normal from bilinear heights and central differences one texel apart.",
+              },
+              {
+                file: "scenes/test_invalid.sh",
+                claim: "Runs every bad scene and five command-line cases. Each must exit 1 with Error on the first line of stderr.",
+              },
             ],
           },
           {
             type: "numbers",
             items: [
-              { value: "0.7241", label: "Isolation Forest F1" },
-              { value: "0.8669", label: "Isolation Forest AUC" },
-              { value: "203", label: "Tests", accent: true },
+              { value: "57", label: "Bad core scenes" },
+              { value: "10", label: "Bad bonus scenes" },
+              { value: "77 / 77", label: "Cases passing", accent: true },
             ],
           },
         ],
@@ -341,18 +227,11 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Measuring the layers honestly. The load test drives only GET requests. Audit hashing runs on writes, and the Go scorer is not started in any layer, so two of the layers it lists are never exercised.",
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "9.0 ms", label: "p95, layers 0–3" },
-              { value: "12.0 ms", label: "p95, layer 5", accent: true },
-            ],
+            text: "The cone's equation breaks down in two places. When the ray runs parallel to the slope the squared term is zero, so that case is solved as a linear equation. At the apex the normal has no length, so it falls back to the axis.",
           },
           {
             type: "p",
-            text: "The numbers are measured, but they price reading a page through TLS, encryption, headers and authentication.",
+            text: "Its range tests are written as !(t > EPSILON && t < hit->t) rather than t <= EPSILON || t >= hit->t. A NaN from a degenerate quadratic then fails the test instead of passing it.",
           },
         ],
       },
@@ -363,10 +242,10 @@ export const projects = [
           {
             type: "list",
             items: [
-              "All market data is synthetic.",
-              "The anomaly set has 500 rows, with a test split of 150.",
-              "time_of_day is constant in that set, and bid_ask_spread is a range proxy, not a spread.",
-              "Certificates are self-signed.",
+              "One thread and no acceleration structure: every primary and shadow ray is tested against every object.",
+              "No anti-aliasing, reflection or refraction.",
+              "The core build takes one light and checks its colour, but does not use it.",
+              "On a cone the checker squares narrow toward the apex, because they are sized from the base radius.",
               "No continuous integration.",
             ],
           },
@@ -375,23 +254,22 @@ export const projects = [
     ],
   },
   {
-    slug: "ichack26",
-    no: "04",
-    piece: "♗",
-    name: "ichack26",
-    title: "Soil Erosion Assessment",
-    authorship: "TEAM OF 3",
-    what: "Soil-erosion assessment tool. I wrote the validation middleware and the backend that computes the erosion model.",
-    statement: "A soil-erosion assessment tool built by three people. I wrote the middleware that validates the drawn area and the backend that computes the erosion model.",
-    langs: ["Python"],
-    tests: "unit",
-    testsDetail: "59 cases in 2 files",
-    size: "About 6,500 lines mine",
-    source: "https://github.com/sakemyali/ichack26",
+    slug: "fract-ol",
+    no: "03",
+    name: "fract-ol",
+    title: "fract-ol",
+    authorship: "SOLO",
+    what: "Interactive viewer for the Mandelbrot set, Julia sets and the Burning Ship fractal, in C on MiniLibX and X11.",
+    statement: "A fractal viewer in C that zooms around the cursor and raises the iteration limit as it goes deeper.",
+    langs: ["C"],
+    tests: "—",
+    testsDetail: "None",
+    size: "725 lines",
+    source: "https://github.com/sakemyali/fract-ol",
     proofs: [
-      { file: "middleware/validators.py", claim: "Polygon validation with geodesic area and aspect-ratio checks" },
-      { file: "backend/compute_rusle.py", claim: "One function per RUSLE factor, each from its own public data source" },
-      { file: "middleware/services/backend_client.py", claim: "Backend calls retried with exponential backoff" },
+      { file: "mouse_and_keys.c", claim: "Zoom by 1.42x that keeps the point under the cursor in place" },
+      { file: "burning_ship.c", claim: "Burning Ship as the Mandelbrot loop with absolute values" },
+      { file: "utils3.c", claim: "The Julia constant checked and parsed by hand" },
     ],
     sections: [
       {
@@ -400,11 +278,11 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "The user draws a polygon on a 3D globe. A FastAPI middleware validates the geometry and fans the request out to services. A FastAPI backend computes the RUSLE erosion equation, fetching each factor's inputs from Open-Meteo, SoilGrids, OpenLandMap and Open-Elevation.",
+            text: "Three fractals in a 700 x 700 window. Mandelbrot and Burning Ship start z at 0 for each point of the plane. Julia starts z at the pixel and keeps the constant c fixed, read from the command line.",
           },
           {
             type: "p",
-            text: "It also offers random-forest crop-yield prediction and forest-carbon data from the GROA dataset. Ujaan Das wrote most of the frontend, and data-tuna added the GROA integration.",
+            text: "The mouse wheel zooms around the cursor. Arrow keys move the view by 42 screen pixels at any depth, p and m change the iteration limit, c shifts the palette and r resets the view.",
           },
         ],
       },
@@ -412,15 +290,30 @@ export const projects = [
         id: "how",
         title: "How it works",
         blocks: [
-          { type: "formula", text: "A  =  R · K · LS · C · P" },
           {
             type: "p",
-            text: "Each factor has its own function and its own source. Before any of that runs, the middleware checks the polygon: valid geometry, geodesic area and aspect ratio. Then it calls the backend, retrying with exponential backoff.",
+            text: "Pixel (x, y) maps to (x / zoom + offset_x, y / zoom + offset_y). Zooming in recomputes the offset so the point under the cursor lands on the same pixel at the new scale, and each notch adds 10 iterations.",
+          },
+          {
+            type: "code",
+            file: "mouse_and_keys.c",
+            lines: [
+              "\tif (zoom == 1)",
+              "\t{",
+              "\t\tfractal->offset_x = (x / fractal->zoom + fractal->offset_x) - (x",
+              "\t\t\t\t/ (fractal->zoom * zoom_level));",
+              "\t\tfractal->offset_y = (y / fractal->zoom + fractal->offset_y) - (y",
+              "\t\t\t\t/ (fractal->zoom * zoom_level));",
+              "\t\tfractal->zoom *= zoom_level;",
+              "\t\tif (fractal->max_iterations <= 4190)",
+              "\t\t\tfractal->max_iterations += 10;",
+              "\t}",
+            ],
           },
           {
             type: "margin",
-            key: "rfactor",
-            text: "R is rainfall erosivity, from a year of Open-Meteo archive data at the polygon's centre.",
+            key: "escape",
+            text: "There is no radius-2 test: the loop stops when |z|² reaches DBL_MAX. Over the launch view that costs 8.96 extra iterations per escaping pixel, measured with a copy of the loop.",
           },
         ],
       },
@@ -431,11 +324,21 @@ export const projects = [
           {
             type: "rows",
             rows: [
-              { file: "middleware/validators.py", claim: "Polygon validation with geodesic area and aspect-ratio checks." },
-              { file: "backend/compute_rusle.py", claim: "One function per RUSLE factor, each fetching its own public data." },
-              { file: "middleware/services/backend_client.py", claim: "Calls to the backend retried with exponential backoff." },
-              { file: "middleware/services/sentinel_client.py", claim: "Copernicus OAuth token cached between calls." },
-              { file: "middleware/tests/testvalidators.py", claim: "38 tests over the validators, with 21 more in testmain.py." },
+              {
+                file: "mouse_and_keys.c",
+                claim: "Zoom around the cursor, and arrow steps of 42 / zoom, which is 42 pixels at any depth.",
+              },
+              { file: "burning_ship.c", claim: "The Mandelbrot loop with fabs taken in the update." },
+              { file: "julia.c", claim: "z starts at the pixel and c stays fixed." },
+              { file: "utils3.c", claim: "Command-line numbers checked and parsed without strtod." },
+            ],
+          },
+          {
+            type: "numbers",
+            items: [
+              { value: "1.42x", label: "Zoom per notch" },
+              { value: "42 to 4,200", label: "Iteration limit" },
+              { value: "490,000", label: "Pixels per redraw", accent: true },
             ],
           },
         ],
@@ -446,25 +349,11 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Four public APIs, any of which can fail during a demo. When the rainfall API fails, the R factor falls back to a value by latitude band, with noise added.",
-          },
-          {
-            type: "code",
-            file: "backend/compute_rusle.py",
-            lines: [
-              "if abs(avg_lat) < 23:  # Tropics",
-              "    r_value = 2000 + random.uniform(-300, 300)",
-              "elif abs(avg_lat) < 40:  # Subtropics",
-              "    r_value = 1200 + random.uniform(-200, 200)",
-              "elif abs(avg_lat) < 60:  # Temperate",
-              "    r_value = 800 + random.uniform(-150, 150)",
-              "else:  # Polar",
-              "    r_value = 400 + random.uniform(-100, 100)",
-            ],
+            text: "Zoom and detail pull against each other. With a fixed iteration limit, deep views turn black, because points near the set need more steps before they escape. So the limit rises by 10 for every notch in and falls by 10 for every notch out, within 42 to 4,200.",
           },
           {
             type: "p",
-            text: "That keeps the map drawing, and it makes the result non-deterministic: the same polygon can give two answers.",
+            text: "Every key except Escape, and every mouse button event, recomputes all 490,000 pixels on one thread before the image is put in the window.",
           },
         ],
       },
@@ -475,10 +364,126 @@ export const projects = [
           {
             type: "list",
             items: [
-              "The R factor is random when the rainfall API fails.",
-              "The hotspots endpoint is a single threshold rule, not a model.",
-              "A bare pytest collects none of the tests: the files have to be named on the command line.",
-              "No continuous integration.",
+              "With the default colour, color * i overflows a signed int from 130 iterations on.",
+              "j passes the real part of c twice, so the imaginary part never changes.",
+              "julia 0 0 draws the default constant: c = 0 is taken as unset.",
+              "Escape and the close button both exit with status 1.",
+              "One thread: THREAD_NUMBER is defined but never used.",
+              "No tests and no continuous integration.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "minishell",
+    no: "04",
+    name: "minishell",
+    title: "Minishell",
+    authorship: "TEAM OF 2",
+    what: "A bash-like shell: tokenizer, parser, pipes, redirections, heredocs, built-ins and signals.",
+    statement: "A bash-like shell in C, written by two people: from the typed line to tokens, to commands, to processes.",
+    langs: ["C"],
+    tests: "—",
+    testsDetail: "None",
+    size: "2,442 lines",
+    source: "https://github.com/sakemyali/minishell",
+    proofs: [
+      { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
+      { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
+      { file: "process_heredocs.c", claim: "Heredocs read in a forked child" },
+    ],
+    sections: [
+      {
+        id: "what",
+        title: "What it is",
+        blocks: [
+          {
+            type: "p",
+            text: "A readline loop, a tokenizer, a parser to a command list, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling. cd keeps PWD and OLDPWD up to date and takes cd -.",
+          },
+          {
+            type: "p",
+            text: "Two people wrote it. By line, about three quarters is mine; my teammate's commits cover much of the parser, PATH lookup, signals and several built-ins.",
+          },
+        ],
+      },
+      {
+        id: "how",
+        title: "How it works",
+        blocks: [
+          {
+            type: "p",
+            text: "A pipeline forks one child per command, each reading from the previous pipe. The shell then waits for every child and keeps the status of the last one in the line.",
+          },
+          {
+            type: "code",
+            file: "exec_pipeline.c",
+            lines: [
+              "void\twait_pipeline(pid_t last_pid, t_shell *shell)",
+              "{",
+              "\tpid_t\twpid;",
+              "\tint\t\tstatus;",
+              "",
+              "\twpid = wait(&status);",
+              "\twhile (wpid > 0)",
+              "\t{",
+              "\t\tif (wpid == last_pid)",
+              "\t\t\tupdate_status(status, shell);",
+              "\t\twpid = wait(&status);",
+              "\t}",
+              "}",
+            ],
+          },
+          {
+            type: "margin",
+            key: "exec",
+            text: "Exec errors map to 126 and 127. Heredocs are read in a forked child.",
+          },
+        ],
+      },
+      {
+        id: "evidence",
+        title: "Evidence",
+        blocks: [
+          {
+            type: "rows",
+            rows: [
+              { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for all children and takes the last one's status." },
+              { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors." },
+              { file: "process_heredocs.c", claim: "Heredocs read in a forked child." },
+              { file: "expand_cmd_utils.c", claim: "${VAR} expansion alongside $VAR." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "hard",
+        title: "What was hard",
+        blocks: [
+          {
+            type: "p",
+            text: "Bash's rules come in layers: quotes, then expansion, then quote removal, and the order matters. Here quote removal runs after expansion, so quotes that came from a variable's value are stripped too, and an empty quoted argument is lost.",
+          },
+          {
+            type: "p",
+            text: "A lone built-in with a redirection runs in a forked child, so cd /tmp > f or export A=1 > f does not change the shell itself.",
+          },
+        ],
+      },
+      {
+        id: "limits",
+        title: "Limits",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "No tests.",
+              "A double free on ls || wc: the parser frees a token tail the loop frees again.",
+              "exit 42 ends the shell with status 0.",
+              "Every heredoc reuses one temporary file.",
+              "No &&, ||, ; or wildcards.",
             ],
           },
         ],
@@ -488,7 +493,6 @@ export const projects = [
   {
     slug: "japonette",
     no: "05",
-    piece: "♘",
     name: "japonette",
     title: "Japonette",
     authorship: "SOLO",
@@ -602,121 +606,6 @@ export const projects = [
               "logout deletes the local token; it does not revoke it on the server.",
               "No tests yet for login, the retry client, logtime or the Worker.",
               "No continuous integration.",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "minishell",
-    no: "06",
-    piece: "♙",
-    name: "minishell",
-    title: "Minishell",
-    authorship: "TEAM OF 2",
-    what: "A bash-like shell: tokenizer, parser, pipes, redirections, heredocs, built-ins and signals.",
-    statement: "A bash-like shell in C, written by two people: from the typed line to tokens, to commands, to processes.",
-    langs: ["C"],
-    tests: "—",
-    testsDetail: "None",
-    size: "2,366 lines",
-    source: "https://github.com/sakemyali/minishell",
-    proofs: [
-      { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
-      { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
-      { file: "process_heredocs.c", claim: "Heredocs read in a forked child" },
-    ],
-    sections: [
-      {
-        id: "what",
-        title: "What it is",
-        blocks: [
-          {
-            type: "p",
-            text: "A readline loop, a tokenizer, a parser to a command list, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling.",
-          },
-          {
-            type: "p",
-            text: "Two people wrote it. By line, about three quarters is mine; my teammate's commits cover much of the parser, PATH lookup, signals and several built-ins.",
-          },
-        ],
-      },
-      {
-        id: "how",
-        title: "How it works",
-        blocks: [
-          {
-            type: "p",
-            text: "A pipeline forks one child per command, each reading from the previous pipe. The shell then waits for every child and keeps the status of the last one in the line.",
-          },
-          {
-            type: "code",
-            file: "exec_pipeline.c",
-            lines: [
-              "void\twait_pipeline(pid_t last_pid, t_shell *shell)",
-              "{",
-              "\tpid_t\twpid;",
-              "\tint\t\tstatus;",
-              "",
-              "\twpid = wait(&status);",
-              "\twhile (wpid > 0)",
-              "\t{",
-              "\t\tif (wpid == last_pid)",
-              "\t\t\tupdate_status(status, shell);",
-              "\t\twpid = wait(&status);",
-              "\t}",
-              "}",
-            ],
-          },
-          {
-            type: "margin",
-            key: "exec",
-            text: "Exec errors map to 126 and 127. Heredocs are read in a forked child.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for all children and takes the last one's status." },
-              { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors." },
-              { file: "process_heredocs.c", claim: "Heredocs read in a forked child." },
-              { file: "expand_cmd_utils.c", claim: "${VAR} expansion alongside $VAR." },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hard",
-        title: "What was hard",
-        blocks: [
-          {
-            type: "p",
-            text: "Bash's rules come in layers: quotes, then expansion, then quote removal, and the order matters. Here quote removal runs after expansion, so quotes that came from a variable's value are stripped too, and an empty quoted argument is lost.",
-          },
-          {
-            type: "p",
-            text: "A lone built-in with a redirection runs in a forked child, so cd /tmp > f or export A=1 > f does not change the shell itself.",
-          },
-        ],
-      },
-      {
-        id: "limits",
-        title: "Limits",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "No tests.",
-              "A double free on ls || wc: the parser frees a token tail the loop frees again.",
-              "exit 42 ends the shell with status 0.",
-              "Every heredoc reuses one temporary file.",
-              "No &&, ||, ; or wildcards.",
             ],
           },
         ],

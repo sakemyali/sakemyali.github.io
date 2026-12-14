@@ -10,8 +10,8 @@ import {
   siteNameLink,
 } from './site.js'
 
-const LATER_ROW = projectBySlug('ichack26')
-const LAST_ROW = projectBySlug('minishell')
+const LATER_ROW = projectBySlug('minishell')
+const LAST_ROW = projectBySlug('japonette')
 const ROW_TOP = 150
 const SECTION_OFFSET = 96
 const MAX_TABS = 80

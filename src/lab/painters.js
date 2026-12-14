@@ -1,4 +1,3 @@
-import { INITIAL_FIELD, inField } from '../figures/terrain/field.js'
 import { gaussian, seeded } from '../lib/pixel.js'
 import { widestSpread } from './figures/randomWalk.js'
 import { createStackSort } from './figures/stackSort/index.js'
@@ -68,61 +67,6 @@ function options(col, row, cols, rows) {
   return remember(`options:${cols}:${rows}`, () => fan(cols, rows, 311, 4))[row * cols + col]
 }
 
-function layers(col, row, cols, rows) {
-  const meter = Math.max(1, Math.round(cols * 0.17))
-  const barEnd = cols - meter - 2
-  const fromBottom = rows - 1 - row
-  if (col >= cols - meter) return fromBottom < Math.ceil(rows * 0.7) ? 3 : 0
-  if (col > barEnd || fromBottom % 2 === 1) return 0
-  const layer = fromBottom / 2
-  const total = Math.ceil(rows / 2)
-  const on = Math.max(1, total - 1)
-  if (layer >= on) return 1
-  return layer === on - 1 ? 4 : 3
-}
-
-function chain(col, row, cols, rows) {
-  const count = cols >= 9 ? 3 : 2
-  const gap = 1
-  const width = Math.max(3, Math.floor((cols - gap * (count - 1)) / count))
-  const height = Math.max(3, Math.round(rows * 0.56))
-  const top = Math.floor((rows - height) / 2)
-  const mid = top + Math.floor(height / 2)
-  const slot = Math.floor(col / (width + gap))
-  const x = col - slot * (width + gap)
-  if (slot >= count) return 0
-  if (x >= width) return row === mid && slot < count - 1 ? 2 : 0
-  if (row < top || row >= top + height) return 0
-  const edge = x === 0 || x === width - 1 || row === top || row === top + height - 1
-  if (slot === count - 1) return edge ? 4 : 0
-  if (edge) return 3
-  return row === mid && x > 0 && x < width - 1 ? 1 : 0
-}
-
-function inside(x, y) {
-  return inField(x, y, INITIAL_FIELD)
-}
-
-function onBorder(across, down, cols, rows) {
-  const stepAcross = 1 / cols
-  const stepDown = 1 / rows
-  return !inside(across - stepAcross, down) || !inside(across + stepAcross, down) || !inside(across, down - stepDown) || !inside(across, down + stepDown)
-}
-
-function heightBand(height) {
-  if (height > 0.78) return 3
-  if (height > 0.52) return 2
-  if (height > 0.3) return 1
-  return 0
-}
-
-function terrain(col, row, cols, rows) {
-  const across = (col + 0.5) / cols
-  const down = (row + 0.5) / rows
-  if (inside(across, down) && onBorder(across, down, cols, rows)) return 4
-  return heightBand(0.5 + 0.28 * Math.sin(across * 7.1 + down * 2.3) + 0.22 * Math.sin(down * 9.7 - across * 3.1))
-}
-
 function terminal(col, row, cols, rows) {
   if (row === 0) return 3
   if (col === 0 || col === cols - 1 || row === rows - 1) return 3
@@ -157,9 +101,6 @@ function pipeline(col, row, cols, rows) {
 export const PAINTERS = {
   'push-swap': { create: createStackSort },
   'options-pricing': options,
-  'layered-security-bench': layers,
-  fyp: chain,
-  ichack26: terrain,
   japonette: terminal,
   minishell: pipeline,
 }
