@@ -23,8 +23,8 @@ export function TopBar() {
   const reveal = useTopbarReveal()
 
   return (
-    <Plan as="header" name="Top bar" data-topbar="" data-reveal={reveal === 'rest' ? undefined : reveal} className="topbar wrap flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-end">
-      <nav data-part="Menu" className="flex flex-wrap gap-x-6 gap-y-2 md:gap-8" aria-label="Main">
+    <Plan as="header" name="Top bar" data-topbar="" data-grid-zone="topbar" data-reveal={reveal === 'rest' ? undefined : reveal} className="topbar wrap flex justify-center py-5">
+      <nav data-part="Menu" className="flex flex-wrap justify-center gap-x-6 gap-y-2 md:gap-8" aria-label="Main">
         {items.map((item, index) => (
           <Link
             key={item.label}

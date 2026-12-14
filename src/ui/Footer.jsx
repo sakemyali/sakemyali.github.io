@@ -55,7 +55,7 @@ export function Footer({ children }) {
         </ul>
       </div>
       {children}
-      <div data-part="End line" className="label mt-16 flex flex-col gap-3 py-8 text-ink-faint sm:flex-row sm:items-center sm:justify-between">
+      <div data-part="End line" className="label mt-16 flex flex-col items-center gap-3 py-8 text-ink-faint sm:flex-row sm:justify-center sm:gap-6">
         <a href={CREDITS} target="_blank" rel="noreferrer" className="hover:text-ink">
           Credits ↗
         </a>

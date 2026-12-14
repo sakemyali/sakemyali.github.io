@@ -19,6 +19,15 @@ async function expectShownAtTop(page) {
   await expect.poll(() => barTop(page)).toBe(0)
 }
 
+function offCentre(page, selector) {
+  return page.evaluate((within) => {
+    const boxes = [...document.querySelectorAll(within)].map((element) => element.getBoundingClientRect())
+    const left = Math.min(...boxes.map((box) => box.left))
+    const right = Math.max(...boxes.map((box) => box.right))
+    return Math.abs((left + right) / 2 - document.documentElement.clientWidth / 2)
+  }, selector)
+}
+
 async function expectOutOfView(page) {
   await expect.poll(async () => (await bar(page).boundingBox()).y + (await bar(page).boundingBox()).height).toBeLessThanOrEqual(0)
 }
@@ -52,6 +61,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(bar(page)).not.toHaveAttribute('data-reveal')
       await expect(bar(page)).toHaveCSS('position', 'static')
       await expect.poll(() => barTop(page)).toBe(0)
+    })
+
+    test('the menu sits centred at rest and on the shown strip, and so does the footer end line', async ({ page }) => {
+      await open(page, '/')
+      expect(await offCentre(page, '[data-topbar] nav a')).toBeLessThanOrEqual(1)
+      await scrollTo(page, 1200)
+      await scrollTo(page, 1100)
+      await expectShownAtTop(page)
+      expect(await offCentre(page, '[data-topbar] nav a')).toBeLessThanOrEqual(1)
+      await page.locator('[data-part="End line"]').scrollIntoViewIfNeeded()
+      expect(await offCentre(page, '[data-part="End line"] a, [data-part="End line"] button')).toBeLessThanOrEqual(1)
     })
   })
 }
