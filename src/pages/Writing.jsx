@@ -8,7 +8,7 @@ import Paper from "./writing/Paper.jsx";
 
 export default function Writing() {
   useEffect(() => {
-    document.title = "Writing · Moulay Ali";
+    document.title = "Writing · Ali Sakurai El Idrissi";
   }, []);
   return (
     <>
