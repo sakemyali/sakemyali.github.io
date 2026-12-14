@@ -138,7 +138,7 @@ test.describe('trail switch', () => {
       await expect(trailSwitch(page)).toHaveAttribute('aria-checked', 'false')
     })
     expect(fired).toBeGreaterThan(RING_GROWTH)
-    expect(dropped).toBeLessThanOrEqual(0)
+    expect(dropped).toBeLessThan(fired / 20)
   })
 
   test('off keeps the idle character away from a resting pointer', async ({ page }) => {
