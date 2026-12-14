@@ -127,7 +127,7 @@ export const projects = [
     title: "miniRT",
     authorship: "SOLO",
     what: "CPU ray tracer: spheres, planes, capped cylinders and cones from a text scene file, with Phong light, coloured lights, hard shadows, checkerboards and bump maps.",
-    statement: "A ray tracer in C, with no maths or image library, that rejects a bad scene with its line number and the reason.",
+    statement: "A ray tracer in C with no maths or image library beyond libm and MiniLibX, that rejects a bad scene with its line number and the reason.",
     langs: ["C"],
     tests: "77 cases",
     testsDetail: "67 bad scenes, 5 CLI cases per build",

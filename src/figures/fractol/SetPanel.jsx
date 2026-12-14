@@ -35,7 +35,7 @@ export function SetPanel({ set, state, onSet, onZoom, onReset }) {
     <div className="flex min-w-0 flex-col justify-between gap-5">
       <div>
         <p className="label text-ink-soft">Zoom</p>
-        <output className="mt-2 block font-mono text-5xl tabular-nums" aria-live="polite">{magnification(state.view.span)}x</output>
+        <output className="mt-2 block font-mono text-5xl tabular-nums" aria-label="Zoom">{magnification(state.view.span)}x</output>
         <p className="label mt-2 normal-case text-ink-soft">centre {centre(state.view)}</p>
       </div>
       <div>

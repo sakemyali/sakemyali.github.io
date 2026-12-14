@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { burningShip, fillCounts, julia, mandelbrot } from '../../src/figures/fractol/escape.js'
 import { autoNotch, autoState } from '../../src/figures/fractol/auto.js'
 import { bandOf, touchesInside } from '../../src/figures/fractol/paint.js'
-import { LAUNCH, LIMIT_MAX, LIMIT_MIN, fitView, launchState, nextLimit, toPlane, zoomAt, zoomState } from '../../src/figures/fractol/view.js'
+import { LAUNCH, LIMIT_MAX, LIMIT_MIN, PAN_KEYS, SPAN_MAX, SPAN_MIN, fitView, launchState, nextLimit, panState, toPlane, zoomAt, zoomState } from '../../src/figures/fractol/view.js'
 
 const LIMIT = 4200
 
@@ -70,14 +70,50 @@ describe('view', () => {
     state = zoomState(state, 0.5, 0.5, 1)
     expect(state.limit).toBe(52)
     for (let n = 0; n < 600; n += 1) state = zoomState(state, 0.5, 0.5, 1)
+    expect(state.depth).toBe(81)
+    expect(state.limit).toBe(42 + 81 * 10)
     expect(state.limit).toBeLessThanOrEqual(LIMIT_MAX)
-    expect(state.limit).toBe(4192)
     for (let n = 0; n < 900; n += 1) state = zoomState(state, 0.5, 0.5, -1)
+    expect(state.depth).toBe(-8)
     expect(state.limit).toBe(LIMIT_MIN)
     expect(nextLimit(4190, 1)).toBe(4200)
     expect(nextLimit(4200, 1)).toBe(4200)
     expect(nextLimit(52, -1)).toBe(42)
     expect(nextLimit(42, -1)).toBe(42)
+  })
+})
+
+describe('span clamp and panning', () => {
+  test('repeated zoom out stops at the widest span and stays finite', () => {
+    let state = launchState()
+    for (let n = 0; n < 3000; n += 1) state = zoomState(state, 0.5, 0.5, -1)
+    expect(state.view.span).toBeLessThanOrEqual(SPAN_MAX)
+    expect(state.view.span).toBeGreaterThan(SPAN_MAX / 1.42)
+    expect(Number.isFinite(state.view.x) && Number.isFinite(state.view.y)).toBe(true)
+    expect(zoomState(state, 0.5, 0.5, -1)).toBe(state)
+  })
+
+  test('repeated zoom in stops at the narrowest span, keeps the pointer fixed and stops the limit too', () => {
+    let state = launchState()
+    for (let n = 0; n < 3000; n += 1) state = zoomState(state, 0.3, 0.7, 1)
+    expect(state.view.span).toBeGreaterThanOrEqual(SPAN_MIN)
+    expect(state.view.span).toBeLessThan(SPAN_MIN * 1.42)
+    expect(Number.isFinite(state.view.x) && Number.isFinite(state.view.y)).toBe(true)
+    const stuck = zoomState(state, 0.3, 0.7, 1)
+    expect(stuck).toBe(state)
+    expect(stuck.limit).toBe(state.limit)
+    expect(zoomAt(state.view, 0.3, 0.7, 1)).toBe(state.view)
+  })
+
+  test('an arrow key moves the offset by 42 / zoom, as in the program', () => {
+    const zoom = 700 / LAUNCH.span
+    const right = panState(launchState(), ...PAN_KEYS.ArrowRight)
+    expect(right.view.x).toBeCloseTo(LAUNCH.x + 42 / zoom, 12)
+    expect(right.view.y).toBe(LAUNCH.y)
+    const up = panState(launchState(), ...PAN_KEYS.ArrowUp)
+    expect(up.view.y).toBeCloseTo(LAUNCH.y - 42 / zoom, 12)
+    expect(up.view.span).toBe(LAUNCH.span)
+    expect(up.limit).toBe(42)
   })
 })
 

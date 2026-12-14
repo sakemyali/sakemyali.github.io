@@ -23,8 +23,12 @@ function fractalPicture(page) {
   return page.getByRole('img', { name: /drawn by escape time at \d+ iterations/ })
 }
 
+function zoomFactor(page) {
+  return page.getByRole('status', { name: 'Zoom' })
+}
+
 function iterationLimit(page) {
-  return page.locator('figure').filter({ has: fractalPicture(page) }).locator('output[aria-live="polite"]')
+  return page.getByRole('status', { name: 'Iteration limit' })
 }
 
 async function choose(page, name) {
@@ -60,9 +64,12 @@ test.describe('presets', () => {
     await open(page, '/project/fract-ol')
     await fractalPicture(page).scrollIntoViewIfNeeded()
     await fractalPicture(page).click()
+    await expect(fractalPicture(page)).toHaveAccessibleName(new RegExp(`at ${LAUNCH_LIMIT + LIMIT_STEP} iterations`))
+    await expect(zoomFactor(page)).toHaveText('1.42x')
     await expect(iterationLimit(page)).toHaveText(String(LAUNCH_LIMIT + LIMIT_STEP))
     await choose(page, 'Set: Burning Ship')
-    await expect(fractalPicture(page)).toHaveAccessibleName(/^Burning Ship drawn by escape time/)
+    await expect(fractalPicture(page)).toHaveAccessibleName(new RegExp(`^Burning Ship drawn by escape time at ${LAUNCH_LIMIT} iterations`))
+    await expect(zoomFactor(page)).toHaveText('1.00x')
     await expect(iterationLimit(page)).toHaveText(String(LAUNCH_LIMIT))
   })
 })

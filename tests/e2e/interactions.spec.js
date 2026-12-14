@@ -14,6 +14,14 @@ function fractalPicture(page) {
   return page.getByRole('img', { name: /drawn by escape time at \d+ iterations/ })
 }
 
+function magnification(page) {
+  return page.getByRole('status', { name: 'Zoom' })
+}
+
+function canvasPixels(page) {
+  return fractalPicture(page).evaluate((canvas) => canvas.toDataURL())
+}
+
 function terminalInput(page) {
   return page.getByRole('textbox', { name: 'Japonette command' })
 }
@@ -76,14 +84,46 @@ test.describe('project page', () => {
 })
 
 test.describe('figures', () => {
-  test('a click on the fractal zooms in and adds 10 iterations, and Zoom out takes them back', async ({ page }) => {
+  test('a click on the fractal zooms in, redraws and adds 10 iterations, and Zoom out takes them back', async ({ page }) => {
     await open(page, '/project/fract-ol')
     await fractalPicture(page).scrollIntoViewIfNeeded()
     await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
+    await expect(magnification(page)).toHaveText('1.00x')
+    const before = await canvasPixels(page)
     await fractalPicture(page).click()
     await expect(fractalPicture(page)).toHaveAccessibleName(/at 52 iterations/)
+    await expect(magnification(page)).toHaveText('1.42x')
+    await expect.poll(() => canvasPixels(page)).not.toBe(before)
     await page.getByRole('button', { name: 'Zoom out' }).click()
     await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
+    await expect(magnification(page)).toHaveText('1.00x')
+  })
+
+  test('a plain wheel over the fractal scrolls the page, and Control with the wheel zooms', async ({ page }) => {
+    await open(page, '/project/fract-ol')
+    await fractalPicture(page).scrollIntoViewIfNeeded()
+    const box = await fractalPicture(page).boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const top = await page.evaluate(() => window.scrollY)
+    await page.mouse.wheel(0, 100)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(top)
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
+    const moved = await fractalPicture(page).boundingBox()
+    await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height / 2)
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -100)
+    await page.keyboard.up('Control')
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 52 iterations/)
+  })
+
+  test('arrow keys on the focused fractal pan the view', async ({ page }) => {
+    await open(page, '/project/fract-ol')
+    await fractalPicture(page).focus()
+    const centre = page.getByText(/^centre /)
+    const before = await centre.textContent()
+    await page.keyboard.press('ArrowRight')
+    await expect(centre).not.toHaveText(before)
+    await expect(magnification(page)).toHaveText('1.00x')
   })
 
   test('the terminal answers typed commands', async ({ page }) => {

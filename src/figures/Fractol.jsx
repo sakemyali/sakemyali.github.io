@@ -3,7 +3,7 @@ import { reducedMotion, usePixelCanvas } from '../lib/pixel.js';
 import { useStillRepaint } from './useStillRepaint.js';
 import { autoNotch, autoState } from './fractol/auto.js';
 import { createRaster, paintFractal } from './fractol/paint.js';
-import { launchState, zoomState } from './fractol/view.js';
+import { PAN_KEYS, launchState, panState, zoomState } from './fractol/view.js';
 import { SetPanel } from './fractol/SetPanel.jsx';
 
 const CELLS = { hero: 8, card: 6, row: 5 };
@@ -24,6 +24,7 @@ function useWheelZoom(ref, zoom) {
     const canvas = ref.current;
     if (!canvas) return undefined;
     const onWheel = (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       travel.current += event.deltaMode === 1 ? event.deltaY * LINE_PIXELS : event.deltaY;
       if (Math.abs(travel.current) < NOTCH_PIXELS) return;
@@ -39,8 +40,8 @@ function useWheelZoom(ref, zoom) {
 function Caption({ limit }) {
   return (
     <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line pt-3">
-      <span className="label text-ink-soft">Scroll or click to zoom · 1.42x a notch · {limit} iterations</span>
-      <span className="font-mono text-xs leading-relaxed text-ink-soft">Each notch in adds 10 iterations and each notch out takes 10 off, between 42 and 4200. Ink cells reached the limit, orange cells escaped beside an ink cell, and greys darken as the escape count rises.</span>
+      <span className="label text-ink-soft">Click, or ⌘/Ctrl + scroll, to zoom · arrow keys pan · 1.42x a notch · <output aria-label="Iteration limit">{limit}</output> iterations</span>
+      <span className="font-mono text-xs leading-relaxed text-ink-soft">Each notch in adds 10 iterations and each notch out takes 10 off, never below 42. From the launch view, zoom stops 81 notches in and 8 notches out. Ink cells reached the limit, orange cells escaped beside an ink cell, and greys darken as the escape count rises.</span>
     </figcaption>
   );
 }
@@ -70,6 +71,12 @@ function Explorer() {
   const zoom = useCallback((fx, fy, direction) => setState((current) => zoomState(current, fx, fy, direction)), []);
   useWheelZoom(ref, zoom);
 
+  const pan = (event) => {
+    const step = PAN_KEYS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    setState((current) => panState(current, ...step));
+  };
   const click = (event) => zoom(...pointerFraction(event.currentTarget, event.clientX, event.clientY), 1);
   const choose = (next) => {
     setSet(next);
@@ -82,10 +89,12 @@ function Explorer() {
         <canvas
           ref={ref}
           role="img"
-          aria-label={`${SET_NAMES[set]} drawn by escape time at ${state.limit} iterations. Scroll or click to zoom in at the pointer.`}
-          className="block w-full cursor-zoom-in"
+          aria-label={`${SET_NAMES[set]} drawn by escape time at ${state.limit} iterations. Click, or hold Command or Control and scroll, to zoom at the pointer. Arrow keys pan.`}
+          tabIndex={0}
+          className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-ink"
           style={{ aspectRatio: '1', touchAction: 'manipulation' }}
           onClick={click}
+          onKeyDown={pan}
         />
         <SetPanel set={set} state={state} onSet={choose} onZoom={(direction) => zoom(0.5, 0.5, direction)} onReset={() => setState(launchState())} />
       </div>
