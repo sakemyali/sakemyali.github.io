@@ -129,7 +129,7 @@ test.describe('figures', () => {
   test('the terminal answers typed commands', async ({ page }) => {
     await open(page, '/project/japonette')
     await runCommand(page, 'login')
-    await expect(terminalLog(page)).toContainText('Sample login: fictional-pixel')
+    await expect(terminalLog(page)).toContainText('logged in as mosakura')
     await runCommand(page, 'campus list')
     await expect(terminalLog(page)).toContainText('Sample Campus')
   })
