@@ -417,8 +417,7 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
 [data-build^="fill"] [data-typed] .reveal-char,
 [data-typed][data-build^="fill"] .reveal-char,
 [data-build="fill-skip"] .reveal-char,
-[data-build="fill-skip"] .intro-nav,
-.intro-name[data-build="fill-skip"] {
+[data-build="fill-skip"] .intro-nav {
   animation: none;
 }
 
@@ -434,23 +433,10 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
   }
 }
 
-[data-build^="fill"] .intro-name,
-.intro-name[data-build^="fill"] {
-  animation:
-    reveal-fade 0.5s linear both,
-    intro-name 0.5s var(--cubic-out) both;
-}
-
 [data-build^="fill"] .intro-nav {
   animation:
     reveal-fade 0.4s linear calc(0.2s * var(--n)) both,
     intro-nav 0.5s var(--cubic-out) calc(0.2s * var(--n)) both;
-}
-
-@keyframes intro-name {
-  from {
-    translate: -40px 0;
-  }
 }
 
 @keyframes intro-nav {

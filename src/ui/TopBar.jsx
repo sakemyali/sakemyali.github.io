@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { experience, person, posts, projects } from '../data/index.js'
+import { experience, posts, projects } from '../data/index.js'
 import { Plan } from './Plan.jsx'
 
 function isWorkActive(pathname, hash) {
@@ -21,10 +21,7 @@ export function TopBar() {
   const items = navItems(pathname, hash)
 
   return (
-    <Plan as="header" name="Top bar" data-topbar="" className="topbar wrap flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-between">
-      <Link to="/" data-part="Name" className="intro-name label text-ink">
-        {person.name}
-      </Link>
+    <Plan as="header" name="Top bar" data-topbar="" className="topbar wrap flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-end">
       <nav data-part="Menu" className="flex flex-wrap gap-x-6 gap-y-2 md:gap-8" aria-label="Main">
         {items.map((item, index) => (
           <Link

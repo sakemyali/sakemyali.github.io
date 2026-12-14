@@ -54,10 +54,6 @@ export function navLink(page, name) {
   return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${name}`) })
 }
 
-export function siteNameLink(page) {
-  return page.locator('[data-topbar]').getByRole('link', { name: person.name })
-}
-
 export async function runStarted(page) {
   await loaderCover(page).waitFor({ state: 'attached' })
   await page.locator('.tool-strip[data-open]').waitFor({ state: 'attached' })

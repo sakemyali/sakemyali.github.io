@@ -7,7 +7,6 @@ import {
   navLink,
   open,
   projectBySlug,
-  siteNameLink,
 } from './site.js'
 
 const LATER_ROW = projectBySlug('minishell')
@@ -125,18 +124,6 @@ test.describe('project rows', () => {
     await returnsToRow(page, LAST_ROW, '/#work')
     await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(before)
     await expectProofsOpen(page, LAST_ROW)
-  })
-
-  test('going Home through the site name starts Home at the top with the first row open', async ({ page }) => {
-    await open(page, '/')
-    await openRowByFocus(page, LATER_ROW)
-    await leaveThroughRow(page, LATER_ROW)
-    await siteNameLink(page).click()
-    await expect(page).toHaveURL('/')
-    await expect(heading(page)).toBeInViewport()
-    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
-    await expectProofsOpen(page, firstProject)
-    await expectProofsClosed(page, LATER_ROW)
   })
 
   test('"← Work" from a later row returns to that row, still open, where it was left', async ({ page }) => {
