@@ -273,6 +273,14 @@ describe('one ring over three sections', () => {
     expect(held.writing).toBeGreaterThan(0)
   })
 
+  test('a tap stays local and only a full charge reaches across the page', () => {
+    const grid = makeGrid()
+    const diagonal = Math.hypot(grid.width, grid.height)
+    expect(ringShape(grid, 0).reach).toBeLessThanOrEqual(12 * PITCH)
+    expect(ringShape(grid, 0.3).reach).toBeLessThan(diagonal / 4)
+    expect(ringShape(grid, 1).reach).toBeCloseTo(diagonal)
+  })
+
   test('the ring ends at its reach, a harder press reaches further, and everything clears', () => {
     expect(ringShape(makeGrid(), 1).reach).toBeGreaterThan(ringShape(makeGrid(), 0).reach)
     const { grid } = pressAcross(0)

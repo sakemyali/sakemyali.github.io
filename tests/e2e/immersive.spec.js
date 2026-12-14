@@ -18,6 +18,7 @@ import { expectHeroOffScreen, frames, heading, heroBottom, open } from './site.j
 
 const VIEWPORT = [0, 0, 1280, 800]
 const HOLD_FRAMES = 20
+const TEXT_HOLD_FRAMES = 60
 const FOOTPRINT_FRAMES = 40
 const MAP_SPACING = 3
 const FIELD_MARGIN = 18
@@ -235,7 +236,7 @@ test.describe('heat runs under text', () => {
     const rect = await heading(page).boundingBox()
     const text = litIn(page, boxOf(rect))
     expect(await text()).toBe(0)
-    await pressHoldRelease(page, { x: rect.x + rect.width + 30, y: rect.y + rect.height / 2 }, HOLD_FRAMES)
+    await pressHoldRelease(page, { x: rect.x + rect.width + 30, y: rect.y + rect.height / 2 }, TEXT_HOLD_FRAMES)
     await expect.poll(text).toBeGreaterThan(0.3 * rect.width * rect.height)
   })
 })

@@ -10,7 +10,7 @@ export function chargeAt(engine, now) {
 }
 
 export function explodeAt(engine, point, charge) {
-  engine.grid.shake = 4 + 16 * charge
+  engine.grid.shake = 1 + 19 * charge
   fireRing(engine.grid, point, charge)
 }
 

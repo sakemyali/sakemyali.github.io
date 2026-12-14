@@ -6,11 +6,12 @@ import { ruleForZone } from '../zones.js'
 const SPEED = 1.2
 const TOUCH = 0.25
 const EDGE = 3
+const TAP_REACH = 12 * PITCH
 
 export function ringShape(grid, charge) {
   const diagonal = Math.hypot(grid.width, grid.height)
   return {
-    reach: (0.3 + 0.7 * charge) * diagonal,
+    reach: TAP_REACH + (diagonal - TAP_REACH) * charge * charge,
     speed: SPEED * diagonal,
     sigma: PITCH * (3 + 5 * charge),
     power: 0.8 + 0.5 * charge,
