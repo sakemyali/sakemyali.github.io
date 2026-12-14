@@ -103,6 +103,26 @@ test.describe('text selection and the grid press', () => {
     expect(await litAround(page, BACKGROUND_X, gap)).toBeGreaterThan(100)
   })
 
+  test('the second click of a double click on empty background explodes too', async ({ page }) => {
+    const { gap } = await showParagraphAndCode(page)
+    await page.mouse.move(BACKGROUND_X, gap)
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    expect(await selectedText(page)).toBe('')
+    expect(await litAround(page, BACKGROUND_X, gap)).toBeGreaterThan(100)
+  })
+
+  test('a double click in a gap that drags into a paragraph selects words and sets off nothing', async ({ page }) => {
+    const { first, line, gap } = await showParagraphAndCode(page)
+    await click(page, first.x + 300, gap)
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.move(first.x + 5, line, { steps: 15 })
+    await page.mouse.up({ clickCount: 2 })
+    await frames(page, 60)
+    expect((await selectedText(page)).trim().length).toBeGreaterThan(10)
+    expect(await litBelow(page, first, gap)).toBe(0)
+  })
+
   test('clicking the gap between a paragraph and the code sample still explodes', async ({ page }) => {
     const { first, gap } = await showParagraphAndCode(page)
     await click(page, first.x + 300, gap)

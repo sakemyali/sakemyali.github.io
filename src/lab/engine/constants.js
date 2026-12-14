@@ -33,3 +33,4 @@ export const OVERLAY_BASE = HEAT_BASE + BANDS
 export const BAND_COUNT = OVERLAY_BASE + BEAD_COLOURS.length
 
 export const HEAT_FIELDS = ['heat', 'burn', 'keep']
+export const DRAG_PX = 4

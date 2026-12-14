@@ -1,7 +1,7 @@
 import { IDLE_MS } from '../idle/schedule.js'
 import { BRUSH_SKIP_SELECTOR, DESTROYED, MODAL_SELECTOR, WAIT_ATTRIBUTE } from './constants.js'
 import { handleVisibility, wake } from './loop.js'
-import { beginPress, cancelPress, cancelSelectingPress, releasePress } from './press.js'
+import { beginPress, cancelSelectingPress, markDoublePress, releasePress, trackPressMove } from './press.js'
 import { measure, watchWaits } from './regions.js'
 import { unwatchReducedMotion, watchReducedMotion } from './reducedMotion.js'
 import { isSkipArea } from './skip.js'
@@ -36,6 +36,7 @@ function handlePointerMove(engine, event) {
   engine.pointer.y = event.clientY
   engine.pointer.inside = true
   engine.pointer.skipped = isSkipArea(event.target, BRUSH_SKIP_SELECTOR)
+  trackPressMove(engine, event.clientX, event.clientY)
   markActive(engine)
   wake(engine)
 }
@@ -83,7 +84,7 @@ function handlePointerUp(engine, event, fire = true) {
 }
 
 function handleMouseDown(engine, event) {
-  if (event.detail >= 2 && cancelPress(engine)) wake(engine)
+  if (event.detail >= 2) markDoublePress(engine)
 }
 
 function handleSelectionChange(engine) {
