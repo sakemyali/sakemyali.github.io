@@ -126,6 +126,41 @@ test.describe('project rows', () => {
     await expectProofsOpen(page, LAST_ROW)
   })
 
+  test('Home in the top bar from a project page starts Home at the top with the first row open', async ({ page }) => {
+    await open(page, '/')
+    await openRowByFocus(page, LATER_ROW)
+    await leaveThroughRow(page, LATER_ROW)
+    await navLink(page, 'Home').click()
+    await expect(page).toHaveURL('/')
+    await expect(heading(page)).toBeInViewport()
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
+    await expectProofsOpen(page, firstProject)
+    await expectProofsClosed(page, LATER_ROW)
+  })
+
+  test('Home in the top bar on Home goes back to the top and clears the hash', async ({ page }) => {
+    await open(page, '/')
+    await navLink(page, 'Experience').click()
+    await expect(page).toHaveURL('/#experience')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBeGreaterThan(200)
+    await navLink(page, 'Home').focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
+    await expect(heading(page)).toBeInViewport()
+  })
+
+  test('a modified click on Home on Home does not jump to the top or clear the hash', async ({ page }) => {
+    await open(page, '/')
+    await navLink(page, 'Experience').click()
+    await expect(page).toHaveURL('/#experience')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBeGreaterThan(200)
+    const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
+    await navLink(page, 'Home').click({ modifiers: [modifier] })
+    await expect(page).toHaveURL('/#experience')
+    expect(await scrollY(page)).toBeGreaterThan(200)
+  })
+
   test('"← Work" from a later row returns to that row, still open, where it was left', async ({ page }) => {
     await open(page, '/')
     await openRowByFocus(page, LATER_ROW)
