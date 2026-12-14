@@ -18,6 +18,7 @@ import { expectHeroOffScreen, frames, heading, heroBottom, open } from './site.j
 
 const VIEWPORT = [0, 0, 1280, 800]
 const HOLD_FRAMES = 20
+const TEXT_HOLD_FRAMES = 60
 const FOOTPRINT_FRAMES = 40
 const MAP_SPACING = 3
 const FIELD_MARGIN = 18
@@ -108,11 +109,17 @@ async function releasePattern(context, selector, zone) {
   await bringToTop(page, `${selector} h2`, SECTION_PRESS.y)
   expect(await pointTarget(page, SECTION_PRESS)).toEqual({ zone, interactive: false })
   const fieldEdge = (await heroBottom(page)) + FIELD_MARGIN
+  const section = await page.locator(selector).boundingBox()
   const before = await litMap(page, MAP_SPACING)
   await page.mouse.click(SECTION_PRESS.x, SECTION_PRESS.y)
   const pattern = newlyLit(before, await litFootprint(page, MAP_SPACING, FOOTPRINT_FRAMES))
   await page.close()
-  return clearAbove(pattern, MAP_SPACING, VIEWPORT[2], fieldEdge)
+  return insideRows(clearAbove(pattern, MAP_SPACING, VIEWPORT[2], Math.max(fieldEdge, section.y)), section.y + section.height)
+}
+
+function insideRows(map, bottom) {
+  const perRow = Math.ceil(VIEWPORT[2] / MAP_SPACING)
+  return map.map((lit, index) => (Math.floor(index / perRow) * MAP_SPACING >= bottom ? 0 : lit))
 }
 
 function most(frames, key) {
@@ -229,13 +236,13 @@ test.describe('heat runs under text', () => {
     const rect = await heading(page).boundingBox()
     const text = litIn(page, boxOf(rect))
     expect(await text()).toBe(0)
-    await pressHoldRelease(page, { x: rect.x + rect.width + 30, y: rect.y + rect.height / 2 }, HOLD_FRAMES)
+    await pressHoldRelease(page, { x: rect.x + rect.width + 30, y: rect.y + rect.height / 2 }, TEXT_HOLD_FRAMES)
     await expect.poll(text).toBeGreaterThan(0.3 * rect.width * rect.height)
   })
 })
 
 test.describe('a release propagates by section', () => {
-  test('releases in work and experience light different patterns a moment later', async ({ context }) => {
+  test('releases in work and experience light different patterns inside their own sections a moment later', async ({ context }) => {
     const work = await releasePattern(context, '#work', 'work')
     const workAgain = await releasePattern(context, '#work', 'work')
     const experience = await releasePattern(context, '#experience', 'experience')

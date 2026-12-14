@@ -32,6 +32,10 @@ function litBelow(page, first, y) {
   return mostLitInFrames(page, [first.x - 80, y + BELOW, first.width + 160, SPREAD], WATCH_FRAMES)
 }
 
+function litAround(page, x, y) {
+  return mostLitInFrames(page, [x - SPREAD / 2, y - SPREAD / 2, SPREAD, SPREAD], WATCH_FRAMES)
+}
+
 function selectedText(page) {
   return page.evaluate(() => String(document.getSelection()))
 }
@@ -94,9 +98,9 @@ test.describe('text selection and the grid press', () => {
   })
 
   test('clicking empty background still explodes', async ({ page }) => {
-    const { first, gap } = await showParagraphAndCode(page)
+    const { gap } = await showParagraphAndCode(page)
     await click(page, BACKGROUND_X, gap)
-    expect(await litBelow(page, first, gap)).toBeGreaterThan(500)
+    expect(await litAround(page, BACKGROUND_X, gap)).toBeGreaterThan(100)
   })
 
   test('clicking the gap between a paragraph and the code sample still explodes', async ({ page }) => {
@@ -129,6 +133,6 @@ test.describe('text selection and the grid press', () => {
     const box = await blank.boundingBox()
     const point = { x: box.x + 2, y: box.y + box.height / 2 }
     await click(page, point.x, point.y)
-    expect(await litBelow(page, { x: point.x - 100, width: 400 }, point.y)).toBeGreaterThan(500)
+    expect(await litAround(page, point.x, point.y)).toBeGreaterThan(100)
   })
 })

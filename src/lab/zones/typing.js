@@ -1,47 +1,19 @@
-import { PITCH } from '../engine/constants.js'
-import { cellEntry, HOT, playSchedule } from './schedule.js'
+import { noise } from '../engine/grid.js'
+import { HOT } from './schedule.js'
 
-const CHAR_TIME = 0.016
-const RETURN_TIME = 0.09
 const LINE_GAP = 2
+const CHAR_HOLD = 0.012
 
-function wordLength() {
-  return 2 + Math.floor(Math.random() * 6)
-}
-
-function typeLine(entries, line) {
-  let left = wordLength()
-  for (let offset = 0; offset < line.length; offset++) {
-    if (left === 0) {
-      left = wordLength()
-      continue
-    }
-    entries.push(cellEntry(line.col + offset, line.row, line.at + offset * CHAR_TIME, HOT, line.charge))
-    left--
-  }
-}
-
-function lineLength(width) {
-  return Math.round(width * (0.45 + 0.55 * Math.random()))
-}
-
-function fire(grid, x, y, charge) {
-  const entries = []
-  const col = Math.floor(x / PITCH)
-  const row = Math.floor(y / PITCH)
-  const lines = 3 + Math.round(6 * charge)
-  const width = 18 + Math.round(34 * charge)
-  let at = 0
-  for (let line = 0; line < lines; line++) {
-    const below = lineLength(width)
-    const above = line > 0 ? lineLength(width) : 0
-    typeLine(entries, { col, row: row + line * LINE_GAP, at, length: below, charge })
-    typeLine(entries, { col, row: row - line * LINE_GAP, at, length: above, charge })
-    at += Math.max(below, above) * CHAR_TIME + RETURN_TIME
-  }
-  playSchedule(grid, entries)
+function mark(wave, col, row) {
+  if ((row - wave.row) % LINE_GAP !== 0 || col < wave.col) return 0
+  const length = 18 + Math.floor(noise(row, 3.1) * 40)
+  if (col - wave.col > length || noise(col * 0.9, row * 1.7) < 0.17) return 0
+  return HOT
 }
 
 export const typing = {
-  fire,
+  glow: 0.3,
+  peak: 1,
+  mark,
+  hold: (wave, col) => 0.35 + (col - wave.col) * CHAR_HOLD,
 }
