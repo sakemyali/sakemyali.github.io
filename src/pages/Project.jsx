@@ -25,7 +25,7 @@ export default function Project() {
   }, [slug]);
 
   useEffect(() => {
-    if (project) document.title = `${project.title} · Moulay Ali`;
+    if (project) document.title = `${project.title} · Ali Sakurai El Idrissi`;
   }, [project]);
 
   if (!project) return <NotFound />;

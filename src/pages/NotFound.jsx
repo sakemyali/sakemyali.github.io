@@ -3,7 +3,7 @@ import { Plan, Notch, Footer } from "../ui";
 
 export default function NotFound() {
   useEffect(() => {
-    document.title = "Not found · Moulay Ali";
+    document.title = "Not found · Ali Sakurai El Idrissi";
   }, []);
   return (
     <>
