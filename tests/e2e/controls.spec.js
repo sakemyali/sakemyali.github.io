@@ -3,8 +3,8 @@ import { ROUTES, open } from './site.js'
 
 const SPENT_PATHS = 10
 const RESTART_MS = 1_000
-const STARTING_RAINFALL = 180
-const DRY_RAINFALL = 60
+const LAUNCH_LIMIT = 42
+const LIMIT_STEP = 10
 
 function monteCarloLabel(page) {
   return page.getByText(/^Monte Carlo, \d+ of \d+ paths$/)
@@ -19,8 +19,12 @@ function readoutValue(page, term) {
   return page.locator('dl div').filter({ has: page.locator('dt', { hasText: term }) }).locator('dd')
 }
 
-function erosionEstimate(page) {
-  return page.locator('output[aria-live="polite"]')
+function fractalPicture(page) {
+  return page.getByRole('img', { name: /drawn by escape time at \d+ iterations/ })
+}
+
+function iterationLimit(page) {
+  return page.locator('figure').filter({ has: fractalPicture(page) }).locator('output[aria-live="polite"]')
 }
 
 async function choose(page, name) {
@@ -52,12 +56,13 @@ test.describe('presets', () => {
     await expect.poll(() => finishedPaths(page)).toBeGreaterThan(0)
   })
 
-  test('a terrain preset changes the erosion estimate in proportion', async ({ page }) => {
-    await open(page, '/project/ichack26')
-    await erosionEstimate(page).scrollIntoViewIfNeeded()
-    const before = parseFloat(await erosionEstimate(page).textContent())
-    expect(before).toBeGreaterThan(0)
-    await choose(page, 'Rainfall: Dry')
-    await expect.poll(async () => parseFloat(await erosionEstimate(page).textContent())).toBeCloseTo((before * DRY_RAINFALL) / STARTING_RAINFALL, 1)
+  test('a fractal set preset draws that set from the launch view', async ({ page }) => {
+    await open(page, '/project/fract-ol')
+    await fractalPicture(page).scrollIntoViewIfNeeded()
+    await fractalPicture(page).click()
+    await expect(iterationLimit(page)).toHaveText(String(LAUNCH_LIMIT + LIMIT_STEP))
+    await choose(page, 'Set: Burning Ship')
+    await expect(fractalPicture(page)).toHaveAccessibleName(/^Burning Ship drawn by escape time/)
+    await expect(iterationLimit(page)).toHaveText(String(LAUNCH_LIMIT))
   })
 })

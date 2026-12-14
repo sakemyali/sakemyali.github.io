@@ -57,8 +57,8 @@ const LEAD_FRAMES = 1
 const SWITCH_ATTEMPTS = 3
 const CLEAR_WITHIN_FRAMES = 2
 
-function fieldCanvas(page) {
-  return page.getByRole('img', { name: /Draw a field by dragging/ })
+function sceneCanvas(page) {
+  return page.getByRole('img', { name: /Drag, or use the arrow keys, to move the light/ })
 }
 
 function boxOf(rect, margin = 0) {
@@ -203,10 +203,10 @@ async function wiggle(page, point) {
 }
 
 test.describe('figures own their gestures', () => {
-  test('a drag across the ichack field leaves the background at rest and starts no charge', async ({ page }) => {
-    await open(page, '/project/ichack26')
-    await fieldCanvas(page).scrollIntoViewIfNeeded()
-    const rect = await fieldCanvas(page).boundingBox()
+  test('a drag across the miniRT scene leaves the background at rest and starts no charge', async ({ page }) => {
+    await open(page, '/project/minirt')
+    await sceneCanvas(page).scrollIntoViewIfNeeded()
+    const rect = await sceneCanvas(page).boundingBox()
     const viewport = litIn(page, VIEWPORT)
     expect(await viewport()).toBe(0)
     await page.mouse.move(rect.x + 40, rect.y + 40)

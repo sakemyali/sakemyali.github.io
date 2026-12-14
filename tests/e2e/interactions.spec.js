@@ -3,15 +3,15 @@ import { expectProofsClosed, expectProofsOpen, firstProject, open, projectBySlug
 
 const OPTIONS = projectBySlug('options-pricing')
 const FIRST_ROW = firstProject
-const HOVER_ROW = projectBySlug('fyp')
-const FOCUS_ROW = projectBySlug('ichack26')
+const HOVER_ROW = projectBySlug('fract-ol')
+const FOCUS_ROW = projectBySlug('minishell')
 
 function firstCodeBlock(project) {
   return project.sections.flatMap((section) => section.blocks).find((block) => block.type === 'code')
 }
 
-function chainEntry(page, number) {
-  return page.getByRole('button', { name: new RegExp(`Entry ${number},`) })
+function fractalPicture(page) {
+  return page.getByRole('img', { name: /drawn by escape time at \d+ iterations/ })
 }
 
 function terminalInput(page) {
@@ -76,16 +76,14 @@ test.describe('project page', () => {
 })
 
 test.describe('figures', () => {
-  test('editing a hash-chain entry breaks the entries after it, and undo heals them', async ({ page }) => {
-    await open(page, '/project/fyp')
-    await chainEntry(page, 2).click()
-    await expect(chainEntry(page, 2)).toHaveAttribute('aria-pressed', 'true')
-    await expect(chainEntry(page, 2)).toHaveAccessibleName(/edited/)
-    await expect(chainEntry(page, 3)).toHaveAccessibleName(/check fails/)
-    await expect(chainEntry(page, 1)).toHaveAccessibleName(/check passes/)
-    await chainEntry(page, 2).click()
-    await expect(chainEntry(page, 2)).toHaveAttribute('aria-pressed', 'false')
-    await expect(chainEntry(page, 3)).toHaveAccessibleName(/check passes/)
+  test('a click on the fractal zooms in and adds 10 iterations, and Zoom out takes them back', async ({ page }) => {
+    await open(page, '/project/fract-ol')
+    await fractalPicture(page).scrollIntoViewIfNeeded()
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
+    await fractalPicture(page).click()
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 52 iterations/)
+    await page.getByRole('button', { name: 'Zoom out' }).click()
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
   })
 
   test('the terminal answers typed commands', async ({ page }) => {
