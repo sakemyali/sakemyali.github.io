@@ -6,7 +6,6 @@ import Heading from "./Heading.jsx";
 import WorkRow from "./WorkRow.jsx";
 import useOpenRow from "./useOpenRow.js";
 import { WORK_COLS } from "./layout.js";
-import { inWords } from "./words.js";
 
 export default function Work({ still = false }) {
   const { key, state } = useLocation();
@@ -15,7 +14,7 @@ export default function Work({ still = false }) {
 
   return (
     <div>
-      <Heading title="Work" note={`${inWords(projects.length)} projects, strongest first.`} />
+      <Heading title="Work" />
       <div className={`label mt-10 hidden pb-3 text-ink-faint lg:grid ${WORK_COLS}`}>
         <span>No.</span>
         <span>Project</span>
