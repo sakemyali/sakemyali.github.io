@@ -57,7 +57,7 @@ export default function OptionsPaths({ size = "hero" }) {
       {canvas}
       <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line pt-3">
         <span className="font-mono text-xs leading-relaxed text-ink-soft">
-          Fig. 01. {spec.paths} seeded GBM paths, {spec.workers} at a time, with S₀ {SPOT}, T {MATURITY}, r {RATE.toFixed(2)}. The estimate and its standard error update as each path finishes, with Black–Scholes beside it for comparison, and your pointer acts as a barrier, so any path that touches it is knocked out and left out of the estimate.
+          Fig. 01. {spec.paths} seeded GBM paths, {spec.workers} at a time, with S₀ {SPOT}, T {MATURITY}, r {RATE.toFixed(2)}. The estimate and its standard error update as each path finishes, with Black–Scholes beside it for comparison.
         </span>
         <span className="label flex items-center gap-3 text-ink-soft">
           Volatility σ

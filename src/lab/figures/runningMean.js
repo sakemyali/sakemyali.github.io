@@ -1,7 +1,7 @@
 import { drawnColumns, rowOf } from './pathSet.js'
 
 function isCounted(path, col) {
-  return !path.knocked && col < drawnColumns(path)
+  return col < drawnColumns(path)
 }
 
 function meanRowAt(set, col) {

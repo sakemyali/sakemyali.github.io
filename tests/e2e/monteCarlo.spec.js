@@ -96,15 +96,14 @@ test.describe('Monte Carlo figure', () => {
     expect(counts.every((count, index) => index === 0 || count > counts[index - 1])).toBe(true)
   })
 
-  test('the pointer resting on the start of the paths knocks them out', async ({ page }) => {
+  test('the pointer resting on the start of the paths changes nothing and every path finishes', async ({ page }) => {
     await showFigure(page)
     await nextReset(page)
     const row = await waitForStartCell(page)
     const rect = await figure(page).boundingBox()
     await page.mouse.move(rect.x + CELL / 2, rect.y + row * CELL + CELL / 2)
     const counts = await watchCounts(page, { fromReset: false, until: PATH_COUNT, window: SET_WINDOW_MS })
-    expect(counts[0]).toBe(0)
-    expect(Math.max(...counts)).toBeLessThan(PATH_COUNT)
+    expect(counts.at(-1)).toBe(PATH_COUNT)
   })
 
   test('moving the pointer up and down leaves the strike where it is', async ({ page }) => {

@@ -9,8 +9,6 @@ function createPath(logPrices, index, layout) {
     rows: logPrices.map((logPrice) => rowOf(logPrice, layout)),
     reached: 0,
     end: logPrices.length,
-    knocked: false,
-    knockedAge: 0,
   }
 }
 

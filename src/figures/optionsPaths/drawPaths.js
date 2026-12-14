@@ -1,14 +1,11 @@
 import { colours } from "../../lib/pixel.js";
 import { cellSpan, drawnColumns, stepSpan } from "../../lab/figures/pathSet.js";
-import { flareTone, isFlaring } from "../../lab/figures/knockOut.js";
 import { meanRows } from "../../lab/figures/runningMean.js";
 import { advanceSimulation, runningPaths } from "./simulation.js";
 import { isFinished, readSet, strikePrice, terminalPrice } from "./reading.js";
-import { paintBarrier, pointerHeat } from "./barrier.js";
 
 const FINISHED = "#DADAD4";
 const MAX_SECONDS = 0.1;
-const FLARE_COLOURS = [null, null, colours.mid, colours.dark, colours.accent];
 
 function elapsed(scene, time) {
   const seconds = scene.time === null ? 0 : time - scene.time;
@@ -27,20 +24,12 @@ function fillColumn(context, grid, col, span, colour) {
   }
 }
 
-function cellColour(path, col, colour) {
-  if (isFlaring(path, col)) return FLARE_COLOURS[flareTone(path)];
-  return colour;
-}
-
 function paintPath(context, grid, set, path, colour) {
-  for (let col = 0; col < drawnColumns(path); col++) {
-    const shade = cellColour(path, col, colour);
-    if (shade) fillColumn(context, grid, col, cellSpan(set, path, col), shade);
-  }
+  for (let col = 0; col < drawnColumns(path); col++) fillColumn(context, grid, col, cellSpan(set, path, col), colour);
 }
 
 function isDrawnBehind(set, path, running) {
-  return !running.includes(path) && (path.knocked || isFinished(set, path));
+  return !running.includes(path) && isFinished(set, path);
 }
 
 function paintMean(context, grid, set) {
@@ -77,10 +66,8 @@ export function drawPaths(context, frame, scene, run) {
   const grid = { cell: frame.cell, cols: frame.cols, rows: frame.rows };
   if (grid.cols < 2 || grid.rows < 2) return null;
   const { simulation } = scene;
-  const heatAt = pointerHeat(frame.pointer, grid, !run.still);
-  advanceSimulation(simulation, { grid, pathCount: run.pathCount, workers: run.workers, sigma: scene.sigma, still: run.still }, elapsed(scene, frame.time), heatAt);
+  advanceSimulation(simulation, { grid, pathCount: run.pathCount, workers: run.workers, sigma: scene.sigma, still: run.still }, elapsed(scene, frame.time));
   const strike = strikePrice(strikeRow(grid), simulation.set.layout);
   paintSet(context, grid, simulation, strike);
-  if (!run.still) paintBarrier(context, grid, frame.pointer, heatAt);
   return readSet(simulation.set, strike);
 }
