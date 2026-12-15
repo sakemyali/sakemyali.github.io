@@ -1,4 +1,4 @@
-import { Notch, Plan, Glitch } from "../../ui";
+import { Plan, Glitch } from "../../ui";
 import Meta from "./Meta.jsx";
 
 export default function Header({ project, morph }) {
@@ -12,11 +12,6 @@ export default function Header({ project, morph }) {
       </Plan>
       <Plan name="statement" className="mt-6 max-w-[620px]">
         <p className="text-[18px] leading-snug text-ink">{project.statement}</p>
-        {project.source && (
-          <div className="mt-6">
-            <Notch href={project.source}>View on GitHub ↗</Notch>
-          </div>
-        )}
       </Plan>
       <Plan name="meta" className="mt-10">
         <Meta project={project} />
