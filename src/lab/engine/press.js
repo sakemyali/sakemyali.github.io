@@ -1,6 +1,6 @@
 import { chargeHeat } from '../zones/charge.js'
 import { fireRing } from '../zones/front.js'
-import { HOLD_MS, MODAL_SELECTOR, SKIP_SELECTOR } from './constants.js'
+import { DRAG_PX, HOLD_MS, MODAL_SELECTOR, SKIP_SELECTOR } from './constants.js'
 import { scrollTop } from './grid.js'
 import { isSkipArea } from './skip.js'
 import { isOnText, sameMark, selectionMark } from './text.js'
@@ -30,6 +30,8 @@ export function beginPress(engine, event) {
   engine.press = {
     x: event.clientX,
     y: event.clientY + scrollTop(),
+    clientX: event.clientX,
+    clientY: event.clientY,
     at: performance.now(),
     selection: selectionMark(),
   }
@@ -47,11 +49,26 @@ export function selectionAppeared(press) {
   return Boolean(mark) && !sameMark(mark, press.selection)
 }
 
+export function markDoublePress(engine) {
+  if (engine.press) engine.press.double = true
+}
+
+export function trackPressMove(engine, x, y) {
+  const { press } = engine
+  if (press && Math.hypot(x - press.clientX, y - press.clientY) > DRAG_PX) press.moved = true
+}
+
+function isStrayWordSelection(press) {
+  return press.double && !press.moved && selectionAppeared(press)
+}
+
 export function cancelSelectingPress(engine) {
-  return Boolean(engine.press) && selectionAppeared(engine.press) && cancelPress(engine)
+  return Boolean(engine.press) && !engine.press.double && selectionAppeared(engine.press) && cancelPress(engine)
 }
 
 export function releasePress(engine, fire = true) {
-  if (fire && !document.querySelector(MODAL_SELECTOR) && !selectionAppeared(engine.press)) firePress(engine, chargeAt(engine, performance.now()))
+  const { press } = engine
+  if (fire && isStrayWordSelection(press)) document.getSelection().removeAllRanges()
+  if (fire && !document.querySelector(MODAL_SELECTOR) && !selectionAppeared(press)) firePress(engine, chargeAt(engine, performance.now()))
   engine.press = null
 }
