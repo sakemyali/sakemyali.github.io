@@ -1,9 +1,5 @@
 import { RUN_NOTCH } from './styles.js';
 
-export function CommandPreview({ line }) {
-  return <div className="mb-3 truncate font-mono text-[11px]">$ {line}</div>;
-}
-
 export function CommandForm({ line, onChange, onRun }) {
   const handleSubmit = (event) => {
     event.preventDefault();

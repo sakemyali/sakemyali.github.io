@@ -20,12 +20,12 @@ function echo(args) {
   return { output: args.slice(index).join(' ') + (index ? '' : '\n') };
 }
 
-function cat(args, input) {
+function cat(args, input, files) {
   if (!args.length) return { output: input };
   let output = '';
   for (const arg of args) {
     if (arg === '-') output += input;
-    else if (Object.hasOwn(FILES, arg)) output += FILES[arg];
+    else if (Object.hasOwn(files, arg)) output += files[arg];
     else return { output, error: `cat: ${arg}: No such file or directory` };
   }
   return { output };
@@ -62,8 +62,8 @@ function translate(args, input) {
 
 const COMMANDS = { echo, cat, wc: wordCount, rev: reverseLines, tr: translate };
 
-export function runCommand(words, input) {
+export function runCommand(words, input, files = FILES) {
   const [name, ...args] = words;
   if (!Object.hasOwn(COMMANDS, name)) return { output: '', error: `minishell: ${name}: command not found` };
-  return COMMANDS[name](args, input);
+  return COMMANDS[name](args, input, files);
 }
