@@ -34,7 +34,8 @@ export function childText(child) {
 export function describeRun(run) {
   const quiet = quietMessage(run);
   if (quiet) return quiet;
+  if (!run.forks && run.parent.argv[0] === 'exit') return `exit is a built-in on its own, so the shell runs it without a fork. It sets $? to ${run.status} and the shell ends, and the shell's own exit status is 0.`;
   if (!run.forks) return `${run.parent.argv[0]} is a built-in on its own, so the shell runs it without a fork. Its cwd is now ${run.after.cwd} and $? is ${run.status}.`;
-  const statuses = run.children.map((child) => `pid ${child.pid} ${child.argv[0] ?? ''} exits ${child.status}`).join(', ');
+  const statuses = run.children.map((child) => ['pid', child.pid, child.argv[0], 'exits', child.status].filter((part) => part !== undefined && part !== '').join(' ')).join(', ');
   return `The shell forks ${run.children.length === 1 ? 'one child' : `${run.children.length} children`}: ${statuses}. Only the last status reaches the shell, so $? is ${run.status}. The shell's cwd stays ${run.after.cwd}.`;
 }

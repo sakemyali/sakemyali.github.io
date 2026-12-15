@@ -120,6 +120,14 @@ test.describe('trail switch', () => {
     await expectTrailAndPressLight(page)
   })
 
+  test('the hero hint about the trail hides while the trail is off', async ({ page }) => {
+    await open(page, '/')
+    const hint = page.locator('.trail-hint')
+    await expect(hint).toBeVisible()
+    await turn(page, false)
+    await expect(hint).toBeHidden()
+  })
+
   test('the choice carries to other pages', async ({ page }) => {
     await open(page, '/no-such-page')
     await turn(page, false)

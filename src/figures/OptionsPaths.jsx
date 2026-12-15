@@ -45,7 +45,7 @@ export default function OptionsPaths({ size = "hero" }) {
       ref={ref}
       role="img"
       aria-label={`${spec.paths} price paths simulated ${spec.workers} at a time from one start; paths that finish above the strike end on an accent cell`}
-      className="block w-full touch-none"
+      className="block w-full"
       style={{ aspectRatio: RATIO }}
     />
   );

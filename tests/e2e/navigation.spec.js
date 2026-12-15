@@ -207,6 +207,20 @@ test.describe('top bar', () => {
   }
 })
 
+test.describe('top bar current page', () => {
+  test('Home is current at the top of Home, and Work only on its section and on project pages', async ({ page }) => {
+    await open(page, '/')
+    await expect(navLink(page, 'Home')).toHaveAttribute('aria-current', 'page')
+    await expect(navLink(page, 'Work')).not.toHaveAttribute('aria-current', 'page')
+    await navLink(page, 'Work').click()
+    await expect(page).toHaveURL('/#work')
+    await expect(navLink(page, 'Work')).toHaveAttribute('aria-current', 'page')
+    await expect(navLink(page, 'Home')).not.toHaveAttribute('aria-current', 'page')
+    await open(page, `/project/${LATER_ROW.slug}`)
+    await expect(navLink(page, 'Work')).toHaveAttribute('aria-current', 'page')
+  })
+})
+
 test.describe('top bar with reduced motion', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })

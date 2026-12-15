@@ -5,13 +5,12 @@ import { TrailSwitch } from './TrailSwitch.jsx'
 import { useTopbarReveal } from './useTopbarReveal.js'
 
 function isWorkActive(pathname, hash) {
-  if (pathname.startsWith('/project/')) return true
-  return pathname === '/' && hash !== '#experience' && hash !== '#contact'
+  return pathname.startsWith('/project/') || (pathname === '/' && hash === '#work')
 }
 
 function navItems(pathname, hash) {
   return [
-    { label: 'Home', to: '/' },
+    { label: 'Home', to: '/', active: pathname === '/' && !hash },
     { label: 'Work', to: '/#work', count: projects.length, active: isWorkActive(pathname, hash) },
     { label: 'Writing', to: '/writing', count: posts.length, active: pathname.startsWith('/writing') },
     { label: 'Experience', to: '/#experience', count: experience.length, active: pathname === '/' && hash === '#experience' },

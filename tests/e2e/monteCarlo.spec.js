@@ -106,6 +106,11 @@ test.describe('Monte Carlo figure', () => {
     expect(counts.at(-1)).toBe(PATH_COUNT)
   })
 
+  test('the figure leaves touch scrolling to the page', async ({ page }) => {
+    await showFigure(page)
+    await expect(figure(page)).not.toHaveCSS('touch-action', 'none')
+  })
+
   test('moving the pointer up and down leaves the strike where it is', async ({ page }) => {
     await showFigure(page)
     const strike = page.getByText('Strike', { exact: true }).locator('xpath=following-sibling::dd')
