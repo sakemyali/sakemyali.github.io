@@ -7,6 +7,7 @@ const SPEED = 1.2
 const TOUCH = 0.25
 const EDGE = 3
 const TAP_REACH = 12 * PITCH
+const STRIDE = 0.5
 
 export function ringShape(grid, charge) {
   const diagonal = Math.hypot(grid.width, grid.height)
@@ -81,8 +82,7 @@ function passRow(grid, wave, ring, row, cell) {
   }
 }
 
-export function stepRing(wave, grid, dt) {
-  if (wave.levels.length !== grid.tileCount) return false
+function advanceRing(wave, grid, dt) {
   wave.age += dt
   const radius = wave.age * wave.speed
   if (radius > wave.reach + EDGE * wave.sigma) return false
@@ -95,6 +95,13 @@ export function stepRing(wave, grid, dt) {
   const first = Math.max(grid.base, Math.floor((wave.y - ring.outer) / PITCH))
   const last = Math.min(grid.base + grid.rows - 1, Math.floor((wave.y + ring.outer) / PITCH))
   for (let row = first; row <= last; row++) passRow(grid, wave, ring, row, wave.cell)
+  return true
+}
+
+export function stepRing(wave, grid, dt) {
+  if (wave.levels.length !== grid.tileCount) return false
+  const passes = Math.max(1, Math.ceil((dt * wave.speed) / (STRIDE * wave.sigma)))
+  for (let pass = 0; pass < passes; pass++) if (!advanceRing(wave, grid, dt / passes)) return false
   return true
 }
 
