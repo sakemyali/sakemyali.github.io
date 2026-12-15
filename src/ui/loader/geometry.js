@@ -48,3 +48,19 @@ function liveAnchor(el, doc, fx, fy, dx, dy) {
 export function fixedPoint(x, y) {
   return { doc: { x: x + window.scrollX, y: y + window.scrollY }, live: () => ({ x, y }) }
 }
+
+export function notchCorners(rect, step) {
+  const { left, top, right, bottom } = rect
+  const s = step
+  return [
+    [left + 2 * s, top], [right - 2 * s, top], [right - 2 * s, top + s], [right - s, top + s], [right - s, top + 2 * s], [right, top + 2 * s],
+    [right, bottom - 2 * s], [right - s, bottom - 2 * s], [right - s, bottom - s], [right - 2 * s, bottom - s], [right - 2 * s, bottom], [left + 2 * s, bottom],
+    [left + 2 * s, bottom - s], [left + s, bottom - s], [left + s, bottom - 2 * s], [left, bottom - 2 * s], [left, top + 2 * s], [left + s, top + 2 * s],
+    [left + s, top + s], [left + 2 * s, top + s],
+  ]
+}
+
+export function notchStep(element) {
+  if (!element.classList.contains('notch')) return 0
+  return parseFloat(getComputedStyle(element).getPropertyValue('--s')) || 0
+}
