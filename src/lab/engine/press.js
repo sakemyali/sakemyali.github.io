@@ -4,6 +4,7 @@ import { DRAG_PX, HOLD_MS, MODAL_SELECTOR, SKIP_SELECTOR } from './constants.js'
 import { scrollTop } from './grid.js'
 import { isSkipArea } from './skip.js'
 import { isOnText, sameMark, selectionMark } from './text.js'
+import { isTrailOff } from './trail.js'
 
 export function chargeAt(engine, now) {
   return engine.press ? Math.min(1, (now - engine.press.at) / HOLD_MS) : 0
@@ -24,7 +25,7 @@ export function holdPress(engine, now, dt) {
 }
 
 export function beginPress(engine, event) {
-  if (event.button !== 0 || engine.grid.reduced) return false
+  if (event.button !== 0 || engine.grid.reduced || isTrailOff()) return false
   if (document.querySelector(MODAL_SELECTOR) || isSkipArea(event.target, SKIP_SELECTOR)) return false
   if (isOnText(event.clientX, event.clientY)) return false
   engine.press = {

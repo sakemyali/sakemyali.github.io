@@ -125,6 +125,63 @@
   .nav-link[aria-current="page"] {
     border-bottom-color: var(--ink);
   }
+
+  .trail-track {
+    position: relative;
+    display: inline-block;
+    width: 26px;
+    height: 14px;
+    border: 1px solid var(--ink);
+    background: var(--page);
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .trail-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 8px;
+    height: 8px;
+    background: var(--ink);
+    transition: translate 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+
+  .trail-switch[aria-checked="true"] .trail-track {
+    background: var(--ink);
+  }
+
+  .trail-switch[aria-checked="true"] .trail-knob {
+    translate: 12px 0;
+    background: var(--page);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trail-track,
+    .trail-knob {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .trail-track {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+
+    .trail-knob {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    .trail-switch[aria-checked="true"] .trail-track {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .trail-switch[aria-checked="true"] .trail-knob {
+      background: HighlightText;
+    }
+  }
 }
 
 .page-grid {
