@@ -82,7 +82,7 @@
 
   .notch {
     --s: 5px;
-    clip-path: polygon(
+    --notch-shape: polygon(
       calc(var(--s) * 2) 0, calc(100% - var(--s) * 2) 0, calc(100% - var(--s) * 2) var(--s),
       calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(var(--s) * 2), 100% calc(var(--s) * 2),
       100% calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s)),
@@ -91,6 +91,7 @@
       0 calc(100% - var(--s) * 2), 0 calc(var(--s) * 2), var(--s) calc(var(--s) * 2),
       var(--s) var(--s), calc(var(--s) * 2) var(--s), calc(var(--s) * 2) 0
     );
+    clip-path: var(--notch-shape);
     cursor: pointer;
     text-decoration: none;
     transition: background-color 200ms var(--ease-out);
@@ -478,6 +479,10 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
   transition:
     opacity 200ms ease-out,
     clip-path 200ms ease-out;
+}
+
+.notch[data-build] {
+  clip-path: var(--notch-shape);
 }
 
 .reveal-word {

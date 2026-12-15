@@ -1,6 +1,6 @@
 import { clamp, cubicInOut, cubicOut, fit, smoothstep } from '../../../lib/motion.js'
 import { ACCENT, INK, MONO, PAGE } from '../constants.js'
-import { isNear, rectOf } from '../geometry.js'
+import { isNear, notchCorners, notchStep, rectOf } from '../geometry.js'
 
 const TAG_HEIGHT = 18
 
@@ -101,6 +101,14 @@ function isTagSpotFree([sx, sy], tagWidth, placed) {
   return !placed.some((tag) => sx < tag.x + tag.w + 4 && sx + tagWidth + 4 > tag.x && sy < tag.y + tag.h + 2 && sy + TAG_HEIGHT + 2 > tag.y)
 }
 
+function outline(context, rect, step) {
+  if (!step) return context.rect(rect.left, rect.top, rect.width, rect.height)
+  const [first, ...rest] = notchCorners(rect, step)
+  context.moveTo(first[0], first[1])
+  for (const [x, y] of rest) context.lineTo(x, y)
+  context.closePath()
+}
+
 export function drawFlood(context, flood, t, height) {
   if (t < flood.t0 || !flood.el.isConnected) return
   const alpha = flood.alpha * (1 - smoothstep(flood.out, flood.out + 0.35, t))
@@ -112,7 +120,8 @@ export function drawFlood(context, flood, t, height) {
   const reach = Math.hypot(Math.max(cx - rect.left, rect.right - cx), Math.max(cy - rect.top, rect.bottom - cy))
   context.save()
   context.beginPath()
-  context.rect(rect.left, rect.top, rect.width, rect.height)
+  flood.step ??= notchStep(flood.el)
+  outline(context, rect, flood.step)
   context.clip()
   context.globalAlpha = alpha
   context.fillStyle = flood.colour

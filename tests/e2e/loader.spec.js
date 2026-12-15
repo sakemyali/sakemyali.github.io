@@ -104,6 +104,17 @@ test.describe('first-load loader', () => {
   })
 })
 
+test.describe('notched buttons during the first load', () => {
+  test('a button keeps its notched shape while it is revealed', async ({ page }) => {
+    await goToFirstRun(page, '/project/minishell')
+    const shape = await page.waitForFunction(() => {
+      const button = document.querySelector('.notch[data-build^="fill"]')
+      return button ? getComputedStyle(button).clipPath : null
+    }, null, { timeout: NATURAL_END_MS, polling: 'raf' })
+    expect(await shape.jsonValue()).toMatch(/^polygon/)
+  })
+})
+
 test.describe('route loader', () => {
   test('a client navigation draws the route loader, then the page settles', async ({ page }) => {
     await open(page, '/')
