@@ -289,6 +289,20 @@ describe('one ring over three sections', () => {
     expect(grid.heat.every((heat) => heat === 0)).toBe(true)
   })
 
+  test('a slow frame rate leaves the same cells held as a fast one', () => {
+    function heldAfter(frame) {
+      const { grid, wave } = pressAcross(0)
+      for (let t = 0; t < 0.4; t += frame) grid.effects = grid.effects.filter((effect) => effect.step(grid, frame))
+      return wave.touched
+    }
+    const fast = heldAfter(FRAME)
+    const slow = heldAfter(0.05)
+    const either = fast.reduce((count, touched, i) => count + (touched || slow[i] ? 1 : 0), 0)
+    const both = fast.reduce((count, touched, i) => count + (touched && slow[i] ? 1 : 0), 0)
+    expect(either).toBeGreaterThan(50)
+    expect(both / either).toBeGreaterThan(0.97)
+  })
+
   test('a resized grid ends the ring', () => {
     const { grid } = pressAcross()
     grid.tileCount = 10
