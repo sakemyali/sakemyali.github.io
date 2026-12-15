@@ -4,8 +4,6 @@ function metaCells(project) {
   return [
     ["Author", sentenceCase(project.authorship)],
     ["Written in", project.langs.join(", ")],
-    ["Tests", project.testsDetail ?? project.tests],
-    ["Size", project.size],
     ["Source", project.source ? "Public" : "Private"],
   ];
 }
@@ -21,7 +19,7 @@ function MetaCell({ label, value }) {
 
 export default function Meta({ project }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 border-t-2 border-ink pt-4 md:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 border-t-2 border-ink pt-4 md:grid-cols-3">
       {metaCells(project).map(([label, value]) => (
         <MetaCell key={label} label={label} value={value} />
       ))}
