@@ -36,7 +36,7 @@ function argumentError({ command, arg, login }) {
 }
 
 function profile({ command, arg, options }) {
-  const name = command === 'me' ? 'fictional-pixel' : arg.toLowerCase();
+  const name = command === 'me' ? 'mosakura' : arg.toLowerCase();
   const person = PEOPLE[name];
   if (!person) return `user not found: ${name}\nSample logins: ${Object.keys(PEOPLE).join(', ')}`;
   const lines = [name, `location  ${person.host || '—'}`, 'campus    fictional-campus'];
@@ -53,7 +53,7 @@ function editFriends({ arg, login, session }) {
   if (arg === 'list') return reply(session, session.friends.join('\n') || 'Your watchlist is empty.');
   const name = login.toLowerCase();
   if (arg === 'remove') return removeFriend(session, name);
-  if (!PEOPLE[name]) return reply(session, `login not found on intra: ${name}\nUse a fictional sample login.`);
+  if (!PEOPLE[name]) return reply(session, `login not found on intra: ${name}\nUse a sample login.`);
   if (session.friends.includes(name)) return reply(session, `${name} is already in your friends list`);
   return reply(session, `+ added ${name}`, { friends: [...session.friends, name] });
 }
@@ -70,7 +70,7 @@ function logtime({ arg, options }) {
     if (options[key] && !isPositiveInteger(options[key])) return `error: --${key} must be a positive integer`;
   }
   if (arg && !PEOPLE[arg]) return `user not found: ${arg}`;
-  return `${arg || 'fictional-pixel'} · illustrative totals\nsample 01   84.0\nsample 02  112.5\nsample 03   96.0`;
+  return `${arg || 'mosakura'} · illustrative totals\nsample 01   84.0\nsample 02  112.5\nsample 03   96.0`;
 }
 
 function clusterView(arg, campus) {
@@ -106,7 +106,7 @@ function answerAtCampus({ command, arg, options, session }) {
 
 function answerCommand(request) {
   const { command, arg, session } = request;
-  if (command === 'login') return reply(session, '✓ Sample login: fictional-pixel', { loggedIn: true });
+  if (command === 'login') return reply(session, '✓ logged in as mosakura', { loggedIn: true });
   if (command === 'logout') return reply(session, '✓ Sample tokens removed', { loggedIn: false });
   if (command === 'uninstall') return reply(session, '✓ Sample state cleared', { loggedIn: false, campus: '', friends: [] });
   if (command === 'completion') return reply(session, completionScript(arg));

@@ -5,7 +5,7 @@ function Intro({ hero }) {
     <div className="text-white/60">
       <p>A CLI for the 42 API.</p>
       <p className="mt-2">Type help, me, campus or friends.</p>
-      {hero && <p className="mt-4 text-white/55">Sample logins: fictional-pixel, fictional-rook, fictional-fern.</p>}
+      {hero && <p className="mt-4 text-white/55">You are mosakura. Friends in the sample: fictional-rook, fictional-fern.</p>}
     </div>
   );
 }

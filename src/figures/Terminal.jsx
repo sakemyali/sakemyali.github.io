@@ -34,7 +34,7 @@ function useTypedCommand(row, hovered) {
 }
 
 function Header() {
-  return <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/20 pb-3 text-xs uppercase tracking-wider"><span>japonette / 42 API</span><span className="text-white/50">Fictional sample data</span></div>;
+  return <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/20 pb-3 text-xs uppercase tracking-wider"><span>japonette / 42 API</span><span className="text-white/50">Sample data</span></div>;
 }
 
 export default function Terminal({ size = 'hero' }) {
@@ -60,7 +60,7 @@ export default function Terminal({ size = 'hero' }) {
           <CommandPrompt history={history} onRun={run} />
         </>}
       </div>
-      {size === 'hero' && <figcaption className="label mt-4 flex flex-wrap justify-between gap-2 text-ink-soft"><span>Type a command</span><span>Fictional sample data · local simulation</span></figcaption>}
+      {size === 'hero' && <figcaption className="label mt-4 flex flex-wrap justify-between gap-2 text-ink-soft"><span>Type a command</span><span>Sample data · local simulation</span></figcaption>}
     </figure>
   );
 }

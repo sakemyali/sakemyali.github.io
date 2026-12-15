@@ -1,5 +1,5 @@
 export const PEOPLE = {
-  'fictional-pixel': { host: 'c1r2p3', level: '6.42', wallet: 42 },
+  mosakura: { host: 'c1r2p3', level: '6.42', wallet: 42 },
   'fictional-rook': { host: 'c1r3p2', level: '4.21', wallet: 21 },
   'fictional-fern': { host: null, level: '8.14', wallet: 64 },
 };
