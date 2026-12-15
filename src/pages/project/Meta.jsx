@@ -1,12 +1,4 @@
 import { Notch } from "../../ui";
-import { sentenceCase } from "../shared/format.js";
-
-function metaCells(project) {
-  return [
-    ["Author", sentenceCase(project.authorship)],
-    ["Written in", project.langs.join(", ")],
-  ];
-}
 
 function MetaCell({ label, value }) {
   return (
@@ -31,10 +23,8 @@ function SourceCell({ source }) {
 
 export default function Meta({ project }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 border-t-2 border-ink pt-4 md:grid-cols-3">
-      {metaCells(project).map(([label, value]) => (
-        <MetaCell key={label} label={label} value={value} />
-      ))}
+    <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-6 border-t-2 border-ink pt-4">
+      <MetaCell label="Written in" value={project.langs.join(", ")} />
       <SourceCell source={project.source} />
     </dl>
   );
