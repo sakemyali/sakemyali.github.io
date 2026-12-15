@@ -9,8 +9,6 @@ export const projects = [
     statement: "An options pricer in C++17, which is where I first met stochastic calculus, and I tried to give every tolerance in the tests a reason.",
     langs: ["C++17"],
     tests: "76 cases",
-    testsDetail: "76 cases in 18 files",
-    size: "3,329 lines",
     source: "https://github.com/sakemyali/options-pricing",
     proofs: [
       { file: "tests/test_mc_antithetic.cpp", claim: "Variance of the antithetic estimator measured across 40 seeds" },
@@ -90,8 +88,6 @@ export const projects = [
     statement: "A ray tracer in C with no maths or graphics library beyond libm and MiniLibX, and when a scene file is wrong it tells you which line and why.",
     langs: ["C"],
     tests: "77 cases",
-    testsDetail: "67 bad scenes, 5 CLI cases per build",
-    size: "3,024 lines",
     source: null,
     proofs: [
       { file: "src_bonus/render/cone_bonus.c", claim: "Cone quadratic with a linear fallback and range tests that reject NaN" },
@@ -181,8 +177,6 @@ export const projects = [
     statement: "A fractal viewer in C that zooms around the cursor and raises the iteration limit as it goes deeper.",
     langs: ["C"],
     tests: "—",
-    testsDetail: "None",
-    size: "725 lines",
     source: "https://github.com/sakemyali/fract-ol",
     proofs: [
       { file: "mouse_and_keys.c", claim: "Zoom by 1.42x that keeps the point under the cursor in place" },
@@ -267,8 +261,6 @@ export const projects = [
     statement: "A bash-like shell in C that I wrote with a teammate, which takes the line you type and turns it into running processes.",
     langs: ["C"],
     tests: "—",
-    testsDetail: "None",
-    size: "2,442 lines",
     source: "https://github.com/sakemyali/minishell",
     proofs: [
       { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
@@ -356,8 +348,6 @@ export const projects = [
     statement: "A command-line client for the 42 school API, where a Cloudflare Worker does the sign-in so the client secret never ships with the tool.",
     langs: ["TypeScript"],
     tests: "unit",
-    testsDetail: "39 cases in 8 files",
-    size: "About 2,150 lines + Worker",
     source: "https://github.com/sakemyali/japonette",
     proofs: [
       { file: "worker/src/index.ts", claim: "A Worker that holds the client secret and brokers the OAuth exchange" },

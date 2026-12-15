@@ -186,6 +186,18 @@ test.describe('project rows', () => {
   })
 })
 
+test.describe('project page source', () => {
+  test('a public project has a GitHub button to its repository and a private one has none', async ({ page }) => {
+    await open(page, `/project/${LATER_ROW.slug}`)
+    const button = page.getByRole('link', { name: 'View on GitHub' })
+    await expect(button).toHaveAttribute('href', LATER_ROW.source)
+    await expect(button).toHaveAttribute('target', '_blank')
+    await open(page, `/project/${projectBySlug('minirt').slug}`)
+    await expect(page.getByRole('link', { name: 'View on GitHub' })).toHaveCount(0)
+    await expect(page.getByText('Private', { exact: true })).toBeVisible()
+  })
+})
+
 test.describe('top bar', () => {
   for (const target of TARGETS) {
     test(`${target.name} reaches its section from another page`, async ({ page }) => {
