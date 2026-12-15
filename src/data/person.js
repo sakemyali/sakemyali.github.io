@@ -2,8 +2,6 @@ export const person = {
   name: "Ali Sakurai El Idrissi",
   headline: "ALI\nSAKURAI\nEL IDRISSI",
   role: "42 TOKYO · GEORGIA TECH M.S. CS",
-  statement:
-    "I like understanding the system underneath, and most of what I build comes from that, an options pricer in C++ or a ray tracer in C. Five of those projects are below.",
   email: "myali.sakurai.elidrissi@gmail.com",
   cv: "/cv.pdf",
   links: [
