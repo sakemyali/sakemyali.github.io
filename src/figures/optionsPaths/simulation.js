@@ -1,7 +1,6 @@
 import { seeded } from "../../lib/pixel.js";
 import { logPricePath } from "../../lab/figures/randomWalk.js";
 import { buildPathSet, completeSet } from "../../lab/figures/pathSet.js";
-import { contactColumn, coolKnocked, knockDrawnPaths, knockOut } from "../../lab/figures/knockOut.js";
 import { MATURITY, RATE } from "./pricing.js";
 
 const PATH_SECONDS = 0.6;
@@ -40,12 +39,6 @@ function startSet(simulation, run) {
   enterPhase(simulation, "compute");
 }
 
-function moveHead(set, path, heatAt) {
-  const col = path.reached;
-  if (contactColumn(set, path, heatAt, col, col + 1) >= 0) knockOut(path, col);
-  else path.reached++;
-}
-
 function takeJob(simulation, lane) {
   if (simulation.next >= simulation.set.paths.length) return false;
   lane.path = simulation.set.paths[simulation.next];
@@ -53,12 +46,12 @@ function takeJob(simulation, lane) {
   return true;
 }
 
-function advanceHead(set, lane, heatAt) {
-  if (!lane.path.knocked) moveHead(set, lane.path, heatAt);
-  if (lane.path.knocked || lane.path.reached >= set.cols) lane.path = null;
+function advanceHead(set, lane) {
+  lane.path.reached++;
+  if (lane.path.reached >= set.cols) lane.path = null;
 }
 
-function stepLane(simulation, lane, seconds, heatAt) {
+function stepLane(simulation, lane, seconds) {
   const columnSeconds = PATH_SECONDS / simulation.set.cols;
   lane.clock += seconds;
   while (lane.clock >= columnSeconds) {
@@ -67,7 +60,7 @@ function stepLane(simulation, lane, seconds, heatAt) {
       return;
     }
     lane.clock -= columnSeconds;
-    advanceHead(simulation.set, lane, heatAt);
+    advanceHead(simulation.set, lane);
   }
 }
 
@@ -75,8 +68,8 @@ function isDone(simulation) {
   return simulation.next >= simulation.set.paths.length && simulation.lanes.every((lane) => !lane.path);
 }
 
-function stepCompute(simulation, seconds, heatAt) {
-  for (const lane of simulation.lanes) stepLane(simulation, lane, seconds, heatAt);
+function stepCompute(simulation, seconds) {
+  for (const lane of simulation.lanes) stepLane(simulation, lane, seconds);
   if (isDone(simulation)) enterPhase(simulation, "hold");
 }
 
@@ -92,7 +85,7 @@ function holdComplete(simulation) {
   simulation.phase = "hold";
 }
 
-export function advanceSimulation(simulation, run, seconds, heatAt) {
+export function advanceSimulation(simulation, run, seconds) {
   const key = `${run.grid.cols}:${run.grid.rows}:${run.pathCount}:${run.workers}:${run.sigma}`;
   if (key !== simulation.key) {
     simulation.key = key;
@@ -102,9 +95,7 @@ export function advanceSimulation(simulation, run, seconds, heatAt) {
     holdComplete(simulation);
     return;
   }
-  knockDrawnPaths(simulation.set, heatAt);
-  coolKnocked(simulation.set, seconds);
-  if (simulation.phase === "compute") stepCompute(simulation, seconds, heatAt);
+  if (simulation.phase === "compute") stepCompute(simulation, seconds);
   else stepHold(simulation, seconds, run);
 }
 
