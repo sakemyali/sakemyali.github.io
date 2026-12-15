@@ -124,6 +124,8 @@ export function startRing(grid, point, charge, rects, rules) {
     age: 0,
   }
   grid.effects.push({ step: (current, dt) => stepRing(wave, current, dt) })
+  const own = ruleAt(wave, wave.row)
+  if (own.spawn) own.spawn(grid, wave, (row) => ruleAt(wave, row) === own)
   return wave
 }
 
