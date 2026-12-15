@@ -7,11 +7,10 @@ import {
   navLink,
   open,
   projectBySlug,
-  siteNameLink,
 } from './site.js'
 
-const LATER_ROW = projectBySlug('ichack26')
-const LAST_ROW = projectBySlug('minishell')
+const LATER_ROW = projectBySlug('minishell')
+const LAST_ROW = projectBySlug('japonette')
 const ROW_TOP = 150
 const SECTION_OFFSET = 96
 const MAX_TABS = 80
@@ -127,16 +126,39 @@ test.describe('project rows', () => {
     await expectProofsOpen(page, LAST_ROW)
   })
 
-  test('going Home through the site name starts Home at the top with the first row open', async ({ page }) => {
+  test('Home in the top bar from a project page starts Home at the top with the first row open', async ({ page }) => {
     await open(page, '/')
     await openRowByFocus(page, LATER_ROW)
     await leaveThroughRow(page, LATER_ROW)
-    await siteNameLink(page).click()
+    await navLink(page, 'Home').click()
     await expect(page).toHaveURL('/')
     await expect(heading(page)).toBeInViewport()
     await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
     await expectProofsOpen(page, firstProject)
     await expectProofsClosed(page, LATER_ROW)
+  })
+
+  test('Home in the top bar on Home goes back to the top and clears the hash', async ({ page }) => {
+    await open(page, '/')
+    await navLink(page, 'Experience').click()
+    await expect(page).toHaveURL('/#experience')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBeGreaterThan(200)
+    await navLink(page, 'Home').focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0)
+    await expect(heading(page)).toBeInViewport()
+  })
+
+  test('a modified click on Home on Home does not jump to the top or clear the hash', async ({ page }) => {
+    await open(page, '/')
+    await navLink(page, 'Experience').click()
+    await expect(page).toHaveURL('/#experience')
+    await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBeGreaterThan(200)
+    const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
+    await navLink(page, 'Home').click({ modifiers: [modifier] })
+    await expect(page).toHaveURL('/#experience')
+    expect(await scrollY(page)).toBeGreaterThan(200)
   })
 
   test('"← Work" from a later row returns to that row, still open, where it was left', async ({ page }) => {
@@ -164,6 +186,18 @@ test.describe('project rows', () => {
   })
 })
 
+test.describe('project page source', () => {
+  test('a public project has a GitHub button to its repository and a private one has none', async ({ page }) => {
+    await open(page, `/project/${LATER_ROW.slug}`)
+    const button = page.getByRole('link', { name: 'View on GitHub' })
+    await expect(button).toHaveAttribute('href', LATER_ROW.source)
+    await expect(button).toHaveAttribute('target', '_blank')
+    await open(page, `/project/${projectBySlug('minirt').slug}`)
+    await expect(page.getByRole('link', { name: 'View on GitHub' })).toHaveCount(0)
+    await expect(page.getByText('Private', { exact: true })).toBeVisible()
+  })
+})
+
 test.describe('top bar', () => {
   for (const target of TARGETS) {
     test(`${target.name} reaches its section from another page`, async ({ page }) => {
@@ -171,6 +205,20 @@ test.describe('top bar', () => {
       await reachesSection(page, target)
     })
   }
+})
+
+test.describe('top bar current page', () => {
+  test('Home is current at the top of Home, and Work only on its section and on project pages', async ({ page }) => {
+    await open(page, '/')
+    await expect(navLink(page, 'Home')).toHaveAttribute('aria-current', 'page')
+    await expect(navLink(page, 'Work')).not.toHaveAttribute('aria-current', 'page')
+    await navLink(page, 'Work').click()
+    await expect(page).toHaveURL('/#work')
+    await expect(navLink(page, 'Work')).toHaveAttribute('aria-current', 'page')
+    await expect(navLink(page, 'Home')).not.toHaveAttribute('aria-current', 'page')
+    await open(page, `/project/${LATER_ROW.slug}`)
+    await expect(navLink(page, 'Work')).toHaveAttribute('aria-current', 'page')
+  })
 })
 
 test.describe('top bar with reduced motion', () => {

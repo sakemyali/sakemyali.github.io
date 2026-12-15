@@ -10,7 +10,6 @@ const BAND_ABOVE = 100
 const BAND_BELOW = 130
 const AWAY = 100
 const NEAR = 60
-const BALL_CORE = 40
 const GAP_ROWS = 40
 const SPACING = 3
 const CORE_MIN = 8
@@ -32,7 +31,7 @@ export function poseBody(phase) {
 }
 
 export function idleFrames(page, point, { limit, quietFrames = 0, count = 0, afterReduced = 0, untilWindup = false }) {
-  const shape = { above: BAND_ABOVE, below: BAND_BELOW, away: AWAY, near: NEAR, ballCore: BALL_CORE, gapRows: GAP_ROWS, spacing: SPACING }
+  const shape = { above: BAND_ABOVE, below: BAND_BELOW, away: AWAY, near: NEAR, gapRows: GAP_ROWS, spacing: SPACING }
   return page.evaluate(
     ({ point, colours, shape, limit, slack, quietFrames, count, afterReduced, untilWindup, coreMin }) =>
       new Promise((done) => {
@@ -50,7 +49,7 @@ export function idleFrames(page, point, { limit, quietFrames = 0, count = 0, aft
         const guard = setTimeout(() => done({ frames: recorded, timedOut: true }), limit + slack)
         let seen = false
         let quiet = 0
-        const blank = () => ({ body: 0, bodyLeft: Infinity, bodyRight: -Infinity, bodyTop: Infinity, bodyBottom: -Infinity, blue: 0, core: 0, blueClose: 0, blueSpots: [], fireNear: 0, fireAway: 0, lit: 0, litAway: 0 })
+        const blank = () => ({ body: 0, bodyLeft: Infinity, bodyRight: -Infinity, bodyTop: Infinity, bodyBottom: -Infinity, blue: 0, core: 0, blueSpots: [], fireNear: 0, fireAway: 0, lit: 0, litAway: 0 })
         const tally = (counts, kind, x, y) => {
           const away = Math.abs(x - point.x) > shape.away
           counts.lit++
@@ -64,7 +63,6 @@ export function idleFrames(page, point, { limit, quietFrames = 0, count = 0, aft
           }
           if (kind === 'blue' || kind === 'core') {
             counts.blue++
-            if (Math.hypot(x - point.x, y - point.y) < shape.ballCore) counts.blueClose++
             if (Math.abs(y - point.y) <= shape.gapRows) counts.blueSpots.push(x)
           }
           if (kind === 'core') counts.core++

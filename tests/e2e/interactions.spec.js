@@ -3,30 +3,33 @@ import { expectProofsClosed, expectProofsOpen, firstProject, open, projectBySlug
 
 const OPTIONS = projectBySlug('options-pricing')
 const FIRST_ROW = firstProject
-const HOVER_ROW = projectBySlug('fyp')
-const FOCUS_ROW = projectBySlug('ichack26')
+const HOVER_ROW = projectBySlug('fract-ol')
+const FOCUS_ROW = projectBySlug('minishell')
 
 function firstCodeBlock(project) {
   return project.sections.flatMap((section) => section.blocks).find((block) => block.type === 'code')
 }
 
-function chainEntry(page, number) {
-  return page.getByRole('button', { name: new RegExp(`Entry ${number},`) })
+function fractalPicture(page) {
+  return page.getByRole('img', { name: /drawn by escape time at \d+ iterations/ })
 }
 
-function terminalInput(page) {
-  return page.getByRole('textbox', { name: 'Japonette command' })
+function magnification(page) {
+  return page.getByRole('status', { name: 'Zoom' })
 }
 
-function terminalLog(page) {
-  return page.getByRole('log', { name: 'Japonette command output' })
+function canvasPixels(page) {
+  return fractalPicture(page).evaluate((canvas) => canvas.toDataURL())
+}
+
+function japonetteResult(page) {
+  return page.getByRole('status', { name: 'Result' })
 }
 
 async function runCommand(page, command) {
-  await terminalInput(page).fill(command)
-  await terminalInput(page).press('Enter')
-  await expect(terminalLog(page)).toContainText(`$ ${command}`)
-  await expect(terminalInput(page)).toHaveValue('')
+  const preset = page.getByRole('button', { name: `Command: ${command}`, exact: true })
+  await preset.click()
+  await expect(preset).toHaveAttribute('aria-pressed', 'true')
 }
 
 function movesMade(dialog) {
@@ -76,24 +79,56 @@ test.describe('project page', () => {
 })
 
 test.describe('figures', () => {
-  test('editing a hash-chain entry breaks the entries after it, and undo heals them', async ({ page }) => {
-    await open(page, '/project/fyp')
-    await chainEntry(page, 2).click()
-    await expect(chainEntry(page, 2)).toHaveAttribute('aria-pressed', 'true')
-    await expect(chainEntry(page, 2)).toHaveAccessibleName(/edited/)
-    await expect(chainEntry(page, 3)).toHaveAccessibleName(/check fails/)
-    await expect(chainEntry(page, 1)).toHaveAccessibleName(/check passes/)
-    await chainEntry(page, 2).click()
-    await expect(chainEntry(page, 2)).toHaveAttribute('aria-pressed', 'false')
-    await expect(chainEntry(page, 3)).toHaveAccessibleName(/check passes/)
+  test('a click on the fractal zooms in, redraws and adds 10 iterations, and Zoom out takes them back', async ({ page }) => {
+    await open(page, '/project/fract-ol')
+    await fractalPicture(page).scrollIntoViewIfNeeded()
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
+    await expect(magnification(page)).toHaveText('1.00x')
+    const before = await canvasPixels(page)
+    await fractalPicture(page).click()
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 52 iterations/)
+    await expect(magnification(page)).toHaveText('1.42x')
+    await expect.poll(() => canvasPixels(page)).not.toBe(before)
+    await page.getByRole('button', { name: 'Zoom out' }).click()
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
+    await expect(magnification(page)).toHaveText('1.00x')
   })
 
-  test('the terminal answers typed commands', async ({ page }) => {
+  test('a plain wheel over the fractal scrolls the page, and Control with the wheel zooms', async ({ page }) => {
+    await open(page, '/project/fract-ol')
+    await fractalPicture(page).scrollIntoViewIfNeeded()
+    const box = await fractalPicture(page).boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const top = await page.evaluate(() => window.scrollY)
+    await page.mouse.wheel(0, 100)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(top)
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 42 iterations/)
+    const moved = await fractalPicture(page).boundingBox()
+    await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height / 2)
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -100)
+    await page.keyboard.up('Control')
+    await expect(fractalPicture(page)).toHaveAccessibleName(/at 52 iterations/)
+  })
+
+  test('arrow keys on the focused fractal pan the view', async ({ page }) => {
+    await open(page, '/project/fract-ol')
+    await fractalPicture(page).focus()
+    const centre = page.getByText(/^centre /)
+    const before = await centre.textContent()
+    await page.keyboard.press('ArrowRight')
+    await expect(centre).not.toHaveText(before)
+    await expect(magnification(page)).toHaveText('1.00x')
+  })
+
+  test('the japonette presets drive the cluster picture', async ({ page }) => {
     await open(page, '/project/japonette')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await runCommand(page, 'login')
-    await expect(terminalLog(page)).toContainText('Sample login: fictional-pixel')
-    await runCommand(page, 'campus list')
-    await expect(terminalLog(page)).toContainText('Sample Campus')
+    await expect(japonetteResult(page)).toHaveText('✓ logged in as mosakura')
+    await runCommand(page, 'campus')
+    await expect(japonetteResult(page)).toContainText('3 clusters')
+    await expect(page.getByRole('img', { name: /Three clusters of the sample campus/ })).toBeVisible()
   })
 
   test('play push_swap opens the player, Show me makes moves and Stop halts', async ({ page }) => {

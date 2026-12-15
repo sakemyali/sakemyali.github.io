@@ -1,6 +1,6 @@
 import { screenX, screenY } from '../engine/projection.js'
 import { BEAD, mirroredCol, runsOf } from './beads.js'
-import { FIGHTER_COLOURS } from './palette.js'
+import { BEAD_COLOURS } from './colours.js'
 
 function addRect(context, projection, x, y, beads) {
   const left = screenX(projection, x)
@@ -24,8 +24,8 @@ export function paintBeads(engine, projection) {
   const { sprites, particles } = engine.beads
   if (!sprites.length && !particles.length) return
   const { context } = engine
-  for (let tone = 1; tone <= FIGHTER_COLOURS.length; tone++) {
-    context.fillStyle = FIGHTER_COLOURS[tone - 1]
+  for (let tone = 1; tone <= BEAD_COLOURS.length; tone++) {
+    context.fillStyle = BEAD_COLOURS[tone - 1]
     context.beginPath()
     for (const sprite of sprites) addSprite(context, projection, sprite, tone)
     addParticles(context, projection, particles, tone)

@@ -1,9 +1,8 @@
 import { PITCH } from '../engine/constants.js'
-import { chargeHeat } from '../zones/charge.js'
 import { launchBall } from './ball.js'
 import { addGlow } from './glow.js'
-import { AUTO_CHARGE } from './levels.js'
 import { chargePoint, pointerPoint } from './place.js'
+import { heatTarget } from './target.js'
 
 const PHASES = {
   windup: { seconds: 0.65, next: 'throw' },
@@ -26,11 +25,10 @@ function enterPhase(engine, fighter, phase) {
 }
 
 function gatherCharge(engine, fighter, dt) {
-  const progress = fighter.phaseTime / PHASES.windup.seconds
+  const progress = Math.min(1, fighter.phaseTime / PHASES.windup.seconds)
   addGlow(engine, chargePoint(fighter), CHARGE_SIGMA + CHARGE_GROWTH * progress, 0.5 + 0.5 * progress, SINGLE_FRAME)
   if (engine.press) return
-  const pointer = pointerPoint(engine)
-  chargeHeat(engine.grid, pointer.x, pointer.y, AUTO_CHARGE * progress, dt)
+  heatTarget(engine.grid, pointerPoint(engine), progress, dt)
 }
 
 export function recoilOf(fighter) {

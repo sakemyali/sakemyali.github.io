@@ -1,8 +1,14 @@
+export const ME = 'mosakura';
+
 export const PEOPLE = {
-  'fictional-pixel': { host: 'c1r2p3', level: '6.42', wallet: 42 },
-  'fictional-rook': { host: 'c1r3p2', level: '4.21', wallet: 21 },
-  'fictional-fern': { host: null, level: '8.14', wallet: 64 },
+  mosakura: 'c1r2p3',
+  'fictional-rook': 'c1r3p2',
+  'fictional-fern': 'c2r4p7',
 };
+
+export const FRIENDS = ['fictional-rook', 'fictional-fern'];
+
+export const CAMPUS = 'sample campus';
 
 export const HELP = [
   ['login', 'Log into your 42 account via the browser.'],
@@ -23,15 +29,3 @@ export const HELP = [
   ['completion [shell]', 'Print a shell completion script (bash, zsh, or fish).'],
   ['uninstall [-y]', 'Wipe all local state (tokens, config, friends, campus cache).'],
 ];
-
-export const INITIAL_SESSION = { loggedIn: true, campus: 'fictional-campus', friends: ['fictional-rook', 'fictional-fern'] };
-
-export const ROOT_COMMANDS = ['login', 'logout', 'uninstall', 'me', 'user', 'campus', 'logtime', 'cluster', 'friends', 'completion'];
-
-export const CAMPUSES = ['fictional-campus', 'fictional-annex'];
-
-export const OPTION_ALIASES = { '-c': 'campus', '--campus': 'campus', '-n': 'limit', '--limit': 'limit', '-d': 'days', '--days': 'days', '-m': 'months', '--months': 'months', '--info': 'info', '-y': 'yes', '--yes': 'yes' };
-
-export const PERMITTED_OPTIONS = { campus: ['campus', 'limit'], cluster: ['campus'], friends: ['campus'], logtime: ['days', 'months'], me: ['info'], user: ['info'], uninstall: ['yes'] };
-
-export const ROW_COMMANDS = { idle: 'japonette friends', hovered: 'japonette me' };

@@ -9,11 +9,10 @@ const { experience, person, posts, projects } = data
 
 const ORDER = [
   'options-pricing',
-  'layered-security-bench',
-  'fyp',
-  'ichack26',
-  'japonette',
+  'minirt',
+  'fract-ol',
   'minishell',
+  'japonette',
 ]
 
 const SUSPENDED_BOUNDARY = /<!--\$[!?]-->/
@@ -53,7 +52,7 @@ function figureMarkup(html) {
 }
 
 describe('projects', () => {
-  test('six projects in the stated order, numbered in turn', () => {
+  test('five projects in the stated order, numbered in turn', () => {
     expect(projects.map((p) => p.slug)).toEqual(ORDER)
     expect(projects.map((p) => p.no)).toEqual(ORDER.map((_, k) => numbered(k)))
   })

@@ -17,7 +17,7 @@ export default function Article() {
   const index = posts.findIndex((post) => post.slug === slug);
   const post = posts[index];
   useEffect(() => {
-    if (post) document.title = `${post.title} · Moulay Ali`;
+    if (post) document.title = `${post.title} · Ali Sakurai El Idrissi`;
   }, [post]);
   if (!post) return <NotFound />;
 

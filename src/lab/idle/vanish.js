@@ -1,5 +1,4 @@
 import { BEAD, mirroredCol, runsOf } from './beads.js'
-import { SPRITE_WIDTH } from './sprites.js'
 
 const VANISH_SECONDS = 0.14
 const DENSITY = { from: 0.45, to: 0.12 }
@@ -14,7 +13,7 @@ function jitter(spread) {
 }
 
 function scatterRun(engine, ghost, run, density, spread) {
-  const start = mirroredCol(run.col, run.length, SPRITE_WIDTH, ghost.mirrored)
+  const start = mirroredCol(run.col, run.length, ghost.width, ghost.mirrored)
   for (let col = start; col < start + run.length; col++) {
     if (Math.random() >= density) continue
     engine.beads.particles.push({ x: ghost.x + col * BEAD + jitter(spread), y: ghost.y + run.row * BEAD + jitter(spread), tone: run.tone })
@@ -24,7 +23,7 @@ function scatterRun(engine, ghost, run, density, spread) {
 export function scatterSprite(engine, sprite, progress) {
   const density = between(DENSITY, progress)
   const spread = between(SPREAD, progress)
-  for (const run of runsOf(sprite.tones, SPRITE_WIDTH)) scatterRun(engine, sprite, run, density, spread)
+  for (const run of runsOf(sprite.tones, sprite.width)) scatterRun(engine, sprite, run, density, spread)
 }
 
 function stepVanish(engine, ghost, dt) {

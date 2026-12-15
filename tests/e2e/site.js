@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { person, projects } from '../../src/data/index.js'
 
-export const MISSING = 'This page does not exist.'
+export const MISSING = "I couldn't find this page."
 
 export const ROUTES = [
   { path: '/', heading: person.headline.split('\n')[0] },
@@ -52,10 +52,6 @@ export function heading(page) {
 
 export function navLink(page, name) {
   return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${name}`) })
-}
-
-export function siteNameLink(page) {
-  return page.locator('[data-topbar]').getByRole('link', { name: person.name })
 }
 
 export async function runStarted(page) {

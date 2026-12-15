@@ -6,6 +6,7 @@ import { holdPress } from './press.js'
 import { paintAmbient } from '../ambient/layer.js'
 import { stepIdle } from '../idle/schedule.js'
 import { stepTiles } from './step.js'
+import { isTrailOff } from './trail.js'
 
 function isVisible() {
   return document.visibilityState === 'visible'
@@ -17,7 +18,7 @@ function requestFrame(engine) {
 
 function brushes(engine) {
   const { pointer } = engine
-  return pointer.inside && !pointer.skipped && !engine.grid.reduced
+  return pointer.inside && !pointer.skipped && !engine.grid.reduced && !isTrailOff()
 }
 
 function keepsRunning(engine, active, live, fighting) {

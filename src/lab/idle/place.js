@@ -1,13 +1,12 @@
 import { PITCH } from '../engine/constants.js'
-import { chargeRadius } from '../zones/charge.js'
 import { BEAD, snap } from './beads.js'
-import { AUTO_CHARGE } from './levels.js'
 import { CHARGE_POINT, PALM_POINT, SPRITE_HEIGHT, SPRITE_WIDTH } from './sprites.js'
+import { TARGET_RADIUS } from './target.js'
 
 const WALK_SPEED = 55
 const WALK_DISTANCE = 8 * PITCH
 const REACH = 260
-const MIN_REACH = chargeRadius(AUTO_CHARGE) + PITCH
+const MIN_REACH = TARGET_RADIUS + PITCH
 const BEHIND_PALM = PALM_POINT.col * BEAD + PITCH
 
 function offsetFor(point, facing) {

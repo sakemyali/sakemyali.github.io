@@ -21,11 +21,18 @@ function externalLinkProps(href) {
   return { target: '_blank', rel: 'noreferrer' }
 }
 
-export function Notch({ as = 'button', href, to, onClick, size = 'md', tone = 'ink', children }) {
+function enterBoth(flicker, onPointerEnter) {
+  return (event) => {
+    flicker.onPointerEnter(event)
+    onPointerEnter?.(event)
+  }
+}
+
+export function Notch({ as = 'button', href, to, onClick, onPointerEnter, size = 'md', tone = 'ink', className: extraClassName, children, ...rest }) {
   const Tag = as
   const flicker = useFlicker()
-  const className = notchClassName(size, tone)
-  const events = { onPointerEnter: flicker.onPointerEnter, onPointerLeave: flicker.onPointerLeave, onClick }
+  const className = [notchClassName(size, tone), extraClassName].filter(Boolean).join(' ')
+  const events = { ...rest, onPointerEnter: enterBoth(flicker, onPointerEnter), onPointerLeave: flicker.onPointerLeave, onClick }
   const inner = (
     <>
       <canvas ref={flicker.ref} aria-hidden="true" className="notch-cells" />

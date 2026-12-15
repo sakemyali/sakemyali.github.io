@@ -1,13 +1,4 @@
-import { sentenceCase } from "../shared/format.js";
-
-function metaCells(project) {
-  return [
-    ["Author", sentenceCase(project.authorship)],
-    ["Written in", project.langs.join(", ")],
-    ["Tests", project.testsDetail ?? project.tests],
-    ["Size", project.size],
-  ];
-}
+import { Notch } from "../../ui";
 
 function MetaCell({ label, value }) {
   return (
@@ -18,27 +9,23 @@ function MetaCell({ label, value }) {
   );
 }
 
-function SourceValue({ source }) {
-  if (!source) return "Private";
+function SourceCell({ source }) {
+  if (!source) return <MetaCell label="Source" value="Private" />;
   return (
-    <a href={source} target="_blank" rel="noreferrer" className="hover:underline">
-      GitHub ↗
-    </a>
+    <div className="min-w-0 self-center">
+      <dt className="sr-only">Source</dt>
+      <dd>
+        <Notch href={source}>View on GitHub ↗</Notch>
+      </dd>
+    </div>
   );
 }
 
 export default function Meta({ project }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-6 border-t-2 border-ink pt-4 md:grid-cols-5">
-      {metaCells(project).map(([label, value]) => (
-        <MetaCell key={label} label={label} value={value} />
-      ))}
-      <div>
-        <dt className="label text-[12px] text-ink-faint">Source</dt>
-        <dd className="mt-2 text-[14px] text-ink">
-          <SourceValue source={project.source} />
-        </dd>
-      </div>
+    <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-6 border-t-2 border-ink pt-4">
+      <MetaCell label="Written in" value={project.langs.join(", ")} />
+      <SourceCell source={project.source} />
     </dl>
   );
 }

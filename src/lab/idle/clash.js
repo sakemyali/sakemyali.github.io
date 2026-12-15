@@ -1,7 +1,6 @@
 import { PITCH } from '../engine/constants.js'
 import { addHeat } from '../engine/heat.js'
 import { explodeAt } from '../engine/press.js'
-import { zoneAt } from '../engine/zone.js'
 import { BEAD, snap } from './beads.js'
 import { addGlow } from './glow.js'
 import { CLASH_CHARGE } from './levels.js'
@@ -31,13 +30,8 @@ function ember(clash) {
   return { x: clash.point.x, y: clash.point.y, vx: clash.facing * Math.cos(angle) * speed, vy: Math.sin(angle) * speed, tone: Math.random() < 0.5 ? 8 : 9 }
 }
 
-function pointerZone(engine) {
-  const { pointer } = engine
-  return zoneAt(document.elementFromPoint(pointer.x, pointer.y), pointer.y)
-}
-
 function explode(engine, clash) {
-  explodeAt(engine, clash.target, pointerZone(engine), Math.max(clash.charge, CLASH_CHARGE))
+  explodeAt(engine, clash.target, CLASH_CHARGE)
   if (engine.press) engine.press.at = performance.now()
   clash.embers = Array.from({ length: EMBER_COUNT }, () => ember(clash))
   clash.exploded = true
@@ -68,8 +62,8 @@ function stepClash(engine, clash, dt) {
   return since < EMBER_SECONDS
 }
 
-export function startClash(engine, { point, target, facing, charge }) {
-  const clash = { point, target, facing, charge, age: 0, exploded: false, embers: [] }
+export function startClash(engine, { point, target, facing }) {
+  const clash = { point, target, facing, age: 0, exploded: false, embers: [] }
   engine.grid.shake = Math.max(engine.grid.shake, FLASH_SHAKE)
   addHeat(engine.grid, point.x + facing * 2 * PITCH, point.y, 2 * PITCH, FLASH_HEAT)
   addGlow(engine, { x: point.x - facing * 2 * PITCH, y: point.y }, GLOW_SIGMA, 1, GLOW_FADE)

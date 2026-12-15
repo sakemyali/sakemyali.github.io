@@ -9,8 +9,8 @@ import {
 
 describe('ownKey', () => {
   test.each([
-    ['/project/fyp', 'project-fyp'],
-    ['/project/fyp/', 'project-fyp'],
+    ['/project/fract-ol', 'project-fract-ol'],
+    ['/project/fract-ol/', 'project-fract-ol'],
     ['/writing/timing-a-layer', 'post-timing-a-layer'],
     ['/writing/timing-a-layer/', 'post-timing-a-layer'],
   ])('%s gives %s', (path, key) => {
@@ -27,7 +27,7 @@ describe('ownKey', () => {
 
 describe('morphName', () => {
   test('keeps safe characters', () => {
-    expect(morphName('project-fyp_2')).toBe('m-project-fyp_2')
+    expect(morphName('project-fract-ol_2')).toBe('m-project-fract-ol_2')
   })
 
   test('replaces anything a view transition name cannot hold', () => {

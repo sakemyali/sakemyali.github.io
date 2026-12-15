@@ -1,9 +1,7 @@
 export const person = {
-  name: "Moulay Ali Sakurai El Idrissi",
-  headline: "SYSTEMS, NUMBERS,\nPEOPLE.",
-  role: "SYSTEM ENGINEERING STUDENT / 42 TOKYO · GEORGIA TECH M.S. CS",
-  statement:
-    "I build trading systems and numerical code, and the tests that prove them. Six projects below, strongest first.",
+  name: "Ali Sakurai El Idrissi",
+  headline: "ALI\nSAKURAI\nEL IDRISSI",
+  role: "42 TOKYO · GEORGIA TECH M.S. CS",
   email: "myali.sakurai.elidrissi@gmail.com",
   cv: "/cv.pdf",
   links: [

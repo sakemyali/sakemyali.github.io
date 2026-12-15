@@ -10,9 +10,6 @@ export default function Header({ project, morph }) {
           <Glitch>{project.title}</Glitch>
         </h1>
       </Plan>
-      <Plan name="statement" className="mt-6 max-w-[620px]">
-        <p className="text-[18px] leading-snug text-ink">{project.statement}</p>
-      </Plan>
       <Plan name="meta" className="mt-10">
         <Meta project={project} />
       </Plan>

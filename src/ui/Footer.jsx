@@ -1,24 +1,13 @@
-import { useCallback, useState } from 'react'
 import { person } from '../data/index.js'
 import { Notch } from './Notch.jsx'
 import { Plan } from './Plan.jsx'
-import { CvWindow } from './window/CvWindow.jsx'
-import { preloadCv } from './window/cvImage.js'
+import { useCvWindow } from './window/useCvWindow.jsx'
 
 const SOURCE = 'https://github.com/sakemyali/sakemyali.github.io'
+const CREDITS = `${SOURCE}/blob/main/CREDITS.md`
 
 function scrollToTop() {
   window.scrollTo(0, 0)
-}
-
-function isPlainClick(event) {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-}
-
-function openFrom(event, open) {
-  if (!isPlainClick(event)) return
-  event.preventDefault()
-  open({ opener: event.currentTarget })
 }
 
 function profileLinks() {
@@ -27,8 +16,7 @@ function profileLinks() {
 
 export function Footer({ children }) {
   const links = profileLinks()
-  const [cv, setCv] = useState(null)
-  const closed = useCallback(() => setCv(null), [])
+  const { linkProps, cvWindow } = useCvWindow()
   return (
     <Plan as="footer" name="Footer" id="contact" className="wrap pt-24">
       <div data-part="Contact" className="flex flex-col items-center gap-5 text-center">
@@ -46,7 +34,7 @@ export function Footer({ children }) {
           ))}
           {person.cv && (
             <li>
-              <a href={person.cv} download onPointerEnter={preloadCv} onFocus={preloadCv} onClick={(event) => openFrom(event, setCv)} className="hover:text-ink-soft">
+              <a {...linkProps} className="hover:text-ink-soft">
                 CV (PDF)
               </a>
             </li>
@@ -54,10 +42,10 @@ export function Footer({ children }) {
         </ul>
       </div>
       {children}
-      <div data-part="End line" className="label mt-16 flex flex-col gap-3 py-8 text-ink-faint sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          © {new Date().getFullYear()} {person.name}
-        </span>
+      <div data-part="End line" className="label mt-16 flex flex-col items-center gap-3 py-8 text-ink-faint sm:flex-row sm:justify-center sm:gap-6">
+        <a href={CREDITS} target="_blank" rel="noreferrer" className="hover:text-ink">
+          Credits ↗
+        </a>
         <span className="flex gap-6">
           <a href={SOURCE} target="_blank" rel="noreferrer" className="hover:text-ink">
             Source of this page ↗
@@ -67,7 +55,7 @@ export function Footer({ children }) {
           </button>
         </span>
       </div>
-      <CvWindow request={cv} onClosed={closed} />
+      {cvWindow}
     </Plan>
   )
 }

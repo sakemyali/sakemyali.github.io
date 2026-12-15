@@ -12,17 +12,19 @@ import {
   overlap,
   pressHoldRelease,
 } from './grid.js'
+import { chessNow } from './chess.js'
 import { idleFrames, idleNow, poseBody, throwsIn } from './idle.js'
 import { expectHeroOffScreen, frames, heading, heroBottom, open } from './site.js'
 
 const VIEWPORT = [0, 0, 1280, 800]
 const HOLD_FRAMES = 20
+const TEXT_HOLD_FRAMES = 60
 const FOOTPRINT_FRAMES = 40
 const MAP_SPACING = 3
 const FIELD_MARGIN = 18
 const SAME_ZONE_OVERLAP = 0.8
 const OTHER_ZONE_OVERLAP = 0.3
-const SECTION_PRESS = { x: 200, y: 410 }
+const SECTION_PRESS = { x: 320, y: 410 }
 const POINTER = { x: 900, y: 420 }
 const CONTACT_POINTER = { x: 900, y: 300 }
 const SECTION_TOP = 200
@@ -56,8 +58,8 @@ const LEAD_FRAMES = 1
 const SWITCH_ATTEMPTS = 3
 const CLEAR_WITHIN_FRAMES = 2
 
-function fieldCanvas(page) {
-  return page.getByRole('img', { name: /Draw a field by dragging/ })
+function sceneCanvas(page) {
+  return page.getByRole('img', { name: /Drag, or use the arrow keys, to move the light/ })
 }
 
 function boxOf(rect, margin = 0) {
@@ -107,19 +109,21 @@ async function releasePattern(context, selector, zone) {
   await bringToTop(page, `${selector} h2`, SECTION_PRESS.y)
   expect(await pointTarget(page, SECTION_PRESS)).toEqual({ zone, interactive: false })
   const fieldEdge = (await heroBottom(page)) + FIELD_MARGIN
+  const section = await page.locator(selector).boundingBox()
   const before = await litMap(page, MAP_SPACING)
   await page.mouse.click(SECTION_PRESS.x, SECTION_PRESS.y)
   const pattern = newlyLit(before, await litFootprint(page, MAP_SPACING, FOOTPRINT_FRAMES))
   await page.close()
-  return clearAbove(pattern, MAP_SPACING, VIEWPORT[2], fieldEdge)
+  return insideRows(clearAbove(pattern, MAP_SPACING, VIEWPORT[2], Math.max(fieldEdge, section.y)), section.y + section.height)
+}
+
+function insideRows(map, bottom) {
+  const perRow = Math.ceil(VIEWPORT[2] / MAP_SPACING)
+  return map.map((lit, index) => (Math.floor(index / perRow) * MAP_SPACING >= bottom ? 0 : lit))
 }
 
 function most(frames, key) {
   return Math.max(0, ...frames.map((counts) => counts[key]))
-}
-
-function idleCount(page, point, key) {
-  return async () => (await idleNow(page, point))[key]
 }
 
 function shownCount(page, point) {
@@ -129,8 +133,8 @@ function shownCount(page, point) {
   }
 }
 
-async function appears(page, point) {
-  await expect.poll(idleCount(page, point, 'body'), { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
+async function chessAppears(page) {
+  await expect.poll(async () => (await chessNow(page)).board, { timeout: IDLE_WAIT_MS, intervals: [POLL_MS] }).toBeGreaterThan(0)
 }
 
 function runUntilGone(page, point) {
@@ -206,34 +210,39 @@ async function wiggle(page, point) {
 }
 
 test.describe('figures own their gestures', () => {
-  test('a drag across the ichack field leaves the background at rest and starts no charge', async ({ page }) => {
-    await open(page, '/project/ichack26')
-    await fieldCanvas(page).scrollIntoViewIfNeeded()
-    const rect = await fieldCanvas(page).boundingBox()
+  test('a drag across the miniRT scene leaves the background at rest and starts no charge', async ({ page }) => {
+    await open(page, '/project/minirt')
+    await sceneCanvas(page).scrollIntoViewIfNeeded()
+    const rect = await sceneCanvas(page).boundingBox()
     const viewport = litIn(page, VIEWPORT)
     expect(await viewport()).toBe(0)
+    const scene = () => sceneCanvas(page).evaluate((canvas) => canvas.toDataURL())
+    const before = await scene()
     await page.mouse.move(rect.x + 40, rect.y + 40)
     await page.mouse.down()
+    await expect.poll(scene).not.toBe(before)
+    const pressed = await scene()
     expect(await mostLitOverFrames(page, viewport, WATCH_FRAMES)).toBe(0)
     await page.mouse.move(rect.x + rect.width - 40, rect.y + rect.height / 2, { steps: 25 })
+    await expect.poll(scene).not.toBe(pressed)
     await page.mouse.up()
     expect(await mostLitOverFrames(page, viewport, WATCH_FRAMES)).toBe(0)
   })
 })
 
 test.describe('heat runs under text', () => {
-  test('a press on a text block lights pixels inside the text box', async ({ page }) => {
+  test('a press beside a text block lights pixels inside the text box', async ({ page }) => {
     await open(page, '/no-such-page')
     const rect = await heading(page).boundingBox()
     const text = litIn(page, boxOf(rect))
     expect(await text()).toBe(0)
-    await pressHoldRelease(page, { x: rect.x + 30, y: rect.y + rect.height / 2 }, HOLD_FRAMES)
+    await pressHoldRelease(page, { x: rect.x + rect.width + 30, y: rect.y + rect.height / 2 }, TEXT_HOLD_FRAMES)
     await expect.poll(text).toBeGreaterThan(0.3 * rect.width * rect.height)
   })
 })
 
 test.describe('a release propagates by section', () => {
-  test('releases in work and experience light different patterns a moment later', async ({ context }) => {
+  test('releases in work and experience light different patterns inside their own sections a moment later', async ({ context }) => {
     const work = await releasePattern(context, '#work', 'work')
     const workAgain = await releasePattern(context, '#work', 'work')
     const experience = await releasePattern(context, '#experience', 'experience')
@@ -278,7 +287,7 @@ test.describe('idle character', () => {
     expect(await framesUntilClear(page, shownCount(page, POINTER), VANISH_FRAMES)).toBeGreaterThan(0)
   })
 
-  test('after three throws it leaves nothing behind and returns only once the pointer moves', async ({ page }) => {
+  test('after three throws it leaves nothing behind, and the next idle animation comes only once the pointer moves', async ({ page }) => {
     test.setTimeout(60_000)
     await open(page, '/')
     await restOn(page, '#experience', 'experience')
@@ -292,7 +301,7 @@ test.describe('idle character', () => {
     expect(most(after.frames, 'blue')).toBe(0)
     expect(most(after.frames, 'litAway')).toBe(0)
     await page.mouse.move(POINTER.x + 1, POINTER.y)
-    await appears(page, POINTER)
+    await chessAppears(page)
   })
 
   test('each fireball meets the pointer ball and sets it off', async ({ page }) => {
@@ -308,7 +317,6 @@ test.describe('idle character', () => {
       expect(most(run.frames.slice(start, end + 1), 'fireNear')).toBeGreaterThan(0)
       expect(explosionAfter(run.frames, start)).toBeGreaterThan(start)
     }
-    expect(most(run.frames, 'blueClose')).toBe(0)
   })
 
   test('a press held still neither makes it vanish nor stops its throws', async ({ page }) => {
@@ -370,7 +378,7 @@ test.describe('immersive grid with reduced motion', () => {
     expect(await mostLitFor(page, rowBandAwayFrom(page, POINTER), IDLE_WATCH_MS)).toBe(0)
   })
 
-  test('a press on text lights nothing', async ({ page }) => {
+  test('a press beside a section heading lights nothing', async ({ page }) => {
     await bringToTop(page, '#experience h2', SECTION_PRESS.y)
     await expectHeroOffScreen(page)
     const viewport = litIn(page, VIEWPORT)

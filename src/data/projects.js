@@ -2,21 +2,16 @@ export const projects = [
   {
     slug: "options-pricing",
     no: "01",
-    piece: "♔",
     name: "options-pricing",
     title: "Options Pricing Engine",
     authorship: "SOLO",
-    what: "European option pricer: closed-form Black–Scholes, Monte Carlo, Greeks three ways and an implied-volatility solver.",
-    statement: "A European option pricer in C++17, with tests that justify their own tolerances.",
+    what: "Prices European calls and puts in C++, by the Black–Scholes formula and by Monte Carlo.",
     langs: ["C++17"],
     tests: "76 cases",
-    testsDetail: "76 cases in 18 files",
-    size: "3,329 lines",
     source: "https://github.com/sakemyali/options-pricing",
     proofs: [
       { file: "tests/test_mc_antithetic.cpp", claim: "Variance of the antithetic estimator measured across 40 seeds" },
       { file: "src/implied_volatility.cpp", claim: "Newton step kept inside a bisection bracket that always holds the root" },
-      { file: "src/monte_carlo_pricer.cpp", claim: "Allocation-free inner loop over an injected random-number source" },
     ],
     sections: [
       {
@@ -25,11 +20,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "It prices European calls and puts on one non-dividend underlying in two ways: by the closed-form Black–Scholes formula and by Monte Carlo over the price at expiry.",
-          },
-          {
-            type: "p",
-            text: "Greeks come three ways: closed form, central finite differences over any pricer, and finite differences over the Monte Carlo pricer with common random numbers. An implied-volatility solver inverts the price.",
+            text: "It prices European calls and puts on one underlying with no dividends, either by the closed-form Black–Scholes formula or by Monte Carlo over the price at expiry, and it also works out the Greeks and solves back from a price to the implied volatility.",
           },
         ],
       },
@@ -39,7 +30,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "The Monte Carlo loop allocates nothing. Drift, diffusion and discount are computed once outside it. Each pass draws one normal, moves the price to expiry and hands the payoff to a running-statistics object.",
+            text: "The Monte Carlo loop allocates nothing, the drift, diffusion and discount are worked out once before it starts, and each pass draws one normal, moves the price to expiry and adds the payoff to the running statistics.",
           },
           {
             type: "code",
@@ -65,47 +56,12 @@ export const projects = [
         ],
       },
       {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              {
-                file: "tests/test_mc_antithetic.cpp",
-                claim: "Estimator variance measured across 40 seeds. The paired variance must come in under 0.81 of the plain one.",
-              },
-              {
-                file: "tests/test_fd_vs_mc_greeks.cpp",
-                claim: "Finite-difference Greeks over the Monte Carlo pricer, with common random numbers.",
-              },
-              {
-                file: "tests/test_implied_volatility.cpp",
-                claim: "The solver falls back to bisection deep in the money.",
-              },
-            ],
-          },
-        ],
-      },
-      {
         id: "hard",
         title: "What was hard",
         blocks: [
           {
             type: "p",
-            text: "A single antithetic run reports almost the same standard error as plain Monte Carlo. The running statistics assume independent samples, and antithetic pairs are not independent.",
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "0.01577", label: "Plain, one run" },
-              { value: "0.01569", label: "Antithetic, one run" },
-              { value: "0.995", label: "Ratio", accent: true },
-            ],
-          },
-          {
-            type: "p",
-            text: "So the test stops trusting that figure. It prices the same option forty times, with forty seeds of 10,000 paths, plain and paired, and compares the variance of the forty prices.",
+            text: "One antithetic run reported almost the same standard error as plain Monte Carlo, 0.01569 against 0.01577, because the running statistics assume the samples are independent and antithetic pairs are not. So the test does not trust that figure, it prices the same option with forty seeds of 10,000 paths, plain and paired, and the variance of the paired prices has to come in under 0.81 of the plain one.",
           },
         ],
       },
@@ -115,30 +71,25 @@ export const projects = [
         blocks: [
           {
             type: "list",
-            items: ["European calls and puts only.", "One underlying, no dividends.", "No continuous integration yet."],
+            items: ["European calls and puts only, on one underlying with no dividends.", "No continuous integration yet."],
           },
         ],
       },
     ],
   },
   {
-    slug: "layered-security-bench",
+    slug: "minirt",
     no: "02",
-    piece: "♕",
-    name: "layered-security-bench",
-    title: "Layered Security Bench",
+    name: "minirt",
+    title: "miniRT",
     authorship: "SOLO",
-    what: "A trading service whose security layers switch on one at a time, each timed, with a benchmark harness that measures what every layer costs.",
-    statement: "A trading service and the harness that charges each of its security layers for its own latency, and nothing else.",
-    langs: ["Python"],
-    tests: "600",
-    testsDetail: "600 in 43 files",
-    size: "11 configs, 15 tiers",
+    what: "A ray tracer in C that renders spheres, planes, cylinders and cones from a text scene file.",
+    langs: ["C"],
+    tests: "77 cases",
     source: null,
     proofs: [
-      { file: "app/layers/timing.py", claim: "Enter and exit marks subtract the inner app's time from each layer's span" },
-      { file: "app/storage/audit.py", claim: "Hash-chained audit log serialised by an advisory lock, with its verifier" },
-      { file: "bench/run_matrix.py", claim: "Refuses a dirty working tree and pins the image to the commit label" },
+      { file: "src_bonus/render/cone_bonus.c", claim: "Cone quadratic with a linear fallback and range tests that reject NaN" },
+      { file: "scenes/test_invalid.sh", claim: "Every bad scene must exit 1 and print Error, under valgrind when it is installed" },
     ],
     sections: [
       {
@@ -147,11 +98,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A FastAPI trading service on PostgreSQL 18 with pg_tde: orders matched per symbol, a hash-chained audit log, role-based access and server-built pages. An inline anomaly scorer loads frozen models: Isolation Forest, LOF, one-class SVM, LightGBM and a random forest.",
-          },
-          {
-            type: "p",
-            text: "Around it sits a Linux benchmark harness, standard library only, that runs a CPU-pinned Docker Compose stack under k6 load. It climbs a ladder of 11 configurations, from L0 to L5, each adding one layer, across 15 tiers, with validation gates on every run.",
+            text: "It reads a .rt scene and renders it at 1280 x 720 with one ray per pixel. The core build draws spheres, planes and capped cylinders lit by one point light, and the bonus build adds cones, Phong specular, any number of coloured lights, checkerboards and bump maps.",
           },
         ],
       },
@@ -161,177 +108,33 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Each layer is wrapped by two marks. The outer one notes when a request enters the layer; the inner one notes when it reaches the code inside and when the response leaves it. The layer is charged for the time on either side, and each total is reported as a Server-Timing span.",
+            text: "Every ray is tested against every object and the nearest hit wins, then the normal is turned to face the ray, which is what lets the inside of a sphere or a cylinder light up, and for each light a second ray checks whether anything sits in the way.",
           },
           {
             type: "code",
-            file: "app/layers/timing.py",
+            file: "src_bonus/render/light_bonus.c",
             lines: [
-              "mark = scope[self.key] = [perf_counter_ns(), 0, 0]",
+              "static bool\tin_shadow(t_scene *scene, t_hit *hit, t_light *light)",
+              "{",
+              "\tt_ray\tray;",
+              "\tt_hit\tblock;",
+              "\tt_vec3\tto_light;",
+              "\tdouble\tdist;",
               "",
-              "async def send_out(message: Message) -> None:",
-              "    if message[\"type\"] == \"http.response.start\":",
-              "        now = perf_counter_ns()",
-              "        entered, reached, left = mark",
-              "        spent = (reached - entered) + (now - left) if reached else now - entered",
-              "        timings[self.name] = timings.get(self.name, 0) + spent",
-              "    await send(message)",
-            ],
-          },
-          {
-            type: "margin",
-            key: "flags",
-            text: "Six layers are app flags. TLS and encryption at rest are switched by the runner: a compose overlay and a prepared data directory.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "app/layers/timing.py", claim: "Enter and exit marks around every layer, so each span excludes the inner app's time." },
-              { file: "app/storage/audit.py", claim: "Hash-chained audit log, serialised by an advisory lock, with a verifier." },
-              { file: "app/storage/matching.py", claim: "Per-symbol order matching under its own lock key." },
-              { file: "bench/run_matrix.py", claim: "Refuses a dirty working tree and pins the image to the commit label." },
-              { file: "bench/gates.py", claim: "Validation gates checked for every config run." },
-            ],
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "600", label: "Test functions" },
-              { value: "43", label: "Test files" },
-              { value: "11", label: "Configurations", accent: true },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hard",
-        title: "What was hard",
-        blocks: [
-          {
-            type: "p",
-            text: "A middleware timer measures everything beneath it. Stack the layers and the outer ones are charged for all the inner ones. So the inner mark is installed under the layer and the outer mark over it, and only the gap on each side counts.",
-          },
-          {
-            type: "p",
-            text: "Not every layer lives in the app. TLS terminates in nginx and encryption at rest lives in the database build, so the runner switches those two itself and the app only reports them.",
-          },
-        ],
-      },
-      {
-        id: "limits",
-        title: "Limits",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "The async scoring mode is accepted but does the same as off.",
-              "The app connects to PostgreSQL as the superuser.",
-              "The benchmark host must match a fixed 48-CPU layout, and its CPU confinement is partial.",
-              "No continuous integration.",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "fyp",
-    no: "03",
-    piece: "♖",
-    name: "fyp",
-    title: "Secure Trading Platform",
-    authorship: "SOLO",
-    what: "Trading platform with an order-matching engine, a hash-chained audit log and an encrypted database, plus an anomaly-detection service in Go.",
-    statement: "A trading platform on one encrypted database, read by a Python app and a Go anomaly service through a driver written for it.",
-    langs: ["Python", "Go"],
-    tests: "203",
-    testsDetail: "167 Python, 36 Go",
-    size: "3 containers",
-    source: null,
-    proofs: [
-      { file: "services/detect-svc-go/db_cipher_driver.go", claim: "A database/sql driver over libsqlcipher that keys the connection before any PRAGMA" },
-      { file: "platform/audit.py", claim: "SHA-256 hash-chained audit log with append and chain verification" },
-      { file: "platform/order_book.py", claim: "In-memory limit-order book with price-time matching" },
-    ],
-    sections: [
-      {
-        id: "what",
-        title: "What it is",
-        blocks: [
-          {
-            type: "p",
-            text: "A FastAPI app with server-rendered pages: registration and login with Argon2id passwords and revocable JWTs, an in-memory limit-order book with price-time matching, a SHA-256 hash-chained audit log, and GDPR export, anonymisation and retention purge. Everything is stored in SQLCipher.",
-          },
-          {
-            type: "p",
-            text: "A Go service extracts five features from price windows, scores them with an Isolation Forest and writes anomalies with perturbation contributions. Docker Compose runs the app, the scorer and nginx with TLS 1.3 and rate limiting.",
-          },
-        ],
-      },
-      {
-        id: "how",
-        title: "How it works",
-        blocks: [
-          {
-            type: "p",
-            text: "Both languages open the same encrypted file. The Go side could not use go-sqlite3: it runs a PRAGMA before any connect hook fires, and SQLCipher rejects every statement until the key is applied. So the service carries its own database/sql driver over CGO, which keys the connection straight after opening it.",
-          },
-          {
-            type: "code",
-            file: "services/detect-svc-go/db_cipher_driver.go",
-            lines: [
-              "static int openCipher(const char *path, sqlite3 **db, const char *keyStr) {",
-              "    int rc = sqlite3_open_v2(path, db,",
-              "        SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,",
-              "        NULL);",
-              "    if (rc != SQLITE_OK) return rc;",
-              "",
-              "    rc = sqlite3_key(*db, keyStr, (int)strlen(keyStr));",
-              "    if (rc != SQLITE_OK) {",
-              "        sqlite3_close_v2(*db);",
-              "        *db = NULL;",
-              "        return rc;",
-              "    }",
-              "    return SQLITE_OK;",
+              "\tray.origin = vec_add(hit->point, vec_scale(hit->normal, SHADOW_BIAS));",
+              "\tto_light = vec_sub(light->pos, ray.origin);",
+              "\tdist = vec_length(to_light);",
+              "\tif (dist < EPSILON)",
+              "\t\treturn (false);",
+              "\tray.dir = vec_scale(to_light, 1.0 / dist);",
+              "\treturn (find_hit(scene, ray, &block) && block.t < dist - SHADOW_BIAS);",
               "}",
             ],
           },
           {
             type: "margin",
-            key: "hexkey",
-            text: "The key is passed as x'…', which SQLCipher reads as a raw hex key with no passphrase KDF, the same form the Python side uses.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              {
-                file: "services/detect-svc-go/db_cipher_driver.go",
-                claim: "A database/sql driver over libsqlcipher through CGO that applies the key before any PRAGMA.",
-              },
-              { file: "tests/test_audit.py", claim: "17 tests over appending to the audit log and verifying the chain." },
-              { file: "tests/test_trading.py", claim: "18 tests over the order book and matching." },
-              { file: "tests/test_cross_validation.py", claim: "Go anomaly scores cross-checked against scikit-learn." },
-            ],
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "0.7241", label: "Isolation Forest F1" },
-              { value: "0.8669", label: "Isolation Forest AUC" },
-              { value: "203", label: "Tests", accent: true },
-            ],
+            key: "bias",
+            text: "The shadow ray starts 1e-4 along the geometric normal, since the bumped normal could tilt the start back under the surface.",
           },
         ],
       },
@@ -341,18 +144,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Measuring the layers honestly. The load test drives only GET requests. Audit hashing runs on writes, and the Go scorer is not started in any layer, so two of the layers it lists are never exercised.",
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "9.0 ms", label: "p95, layers 0–3" },
-              { value: "12.0 ms", label: "p95, layer 5", accent: true },
-            ],
-          },
-          {
-            type: "p",
-            text: "The numbers are measured, but they price reading a page through TLS, encryption, headers and authentication.",
+            text: "The cone's equation breaks down in two places, when the ray runs parallel to the slope the squared term is zero, so that case is solved as a linear equation, and at the apex the normal has no length, so it falls back to the axis. I also wrote the range tests as !(t > EPSILON && t < hit->t), so that a NaN from a bad quadratic fails the test instead of slipping through.",
           },
         ],
       },
@@ -363,10 +155,9 @@ export const projects = [
           {
             type: "list",
             items: [
-              "All market data is synthetic.",
-              "The anomaly set has 500 rows, with a test split of 150.",
-              "time_of_day is constant in that set, and bid_ask_spread is a range proxy, not a spread.",
-              "Certificates are self-signed.",
+              "One thread and no acceleration structure, so every ray is tested against every object.",
+              "No anti-aliasing, reflection or refraction.",
+              "The core build reads the light's colour but does not use it.",
               "No continuous integration.",
             ],
           },
@@ -375,134 +166,18 @@ export const projects = [
     ],
   },
   {
-    slug: "ichack26",
-    no: "04",
-    piece: "♗",
-    name: "ichack26",
-    title: "Soil Erosion Assessment",
-    authorship: "TEAM OF 3",
-    what: "Soil-erosion assessment tool. I wrote the validation middleware and the backend that computes the erosion model.",
-    statement: "A soil-erosion assessment tool built by three people. I wrote the middleware that validates the drawn area and the backend that computes the erosion model.",
-    langs: ["Python"],
-    tests: "unit",
-    testsDetail: "59 cases in 2 files",
-    size: "About 6,500 lines mine",
-    source: "https://github.com/sakemyali/ichack26",
-    proofs: [
-      { file: "middleware/validators.py", claim: "Polygon validation with geodesic area and aspect-ratio checks" },
-      { file: "backend/compute_rusle.py", claim: "One function per RUSLE factor, each from its own public data source" },
-      { file: "middleware/services/backend_client.py", claim: "Backend calls retried with exponential backoff" },
-    ],
-    sections: [
-      {
-        id: "what",
-        title: "What it is",
-        blocks: [
-          {
-            type: "p",
-            text: "The user draws a polygon on a 3D globe. A FastAPI middleware validates the geometry and fans the request out to services. A FastAPI backend computes the RUSLE erosion equation, fetching each factor's inputs from Open-Meteo, SoilGrids, OpenLandMap and Open-Elevation.",
-          },
-          {
-            type: "p",
-            text: "It also offers random-forest crop-yield prediction and forest-carbon data from the GROA dataset. Ujaan Das wrote most of the frontend, and data-tuna added the GROA integration.",
-          },
-        ],
-      },
-      {
-        id: "how",
-        title: "How it works",
-        blocks: [
-          { type: "formula", text: "A  =  R · K · LS · C · P" },
-          {
-            type: "p",
-            text: "Each factor has its own function and its own source. Before any of that runs, the middleware checks the polygon: valid geometry, geodesic area and aspect ratio. Then it calls the backend, retrying with exponential backoff.",
-          },
-          {
-            type: "margin",
-            key: "rfactor",
-            text: "R is rainfall erosivity, from a year of Open-Meteo archive data at the polygon's centre.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "middleware/validators.py", claim: "Polygon validation with geodesic area and aspect-ratio checks." },
-              { file: "backend/compute_rusle.py", claim: "One function per RUSLE factor, each fetching its own public data." },
-              { file: "middleware/services/backend_client.py", claim: "Calls to the backend retried with exponential backoff." },
-              { file: "middleware/services/sentinel_client.py", claim: "Copernicus OAuth token cached between calls." },
-              { file: "middleware/tests/testvalidators.py", claim: "38 tests over the validators, with 21 more in testmain.py." },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hard",
-        title: "What was hard",
-        blocks: [
-          {
-            type: "p",
-            text: "Four public APIs, any of which can fail during a demo. When the rainfall API fails, the R factor falls back to a value by latitude band, with noise added.",
-          },
-          {
-            type: "code",
-            file: "backend/compute_rusle.py",
-            lines: [
-              "if abs(avg_lat) < 23:  # Tropics",
-              "    r_value = 2000 + random.uniform(-300, 300)",
-              "elif abs(avg_lat) < 40:  # Subtropics",
-              "    r_value = 1200 + random.uniform(-200, 200)",
-              "elif abs(avg_lat) < 60:  # Temperate",
-              "    r_value = 800 + random.uniform(-150, 150)",
-              "else:  # Polar",
-              "    r_value = 400 + random.uniform(-100, 100)",
-            ],
-          },
-          {
-            type: "p",
-            text: "That keeps the map drawing, and it makes the result non-deterministic: the same polygon can give two answers.",
-          },
-        ],
-      },
-      {
-        id: "limits",
-        title: "Limits",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "The R factor is random when the rainfall API fails.",
-              "The hotspots endpoint is a single threshold rule, not a model.",
-              "A bare pytest collects none of the tests: the files have to be named on the command line.",
-              "No continuous integration.",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "japonette",
-    no: "05",
-    piece: "♘",
-    name: "japonette",
-    title: "Japonette",
+    slug: "fract-ol",
+    no: "03",
+    name: "fract-ol",
+    title: "fract-ol",
     authorship: "SOLO",
-    what: "Command-line client for the 42 school API, with a Cloudflare Worker that brokers sign-in so no secret ships in the tool.",
-    statement: "A command-line client for the 42 school API that never ships its client secret: a Cloudflare Worker brokers the sign-in.",
-    langs: ["TypeScript"],
-    tests: "unit",
-    testsDetail: "39 cases in 8 files",
-    size: "About 2,150 lines + Worker",
-    source: "https://github.com/sakemyali/japonette",
+    what: "Three fractals in C, drawn in a window you can zoom and pan.",
+    langs: ["C"],
+    tests: "—",
+    source: "https://github.com/sakemyali/fract-ol",
     proofs: [
-      { file: "worker/src/index.ts", claim: "A Worker that holds the client secret and brokers the OAuth exchange" },
-      { file: "src/commands/login.ts", claim: "Localhost handoff with a random nonce" },
-      { file: "src/client.ts", claim: "Request spacing with one retry on 401 and 429" },
+      { file: "mouse_and_keys.c", claim: "Zoom by 1.42x that keeps the point under the cursor in place" },
+      { file: "burning_ship.c", claim: "Burning Ship as the Mandelbrot loop with absolute values" },
     ],
     sections: [
       {
@@ -511,11 +186,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A TypeScript CLI over the 42 API for campus presence, profiles, logtime, seat maps and a local friends list, with generated shell completions and six cluster maps.",
-          },
-          {
-            type: "p",
-            text: "Sign-in goes through a Cloudflare Worker that holds the OAuth client secret. The CLI waits on a localhost handoff guarded by a random nonce, so the secret never reaches the user's machine.",
+            text: "It draws the Mandelbrot set, Julia sets and the Burning Ship in a 700 x 700 window, with the Julia constant read from the command line. The mouse wheel zooms around the cursor, the arrow keys move the view by 42 pixels at any depth, and a few more keys change the iteration limit and the palette or reset the view.",
           },
         ],
       },
@@ -525,54 +196,28 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Every request is spaced and gets one retry. On 429 it waits for Retry-After; on 401 it expires the cached token, so the next call refreshes through the Worker.",
+            text: "Pixel (x, y) maps to (x / zoom + offset_x, y / zoom + offset_y), and zooming in recomputes the offset so that the point under the cursor stays on the same pixel at the new scale, while each notch adds 10 iterations.",
           },
           {
             type: "code",
-            file: "src/client.ts",
+            file: "mouse_and_keys.c",
             lines: [
-              "for (let attempt = 0; attempt < 2; attempt++) {",
-              "  await pace();",
-              "  const token = await getToken();",
-              "  const resp = await fetch(buildUrl(path, params), {",
-              "    headers: { Authorization: `Bearer ${token}` },",
-              "  });",
-              "  lastRequestAt = Date.now();",
-              "",
-              "  if (resp.status === 429 && attempt === 0) {",
-              "    const retryAfter = Number(resp.headers.get(\"Retry-After\") ?? \"1\");",
-              "    await sleep(Math.max(retryAfter * 1000, 500));",
-              "    continue;",
-              "  }",
+              "\tif (zoom == 1)",
+              "\t{",
+              "\t\tfractal->offset_x = (x / fractal->zoom + fractal->offset_x) - (x",
+              "\t\t\t\t/ (fractal->zoom * zoom_level));",
+              "\t\tfractal->offset_y = (y / fractal->zoom + fractal->offset_y) - (y",
+              "\t\t\t\t/ (fractal->zoom * zoom_level));",
+              "\t\tfractal->zoom *= zoom_level;",
+              "\t\tif (fractal->max_iterations <= 4190)",
+              "\t\t\tfractal->max_iterations += 10;",
+              "\t}",
             ],
           },
           {
             type: "margin",
-            key: "cache",
-            text: "The campus list is cached, and the cache refetches on a miss instead of failing.",
-          },
-        ],
-      },
-      {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "worker/src/index.ts", claim: "The Worker holds the client secret and completes the OAuth exchange." },
-              { file: "src/commands/login.ts", claim: "Localhost handoff guarded by a random nonce." },
-              { file: "src/client.ts", claim: "Request spacing, with one retry on 401 and on 429." },
-              { file: "src/completion.ts", claim: "Shell completions generated from the command tree." },
-            ],
-          },
-          {
-            type: "numbers",
-            items: [
-              { value: "39", label: "Test cases" },
-              { value: "8", label: "Test files" },
-              { value: "6", label: "Cluster maps", accent: true },
-            ],
+            key: "escape",
+            text: "There is no radius-2 test, the loop runs until |z|² reaches DBL_MAX, which over the launch view costs 8.96 extra iterations per escaping pixel (measured with a copy of the loop).",
           },
         ],
       },
@@ -582,11 +227,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A CLI is a public client: anything bundled in it can be read. So the secret stays in the Worker, and the tool only ever holds the user's own token.",
-          },
-          {
-            type: "p",
-            text: "Only the client ID sits in the Worker's config. A scan of the whole history found no secret committed.",
+            text: "Zoom and detail pull against each other, with a fixed iteration limit the deep views turn black, because points near the set need more steps before they escape. So the limit goes up by 10 for every notch in and down by 10 for every notch out, between 42 and 4,200, and every redraw still works through all 490,000 pixels on one thread.",
           },
         ],
       },
@@ -597,11 +238,10 @@ export const projects = [
           {
             type: "list",
             items: [
-              "-c is ignored on campus online and friends online: parent and child declare the same option.",
-              "Logtime drops a session that began before the range, so totals can come out low.",
-              "logout deletes the local token; it does not revoke it on the server.",
-              "No tests yet for login, the retry client, logtime or the Worker.",
-              "No continuous integration.",
+              "With the default colour, color * i overflows a signed int from 130 iterations on.",
+              "j passes the real part of c twice, so the imaginary part never changes.",
+              "Escape and the close button both exit with status 1.",
+              "One thread, and no tests or continuous integration.",
             ],
           },
         ],
@@ -610,22 +250,17 @@ export const projects = [
   },
   {
     slug: "minishell",
-    no: "06",
-    piece: "♙",
+    no: "04",
     name: "minishell",
     title: "Minishell",
     authorship: "TEAM OF 2",
-    what: "A bash-like shell: tokenizer, parser, pipes, redirections, heredocs, built-ins and signals.",
-    statement: "A bash-like shell in C, written by two people: from the typed line to tokens, to commands, to processes.",
+    what: "A bash-like shell in C, with pipes, redirections, heredocs and signals.",
     langs: ["C"],
     tests: "—",
-    testsDetail: "None",
-    size: "2,366 lines",
     source: "https://github.com/sakemyali/minishell",
     proofs: [
       { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
       { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
-      { file: "process_heredocs.c", claim: "Heredocs read in a forked child" },
     ],
     sections: [
       {
@@ -634,11 +269,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A readline loop, a tokenizer, a parser to a command list, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling.",
-          },
-          {
-            type: "p",
-            text: "Two people wrote it. By line, about three quarters is mine; my teammate's commits cover much of the parser, PATH lookup, signals and several built-ins.",
+            text: "It has a readline loop, a tokenizer and a parser, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling. About three quarters of the lines are mine, and my teammate wrote much of the parser, the PATH lookup, the signals and several of the built-ins.",
           },
         ],
       },
@@ -648,7 +279,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "A pipeline forks one child per command, each reading from the previous pipe. The shell then waits for every child and keeps the status of the last one in the line.",
+            text: "A pipeline forks one child per command, each reading from the previous pipe, and the shell then waits for every child and keeps the status of the last one in the line.",
           },
           {
             type: "code",
@@ -677,31 +308,12 @@ export const projects = [
         ],
       },
       {
-        id: "evidence",
-        title: "Evidence",
-        blocks: [
-          {
-            type: "rows",
-            rows: [
-              { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for all children and takes the last one's status." },
-              { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors." },
-              { file: "process_heredocs.c", claim: "Heredocs read in a forked child." },
-              { file: "expand_cmd_utils.c", claim: "${VAR} expansion alongside $VAR." },
-            ],
-          },
-        ],
-      },
-      {
         id: "hard",
         title: "What was hard",
         blocks: [
           {
             type: "p",
-            text: "Bash's rules come in layers: quotes, then expansion, then quote removal, and the order matters. Here quote removal runs after expansion, so quotes that came from a variable's value are stripped too, and an empty quoted argument is lost.",
-          },
-          {
-            type: "p",
-            text: "A lone built-in with a redirection runs in a forked child, so cd /tmp > f or export A=1 > f does not change the shell itself.",
+            text: "Bash looks at the quotes first, then expands, then removes only the quotes that were typed, and in ours quote removal runs over everything after expansion, so quotes that came from a variable's value get stripped too and an empty quoted argument is lost. A lone built-in with a redirection also runs in a forked child, so cd /tmp > f does not change the shell itself.",
           },
         ],
       },
@@ -713,10 +325,95 @@ export const projects = [
             type: "list",
             items: [
               "No tests.",
-              "A double free on ls || wc: the parser frees a token tail the loop frees again.",
+              "A double free on ls || wc, where the parser frees a token tail that the loop frees again.",
               "exit 42 ends the shell with status 0.",
-              "Every heredoc reuses one temporary file.",
               "No &&, ||, ; or wildcards.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "japonette",
+    no: "05",
+    name: "japonette",
+    title: "Japonette",
+    authorship: "SOLO",
+    what: "A TypeScript command-line client for the 42 school API.",
+    langs: ["TypeScript"],
+    tests: "unit",
+    source: "https://github.com/sakemyali/japonette",
+    proofs: [
+      { file: "worker/src/index.ts", claim: "A Worker that holds the client secret and brokers the OAuth exchange" },
+      { file: "src/commands/login.ts", claim: "Localhost handoff with a random nonce" },
+    ],
+    sections: [
+      {
+        id: "what",
+        title: "What it is",
+        blocks: [
+          {
+            type: "p",
+            text: "A TypeScript CLI over the 42 API for campus presence, profiles, logtime, seat maps and a local friends list. Sign-in goes through a Cloudflare Worker that holds the OAuth client secret, and the CLI waits on a localhost handoff guarded by a random nonce, so the secret never reaches your machine.",
+          },
+        ],
+      },
+      {
+        id: "how",
+        title: "How it works",
+        blocks: [
+          {
+            type: "p",
+            text: "Every request is spaced out and gets one retry, on a 429 it waits for Retry-After, and on a 401 it expires the cached token so that the next call refreshes through the Worker.",
+          },
+          {
+            type: "code",
+            file: "src/client.ts",
+            lines: [
+              "for (let attempt = 0; attempt < 2; attempt++) {",
+              "  await pace();",
+              "  const token = await getToken();",
+              "  const resp = await fetch(buildUrl(path, params), {",
+              "    headers: { Authorization: `Bearer ${token}` },",
+              "  });",
+              "  lastRequestAt = Date.now();",
+              "",
+              "  if (resp.status === 429 && attempt === 0) {",
+              "    const retryAfter = Number(resp.headers.get(\"Retry-After\") ?? \"1\");",
+              "    await sleep(Math.max(retryAfter * 1000, 500));",
+              "    continue;",
+              "  }",
+            ],
+          },
+          {
+            type: "margin",
+            key: "cache",
+            text: "The campus list is cached, and the cache refetches on a miss instead of failing.",
+          },
+        ],
+      },
+      {
+        id: "hard",
+        title: "What was hard",
+        blocks: [
+          {
+            type: "p",
+            text: "A CLI is a public client, anything bundled in it can be read, so the secret stays in the Worker and the tool only ever holds your own token. Only the client ID sits in the Worker's config, and a scan of the whole history found no secret committed.",
+          },
+        ],
+      },
+      {
+        id: "limits",
+        title: "Limits",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "-c is ignored on campus online and friends online, because parent and child declare the same option.",
+              "Logtime drops a session that began before the range, so totals can come out low.",
+              "logout deletes the local token but does not revoke it on the server.",
+              "No tests yet for login, the retry client, logtime or the Worker, and no continuous integration.",
             ],
           },
         ],

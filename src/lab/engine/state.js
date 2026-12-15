@@ -30,6 +30,8 @@ export function createEngineState(canvas, { reduced }) {
     bucket: new Int32Array(0),
     pointer: { x: -1e4, y: -1e4, inside: false, skipped: false, held: false, activeAt: 0 },
     fighter: null,
+    chess: null,
+    lastIdle: null,
     beads: { sprites: [], particles: [] },
     glows: [],
     idleEffects: [],

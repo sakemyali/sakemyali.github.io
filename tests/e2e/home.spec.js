@@ -32,7 +32,7 @@ test.describe('home grid', () => {
 
   test('the Writing section links to /writing', async ({ page }) => {
     await open(page, '/')
-    const link = page.locator('[data-grid-zone="writing"]').getByRole('link', { name: 'Read the writing' })
+    const link = page.locator('[data-grid-zone="writing"]').getByRole('link', { name: 'All writing' })
     await expect(link).toBeVisible()
     await expect(link).toHaveAttribute('href', '/writing')
     await link.click()

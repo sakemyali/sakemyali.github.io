@@ -1,25 +1,30 @@
-import { chain } from './zones/chain.js'
-import { downhill } from './zones/downhill.js'
+import { escape } from './zones/escape.js'
 import { flood } from './zones/flood.js'
+import { light } from './zones/light.js'
 import { orderBook } from './zones/orderBook.js'
-import { pathBurst } from './zones/pathBurst.js'
+import { paper } from './zones/paper.js'
+import { monteCarlo, pathBurst } from './zones/pathBurst.js'
 import { pipes } from './zones/pipes.js'
 import { pulses } from './zones/pulses.js'
-import { shells } from './zones/shells.js'
+import { steps } from './zones/steps.js'
+import { strip } from './zones/strip.js'
 import { typing } from './zones/typing.js'
 
-const ZONE_PROFILES = new Map([
+const ZONE_RULES = new Map([
   ['hero', pathBurst],
-  ['project-options-pricing', pathBurst],
+  ['project-options-pricing', monteCarlo],
   ['work', orderBook],
   ['experience', pulses],
-  ['project-layered-security-bench', shells],
-  ['project-fyp', chain],
-  ['project-ichack26', downhill],
+  ['education', steps],
+  ['writing', paper],
+  ['article', paper],
+  ['topbar', strip],
   ['project-japonette', typing],
   ['project-minishell', pipes],
+  ['project-minirt', light],
+  ['project-fract-ol', escape],
 ])
 
-export function profileForZone(zone) {
-  return ZONE_PROFILES.get(zone) || flood
+export function ruleForZone(zone) {
+  return ZONE_RULES.get(zone) || flood
 }

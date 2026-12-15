@@ -104,6 +104,43 @@ test.describe('windows', () => {
     await expect(link).toBeFocused()
   })
 
+  test('the hero CV button stays a link to the PDF and opens the CV window from the keyboard and the mouse', async ({ page }) => {
+    await open(page, '/')
+    const button = page.locator('[data-grid-zone="hero"]').getByRole('link', { name: 'CV', exact: true })
+    await expect(button).toHaveAttribute('href', '/cv.pdf')
+    await expect(button).toHaveAttribute('download', '')
+    const preloaded = page.waitForRequest((request) => /\/cv(-816)?\.avif$/.test(request.url()))
+    await button.focus()
+    await preloaded
+    await page.keyboard.press('Enter')
+    const dialog = windowNamed(page, 'cv.pdf')
+    await expect(dialog.getByRole('img', { name: /Page one of the CV/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(button).toBeFocused()
+    expect(await button.evaluate((element) => getComputedStyle(element).clipPath)).not.toBe('none')
+    await expect(button.locator('canvas.notch-cells')).toHaveCount(1)
+    await openWindow(page, button, 'cv.pdf')
+  })
+
+  test('a modified click on the hero CV button is left to the browser', async ({ page }) => {
+    await open(page, '/')
+    const button = page.locator('[data-grid-zone="hero"]').getByRole('link', { name: 'CV', exact: true })
+    const prevented = await button.evaluate((element) => {
+      const results = []
+      const record = (event) => {
+        results.push(event.defaultPrevented)
+        event.preventDefault()
+      }
+      window.addEventListener('click', record)
+      for (const key of ['metaKey', 'ctrlKey', 'shiftKey']) element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, [key]: true }))
+      window.removeEventListener('click', record)
+      return results
+    })
+    expect(prevented).toEqual([false, false, false])
+    await expect(windowNamed(page, 'cv.pdf')).toBeHidden()
+  })
+
   test('at 390 wide the CV opens at Fit with the actions under it, and Actual size shows that the page goes on sideways', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await open(page, '/')

@@ -82,7 +82,7 @@
 
   .notch {
     --s: 5px;
-    clip-path: polygon(
+    --notch-shape: polygon(
       calc(var(--s) * 2) 0, calc(100% - var(--s) * 2) 0, calc(100% - var(--s) * 2) var(--s),
       calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(var(--s) * 2), 100% calc(var(--s) * 2),
       100% calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s)),
@@ -91,13 +91,18 @@
       0 calc(100% - var(--s) * 2), 0 calc(var(--s) * 2), var(--s) calc(var(--s) * 2),
       var(--s) var(--s), calc(var(--s) * 2) var(--s), calc(var(--s) * 2) 0
     );
+    clip-path: var(--notch-shape);
     cursor: pointer;
     text-decoration: none;
     transition: background-color 200ms var(--ease-out);
   }
 
   .notch:focus-visible {
-    clip-path: none;
+    outline-offset: -4px;
+  }
+
+  .notch.bg-pale:focus-visible {
+    outline-color: var(--ink);
   }
 
   .notch-cells {
@@ -120,6 +125,63 @@
 
   .nav-link[aria-current="page"] {
     border-bottom-color: var(--ink);
+  }
+
+  .trail-track {
+    position: relative;
+    display: inline-block;
+    width: 26px;
+    height: 14px;
+    border: 1px solid var(--ink);
+    background: var(--page);
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .trail-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 8px;
+    height: 8px;
+    background: var(--ink);
+    transition: translate 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+
+  .trail-switch[aria-checked="true"] .trail-track {
+    background: var(--ink);
+  }
+
+  .trail-switch[aria-checked="true"] .trail-knob {
+    translate: 12px 0;
+    background: var(--page);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trail-track,
+    .trail-knob {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .trail-track {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+
+    .trail-knob {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    .trail-switch[aria-checked="true"] .trail-track {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .trail-switch[aria-checked="true"] .trail-knob {
+      background: HighlightText;
+    }
   }
 }
 
@@ -174,6 +236,10 @@
   }
 }
 
+html[data-trail="off"] .trail-hint {
+  visibility: hidden;
+}
+
 .eval-bar {
   position: fixed;
   right: 20px;
@@ -202,6 +268,30 @@
 
 .topbar {
   view-transition-name: topbar;
+}
+
+.topbar[data-reveal] {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  translate: 0 -100%;
+  border-image: linear-gradient(to top, var(--line) 1px, var(--page) 1px) fill 0 / 0 / 0 100vmax;
+}
+
+.topbar[data-reveal="hidden"],
+.topbar[data-reveal="shown"] {
+  transition: translate 240ms var(--ease-out);
+}
+
+.topbar[data-reveal="shown"],
+.topbar[data-reveal]:has(:focus-visible) {
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar[data-reveal] {
+    transition: none;
+  }
 }
 
 ::view-transition-old(root) {
@@ -395,6 +485,10 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
     clip-path 200ms ease-out;
 }
 
+.notch[data-build] {
+  clip-path: var(--notch-shape);
+}
+
 .reveal-word {
   display: inline-block;
   white-space: nowrap;
@@ -417,8 +511,7 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
 [data-build^="fill"] [data-typed] .reveal-char,
 [data-typed][data-build^="fill"] .reveal-char,
 [data-build="fill-skip"] .reveal-char,
-[data-build="fill-skip"] .intro-nav,
-.intro-name[data-build="fill-skip"] {
+[data-build="fill-skip"] .intro-nav {
   animation: none;
 }
 
@@ -434,23 +527,10 @@ body:has(.loader-cover):not(:has([data-build])) .page-body {
   }
 }
 
-[data-build^="fill"] .intro-name,
-.intro-name[data-build^="fill"] {
-  animation:
-    reveal-fade 0.5s linear both,
-    intro-name 0.5s var(--cubic-out) both;
-}
-
 [data-build^="fill"] .intro-nav {
   animation:
     reveal-fade 0.4s linear calc(0.2s * var(--n)) both,
     intro-nav 0.5s var(--cubic-out) calc(0.2s * var(--n)) both;
-}
-
-@keyframes intro-name {
-  from {
-    translate: -40px 0;
-  }
 }
 
 @keyframes intro-nav {

@@ -13,7 +13,7 @@ export function terminalPrice(path) {
 }
 
 export function isFinished(set, path) {
-  return !path.knocked && path.reached >= set.cols;
+  return path.reached >= set.cols;
 }
 
 export function readSet(set, strike) {
