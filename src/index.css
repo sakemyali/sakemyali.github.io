@@ -236,6 +236,10 @@
   }
 }
 
+html[data-trail="off"] .trail-hint {
+  visibility: hidden;
+}
+
 .eval-bar {
   position: fixed;
   right: 20px;

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { lex, parse } from '../../src/figures/shellPipeline/lex.js'
 import { expandWord, removeQuotes } from '../../src/figures/shellPipeline/expand.js'
 import { HEREDOC_FILE, SHELL_PID, simulate } from '../../src/figures/shellPipeline/simulate.js'
+import { describeRun } from '../../src/figures/shellPipeline/describe.js'
 
 function terminalText(run) {
   return run.terminal.map((entry) => entry.text).join('')
@@ -197,5 +198,18 @@ describe('built-ins', () => {
     const run = simulate('export HOME')
     expect(Object.hasOwn(run.after.env, 'HOME')).toBe(true)
     expect(run.after.env.HOME).toBeUndefined()
+  })
+})
+
+describe('the line under the picture', () => {
+  test('a lone exit says the shell ends with its own status 0, as the limits list does', () => {
+    const text = describeRun(simulate('exit 42'))
+    expect(text).toContain('sets $? to 42')
+    expect(text).toContain("the shell's own exit status is 0")
+    expect(text).not.toContain('cwd')
+  })
+
+  test('a child whose command is empty after expansion is named without a double space', () => {
+    expect(describeRun(simulate('$NOPE | cat'))).not.toMatch(/ {2}/)
   })
 })

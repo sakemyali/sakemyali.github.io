@@ -34,7 +34,7 @@ export default function Hero() {
             </div>
           </div>
         </div>
-        <p className="pointer-only mt-auto self-start pt-10 font-mono text-sm text-ink-soft">
+        <p className="pointer-only trail-hint mt-auto self-start pt-10 font-mono text-sm text-ink-soft">
           <Reveal delay={0.5}>Move the pointer to leave a trail of heat. Press and hold, then let go.</Reveal>
         </p>
       </Plan>
