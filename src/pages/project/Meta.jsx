@@ -6,6 +6,7 @@ function metaCells(project) {
     ["Written in", project.langs.join(", ")],
     ["Tests", project.testsDetail ?? project.tests],
     ["Size", project.size],
+    ["Source", project.source ? "Public" : "Private"],
   ];
 }
 
@@ -18,27 +19,12 @@ function MetaCell({ label, value }) {
   );
 }
 
-function SourceValue({ source }) {
-  if (!source) return "Private";
-  return (
-    <a href={source} target="_blank" rel="noreferrer" className="hover:underline">
-      GitHub ↗
-    </a>
-  );
-}
-
 export default function Meta({ project }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-6 border-t-2 border-ink pt-4 md:grid-cols-5">
       {metaCells(project).map(([label, value]) => (
         <MetaCell key={label} label={label} value={value} />
       ))}
-      <div>
-        <dt className="label text-[12px] text-ink-faint">Source</dt>
-        <dd className="mt-2 text-[14px] text-ink">
-          <SourceValue source={project.source} />
-        </dd>
-      </div>
     </dl>
   );
 }
