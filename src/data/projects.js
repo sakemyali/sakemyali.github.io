@@ -263,8 +263,8 @@ export const projects = [
     tests: "27 cases",
     source: "https://github.com/sakemyali/minishell",
     proofs: [
-      { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
-      { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
+      { file: "src/exec/exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
+      { file: "src/exec/exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
     ],
     sections: [
       {
@@ -287,7 +287,7 @@ export const projects = [
           },
           {
             type: "code",
-            file: "exec_pipeline.c",
+            file: "src/exec/exec_pipeline.c",
             lines: [
               "void\twait_pipeline(pid_t last_pid, t_shell *shell)",
               "{",
