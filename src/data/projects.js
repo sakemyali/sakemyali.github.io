@@ -24,7 +24,7 @@ export const projects = [
           },
           {
             type: "p",
-            text: "It also prices an arithmetic Asian call, where the payoff depends on the average price over twelve monthly dates, with classical control variates and with a small neural network used as one, and a study compares them at equal CPU time. At equal CPU time the network did not pay for itself: the best one reached 0.41 of the efficiency of antithetic pairs with the geometric Asian control, because it runs once per path and date and each run costs far more than a simulation step.",
+            text: "It also prices an arithmetic Asian call, where the payoff depends on the average price over twelve monthly dates, with classical control variates and with a small neural network used as one, and a study compares them at equal CPU time. The network did not pay for itself: the best one reached 0.41 of the efficiency of antithetic pairs with the geometric Asian control, because it runs once per path and date and each run costs far more than a simulation step.",
           },
         ],
       },
