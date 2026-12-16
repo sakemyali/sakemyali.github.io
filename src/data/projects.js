@@ -329,7 +329,7 @@ export const projects = [
             type: "list",
             items: [
               "A few known differences from bash, most often a heredoc on a line that also has a syntax error.",
-              "Expansion is quadratic in the line length, so a very long line or unquoted heredoc line is slow, about 9 seconds for 100,000 characters.",
+              "A very long line or unquoted heredoc line is slow, about 9 seconds for 100,000 characters.",
               "No &&, ||, ; or wildcards.",
               "No continuous integration.",
             ],

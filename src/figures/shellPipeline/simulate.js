@@ -50,7 +50,7 @@ function openInput(redirection, child, run) {
     child.input = redirection.body;
     return '';
   }
-  if (!redirection.file) return ': No such file or directory';
+  if (!redirection.file) return 'No such file or directory';
   const path = resolvePath(START.cwd, redirection.file);
   if (!Object.hasOwn(run.fs.files, path)) return `${redirection.file}: ${missingReason(path, run.fs)}`;
   child.fds[0] = { kind: 'file', name: redirection.file, path };
@@ -59,7 +59,7 @@ function openInput(redirection, child, run) {
 }
 
 function openOutput(redirection, child, run) {
-  if (!redirection.file) return ': No such file or directory';
+  if (!redirection.file) return 'No such file or directory';
   const path = resolvePath(START.cwd, redirection.file);
   if (run.fs.dirs.has(path)) return `${redirection.file}: Is a directory`;
   if (!run.fs.dirs.has(parentDir(path))) return `${redirection.file}: ${missingReason(path, run.fs)}`;

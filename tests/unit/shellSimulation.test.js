@@ -74,7 +74,7 @@ describe('expansion and quote removal', () => {
   })
 
   test('a redirection target that expands to nothing fails as open("") does', () => {
-    for (const line of ['echo hi > $NOPE', 'cat < $NOPE']) expect(terminalText(simulate(line))).toBe(': No such file or directory\n')
+    for (const line of ['echo hi > $NOPE', 'cat < $NOPE']) expect(terminalText(simulate(line))).toBe('No such file or directory\n')
   })
 })
 
