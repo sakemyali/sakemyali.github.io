@@ -46,7 +46,9 @@ export function isRedirection(type) {
   return type === 'in' || type === 'out' || type === 'append' || type === 'heredoc';
 }
 
-export const LEADING_PIPE = "minishell: syntax error near unexpected token '|'";
+function syntaxError(token) {
+  return { commands: [], syntaxError: `minishell: syntax error near unexpected token \`${token?.value ?? 'newline'}'` };
+}
 
 function parseCommand(tokens, start) {
   const command = { words: [], redirections: [] };
@@ -59,25 +61,26 @@ function parseCommand(tokens, start) {
       continue;
     }
     const target = tokens[index + 1];
-    if (!target || target.type !== 'word') return { failed: `${token.value} needs a file name after it`, rest: Boolean(target) };
+    if (target?.type !== 'word') return { error: syntaxError(target) };
     command.redirections.push({ type: token.type, op: token.value, file: target.value });
     index += 2;
   }
-  if (!command.words.length) return { failed: 'a command needs at least one word', rest: index < tokens.length };
   return { command, next: index };
 }
 
 export function parse(tokens) {
   if (!tokens.length) return { commands: [], empty: true };
-  if (tokens[0].type === 'pipe') return { commands: [], syntaxError: LEADING_PIPE };
+  if (tokens[0].type === 'pipe') return syntaxError(tokens[0]);
   const commands = [];
   let index = 0;
   while (index < tokens.length) {
     const result = parseCommand(tokens, index);
-    if (result.failed) return { commands: [], dropped: result.failed, freedTwice: result.rest };
+    if (result.error) return result.error;
     commands.push(result.command);
     index = result.next;
-    if (tokens[index]?.type === 'pipe') index += 1;
+    if (tokens[index]?.type !== 'pipe') continue;
+    index += 1;
+    if (tokens[index]?.type !== 'word' && !isRedirection(tokens[index]?.type)) return syntaxError(tokens[index]);
   }
   return { commands };
 }

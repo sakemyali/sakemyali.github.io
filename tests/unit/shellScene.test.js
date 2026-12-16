@@ -65,16 +65,18 @@ describe('shell scene', () => {
     const plan = scene('cat << EOF | wc -l', 'one\ntwo\nEOF')
     expect(plan.heredocs).toHaveLength(1)
     expect(plan.children[0].move.start).toBeGreaterThan(plan.heredocs[0].exit)
-    expect(plan.files[0].name).toBe('/tmp/.heredoc')
+    expect(plan.files[0].name).toBe('/tmp/.heredoc0')
     expect(plan.reads[0].chars.join('')).toBe('one\ntwo\n')
   })
 
-  test('a lone cd runs inside the shell and moves it, but cd with a redirection forks and leaves it', () => {
-    const alone = scene('cd /tmp')
-    expect(alone.children).toEqual([])
-    expect(shellCwd(alone, 0)).toBe('/home/user')
-    expect(shellCwd(alone, alone.end)).toBe('/tmp')
-    const forked = scene('cd /tmp > f')
+  test('a lone cd runs inside the shell and moves it, with a redirection too, but cd in a pipeline forks and leaves it', () => {
+    for (const line of ['cd /tmp', 'cd /tmp > f']) {
+      const alone = scene(line)
+      expect(alone.children).toEqual([])
+      expect(shellCwd(alone, 0)).toBe('/home/user')
+      expect(shellCwd(alone, alone.end)).toBe('/tmp')
+    }
+    const forked = scene('cd /tmp | wc -c')
     expect(forked.children[0].child.cwd).toBe('/tmp')
     expect(shellCwd(forked, forked.end)).toBe('/home/user')
   })

@@ -37,6 +37,8 @@ function done(output, status = 0, stderr = '') {
 }
 
 function cd(args, shell, fs) {
+  if (args.length > 1) return done('', 1, 'cd: too many arguments');
+  if (args[0] === '-' && !shell.env.OLDPWD) return done('', 1, 'cd: OLDPWD not set');
   const target = args[0] ?? shell.env.HOME ?? '';
   if (!target) return done('', 1, 'cd: No such file or directory');
   const path = resolvePath(shell.cwd, target);
@@ -45,16 +47,16 @@ function cd(args, shell, fs) {
 }
 
 function exportVariables(args, shell) {
-  if (!args.length) return done(Object.entries(shell.env).map(([key, value]) => `declare -x ${key}${value === undefined ? '' : `="${value}"`}\n`).join(''));
+  if (!args.length) return done(Object.entries(shell.env).map(([key, value]) => `declare -x ${key}${value === undefined ? '' : `="${value.replace(/["\\$`]/g, '\\$&')}"`}\n`).join(''));
   const env = { ...shell.env };
   const errors = [];
   for (const arg of args) {
     const [key, ...rest] = arg.split('=');
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) errors.push(`export: '${arg}': not a valid identifier`);
     else if (rest.length) env[key] = rest.join('=');
-    else env[key] = undefined;
+    else if (!Object.hasOwn(env, key)) env[key] = undefined;
   }
-  return { ...done('', 0, errors.join('\n')), env };
+  return { ...done('', errors.length ? 1 : 0, errors.join('\n')), env };
 }
 
 function unset(args, shell) {
@@ -67,9 +69,19 @@ function printEnv(shell) {
   return done(Object.entries(shell.env).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}=${value}\n`).join(''));
 }
 
+function exitStatus(text) {
+  if (!/^\s*[+-]?\d+\s*$/.test(text)) return null;
+  const value = BigInt(text.trim().replace('+', ''));
+  return BigInt.asIntN(64, value) === value ? Number(BigInt.asUintN(8, value)) : null;
+}
+
 function exit(args, shell) {
-  if (args[0] !== undefined && !/^[+-]?\d+$/.test(args[0])) return { ...done('', 2, 'exit: numeric argument required'), exits: true };
-  return { ...done('', args[0] === undefined ? shell.status : Number.parseInt(args[0], 10)), exits: true };
+  const [first, ...rest] = args[0] === '--' ? args.slice(1) : args;
+  if (first === undefined) return { ...done('', shell.status), exits: true };
+  const status = exitStatus(first);
+  if (status === null) return { ...done('', 2, 'exit: numeric argument required'), exits: true };
+  if (rest.length) return done('', shell.status || 1, 'exit: too many arguments');
+  return { ...done('', status), exits: true };
 }
 
 const BUILTINS = {
