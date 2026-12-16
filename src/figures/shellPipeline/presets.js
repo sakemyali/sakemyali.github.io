@@ -4,5 +4,5 @@ export const PRESETS = [
   { label: 'Heredoc', line: 'cat << EOF | wc -l', heredoc: 'one\ntwo\n$USER\nEOF' },
   { label: 'Not found', line: 'echo hi | nope', heredoc: '' },
   { label: 'First fails', line: 'cat missing.txt | wc -l', heredoc: '' },
-  { label: 'cd in a child', line: 'cd /tmp > f', heredoc: '' },
+  { label: 'cd in a child', line: 'cd /tmp | wc -c', heredoc: '' },
 ];

@@ -1,3 +1,5 @@
+import { HEREDOC_FILE } from './simulate.js';
+
 export const STEP_MS = 70;
 export const HOLD_STEPS = 30;
 const FORK_GAP = 2;
@@ -93,7 +95,7 @@ function placeHeredocs(run, scene, places, step) {
     const move = makeMove(startBlock(scene.shell, box), box, at);
     const stream = makeStream(line(box.y - 1, buffer.y + buffer.h, slot.x + 1, true), heredoc.body, move.arrive + 1, move.arrive + 1);
     const exit = Math.max(stream.last, move.arrive + 1) + 1;
-    scene.files.push({ block: buffer, name: '/tmp/.heredoc', fills: [stream], label: false, command: heredoc.command });
+    scene.files.push({ block: buffer, name: HEREDOC_FILE, fills: [stream], label: false, command: heredoc.command });
     scene.heredocs.push({ box, move, exit, heredoc, stream });
     at = exit + 1;
   }
@@ -223,9 +225,10 @@ export function planScene(run, cols, rows, size) {
     const places = slots(run.children.length, cols, shape);
     done = placeChildren(run, scene, places, placeHeredocs(run, scene, places, 2));
   } else if (run.parent) {
-    scene.inside = { start: 2, end: 8 };
-    scene.statusAt = 8;
-    done = 8;
+    const start = placeHeredocs(run, scene, slots(1, cols, shape), 2);
+    scene.inside = { start, end: start + 6 };
+    scene.statusAt = scene.inside.end;
+    done = scene.inside.end;
   }
   scene.end = done + HOLD_STEPS;
   return scene;

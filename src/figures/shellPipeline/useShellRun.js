@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { removeQuotes } from './expand.js';
 import { lex } from './lex.js';
 import { PRESETS } from './presets.js';
 import { simulate } from './simulate.js';
@@ -7,7 +8,7 @@ export function heredocLines(line) {
   const preset = PRESETS.find((item) => item.line === line);
   if (preset) return preset.heredoc;
   const tokens = lex(line);
-  const limiters = tokens.filter((token, index) => tokens[index - 1]?.type === 'heredoc').map((token) => token.value);
+  const limiters = tokens.filter((token, index) => tokens[index - 1]?.type === 'heredoc').map((token) => removeQuotes(token.value));
   return limiters.map((limiter) => `hello\n$USER\n${limiter}`).join('\n');
 }
 

@@ -11,9 +11,7 @@ export function byteCount(text) {
 }
 
 export function quietMessage(run) {
-  if (run.syntaxError) return 'The parser stops at a leading pipe and sets $? to 2.';
-  if (run.freedTwice) return `The parser gives up here, since ${run.dropped}. It frees the tokens left after that point, and then its caller frees the whole list, so the real shell would most likely crash on this line.`;
-  if (run.dropped) return `The parser drops this line without a message, since ${run.dropped}.`;
+  if (run.syntaxError) return 'The parser stops at a syntax error, nothing runs and $? is 2.';
   if (run.empty) return 'An empty line does nothing.';
   return '';
 }
@@ -21,7 +19,7 @@ export function quietMessage(run) {
 function programText(child) {
   if (child.kind === 'builtin') return 'built-in';
   if (child.kind === 'redirection') return 'stopped at a redirection';
-  if (child.kind === 'empty') return 'no words left after expansion';
+  if (child.kind === 'empty') return 'nothing to run';
   if (child.kind === 'missing') return child.path ? `${child.path} cannot be run` : 'not found in PATH';
   return `execve ${child.path}`;
 }
@@ -31,11 +29,17 @@ export function childText(child) {
   return `pid ${child.pid}: ${child.argv.join(' ') || '(empty)'}, ${programText(child)}, ${fds}, exit ${child.status}${child.cwd ? `, cd moved it to ${child.cwd}` : ''}`;
 }
 
+function describeInShell({ parent, status, after }) {
+  const start = `${parent.argv[0]} is a built-in on its own, so it runs in the shell itself.`;
+  const moved = Object.values(parent.fds).some((target) => target.kind !== 'tty') ? ' The shell points its own descriptors at the redirection and puts them back afterwards.' : '';
+  const end = parent.exits ? `The shell ends with status ${status}.` : `Its cwd is now ${after.cwd} and $? is ${status}.`;
+  return `${start}${moved} ${end}`;
+}
+
 export function describeRun(run) {
   const quiet = quietMessage(run);
   if (quiet) return quiet;
-  if (!run.forks && run.parent.argv[0] === 'exit') return `exit is a built-in on its own, so the shell runs it without a fork. It sets $? to ${run.status} and the shell ends, and the shell's own exit status is 0.`;
-  if (!run.forks) return `${run.parent.argv[0]} is a built-in on its own, so the shell runs it without a fork. Its cwd is now ${run.after.cwd} and $? is ${run.status}.`;
+  if (!run.forks) return describeInShell(run);
   const statuses = run.children.map((child) => ['pid', child.pid, child.argv[0], 'exits', child.status].filter((part) => part !== undefined && part !== '').join(' ')).join(', ');
   return `The shell forks ${run.children.length === 1 ? 'one child' : `${run.children.length} children`}: ${statuses}. Only the last status reaches the shell, so $? is ${run.status}. The shell's cwd stays ${run.after.cwd}.`;
 }
