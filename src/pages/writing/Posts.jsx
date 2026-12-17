@@ -16,9 +16,11 @@ export default function Posts({ posts }) {
       <Plan name="featured" className="mt-10 border-t-2 border-ink pt-8">
         <Featured post={featured} />
       </Plan>
-      <Plan name="posts" className="mt-20">
-        <PostList posts={rest} />
-      </Plan>
+      {rest.length > 0 && (
+        <Plan name="posts" className="mt-20">
+          <PostList posts={rest} />
+        </Plan>
+      )}
     </>
   );
 }
