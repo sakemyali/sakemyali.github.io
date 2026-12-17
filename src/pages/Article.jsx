@@ -29,7 +29,7 @@ export default function Article() {
         <Headline post={post} morph={own} />
         <div className="mt-14 space-y-6">
           {toRows(post.blocks).map((row, rowIndex) => (
-            <ArticleRow key={rowIndex} row={row} index={rowIndex} litIndex={lit} onLight={setLit} />
+            <ArticleRow key={rowIndex} row={row} index={rowIndex} litIndex={lit} onLight={setLit} figure={post.figure} />
           ))}
         </div>
         <NextPost next={posts[index + 1]} />

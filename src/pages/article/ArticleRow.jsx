@@ -4,7 +4,7 @@ import { ARTICLE_GRID } from "./layout.js";
 import LeadColumn from "./LeadColumn.jsx";
 import Note from "./Note.jsx";
 
-export default function ArticleRow({ row, index, litIndex, onLight }) {
+export default function ArticleRow({ row, index, litIndex, onLight, figure }) {
   const hasNotes = row.notes.length > 0;
   const lit = hasNotes && litIndex === index;
   return (
@@ -13,7 +13,7 @@ export default function ArticleRow({ row, index, litIndex, onLight }) {
       onMouseEnter={hasNotes ? () => onLight(index) : undefined}
       onMouseLeave={hasNotes ? () => onLight(null) : undefined}
     >
-      <LeadColumn first={index === 0} />
+      <LeadColumn first={index === 0} figure={figure} />
       <Plan name={`body/${row.block.type}`} className="min-w-0">
         <Block block={row.block} />
       </Plan>
