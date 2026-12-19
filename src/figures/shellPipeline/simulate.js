@@ -1,8 +1,8 @@
 import { lex, parse } from './lex.js';
-import { expandCommand } from './expand.js';
+import { expandCommand, expandHeredocLine } from './expand.js';
 import { isBuiltin, makeFs, parentDir, resolvePath, runBuiltin, runProgram } from './programs.js';
 
-export const HEREDOC_FILE = '/tmp/.heredoc';
+export const HEREDOC_FILE = '/tmp/.heredoc0';
 export const SHELL_PID = 4200;
 export const START = { cwd: '/home/user', status: 0, env: { HOME: '/home/user', USER: 'user', PATH: '/usr/bin:/bin' } };
 
@@ -15,12 +15,12 @@ function openLowest(fds) {
   return fd;
 }
 
-function readHeredoc(lines, limiter) {
+function readHeredoc(lines, { file: limiter, quoted }) {
   const body = [];
   while (lines.length) {
     const line = lines.shift();
     if (line === limiter) return { body: body.join(''), closed: true };
-    body.push(`${line}\n`);
+    body.push(`${quoted ? line : expandHeredocLine(line, START.env, START.status)}\n`);
   }
   return { body: body.join(''), closed: false };
 }
@@ -31,10 +31,10 @@ function runHeredocs(commands, text, run) {
     for (const redirection of command.redirections) {
       if (redirection.type !== 'heredoc') continue;
       const writeFd = openLowest(run.fds);
-      const read = readHeredoc(lines, redirection.file);
-      run.fs.files[HEREDOC_FILE] = read.body;
-      run.fds.delete(writeFd);
       redirection.fd = openLowest(run.fds);
+      const read = readHeredoc(lines, redirection);
+      redirection.body = read.body;
+      run.fds.delete(writeFd);
       run.heredocs.push({ pid: run.nextPid++, command: index, limiter: redirection.file, ...read, writeFd, readFd: redirection.fd, status: 0 });
     }
   }
@@ -45,15 +45,21 @@ function missingReason(path, fs) {
 }
 
 function openInput(redirection, child, run) {
-  const heredoc = redirection.type === 'heredoc';
-  const path = heredoc ? HEREDOC_FILE : resolvePath(START.cwd, redirection.file);
+  if (redirection.type === 'heredoc') {
+    child.fds[0] = { kind: 'heredoc', name: HEREDOC_FILE, fd: redirection.fd };
+    child.input = redirection.body;
+    return '';
+  }
+  if (!redirection.file) return 'No such file or directory';
+  const path = resolvePath(START.cwd, redirection.file);
   if (!Object.hasOwn(run.fs.files, path)) return `${redirection.file}: ${missingReason(path, run.fs)}`;
-  child.fds[0] = { kind: heredoc ? 'heredoc' : 'file', name: heredoc ? HEREDOC_FILE : redirection.file, path, fd: redirection.fd };
+  child.fds[0] = { kind: 'file', name: redirection.file, path };
   child.input = run.fs.files[path];
   return '';
 }
 
 function openOutput(redirection, child, run) {
+  if (!redirection.file) return 'No such file or directory';
   const path = resolvePath(START.cwd, redirection.file);
   if (run.fs.dirs.has(path)) return `${redirection.file}: Is a directory`;
   if (!run.fs.dirs.has(parentDir(path))) return `${redirection.file}: ${missingReason(path, run.fs)}`;
@@ -82,7 +88,7 @@ function write(target, text, child, run, stream = 'out') {
 function execute(command, child, run) {
   const error = applyRedirections(command, child, run);
   if (error) return { output: '', status: 1, stderr: error, kind: 'redirection' };
-  if (!command.argv.length) return { output: '', status: 127, stderr: '', kind: 'empty' };
+  if (!command.argv.length) return { output: '', status: 0, stderr: '', kind: 'empty' };
   const shell = { ...run.shell };
   if (isBuiltin(command.argv[0])) return runBuiltin(command.argv, shell, run.fs);
   return runProgram(command.argv, child.input, shell, run.fs);
@@ -95,6 +101,10 @@ function runChild(command, index, input, run) {
   write(child.fds[1], child.output, child, run);
   write(TTY, child.stderr ? `${child.stderr}\n` : '', child, run, 'err');
   return child;
+}
+
+function closeHeredocs(command, run) {
+  for (const redirection of command.redirections) run.fds.delete(redirection.fd);
 }
 
 function runPipeline(commands, run) {
@@ -113,17 +123,21 @@ function runPipeline(commands, run) {
     if (pipe) run.fds.delete(pipe.write);
     previous = pipe;
   });
+  commands.forEach((command) => closeHeredocs(command, run));
   return run.children.at(-1).status;
 }
 
 function runInShell(command, run) {
-  const result = runBuiltin(command.argv, { ...run.shell }, run.fs);
-  run.parent = { argv: command.argv, ...result };
-  write(TTY, result.output, { pid: SHELL_PID }, run);
-  write(TTY, result.stderr ? `${result.stderr}\n` : '', { pid: SHELL_PID }, run, 'err');
+  const io = { pid: SHELL_PID, fds: { 0: TTY, 1: TTY, 2: TTY }, input: '' };
+  const error = applyRedirections(command, io, run);
+  closeHeredocs(command, run);
+  const result = error ? { output: '', status: 1, stderr: error, kind: 'redirection' } : runBuiltin(command.argv, { ...run.shell }, run.fs);
+  run.parent = { argv: command.argv, fds: io.fds, ...result };
+  write(io.fds[1], result.output, io, run);
+  write(TTY, result.stderr ? `${result.stderr}\n` : '', io, run, 'err');
   if (result.cwd) run.shell.cwd = result.cwd;
   if (result.env) run.shell.env = result.env;
-  return result.status;
+  return result.status & 255;
 }
 
 function finish(run, status, parsed) {
@@ -138,10 +152,10 @@ export function simulate(line, heredocText = '') {
     run.terminal.push({ pid: SHELL_PID, text: `${parsed.syntaxError}\n`, stream: 'err' });
     return finish(run, 2, parsed);
   }
-  if (!parsed.commands.length) return finish(run, parsed.freedTwice ? null : START.status, parsed);
+  if (!parsed.commands.length) return finish(run, START.status, parsed);
   run.commands = parsed.commands.map((command) => expandCommand(command, START.env, START.status));
   runHeredocs(run.commands, heredocText, run);
-  const alone = run.commands.length === 1 && isBuiltin(run.commands[0].argv[0]) && !run.commands[0].redirections.length;
+  const alone = run.commands.length === 1 && isBuiltin(run.commands[0].argv[0]);
   run.forks = !alone;
   return finish(run, alone ? runInShell(run.commands[0], run) : runPipeline(run.commands, run), {});
 }
