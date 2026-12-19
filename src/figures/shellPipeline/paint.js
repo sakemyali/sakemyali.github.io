@@ -61,12 +61,11 @@ function paintProcess(context, cell, item, step, status, lost) {
 }
 
 function paintShell(context, cell, scene, step) {
-  const { shell, inside, run } = scene;
-  const gone = run.status === null && step >= 3;
+  const { shell, inside } = scene;
   const busy = inside && step >= inside.start && step < inside.end;
-  paintBlock(context, cell, shell, gone ? colours.accent : colours.ink, gone ? colours.faint : busy ? colours.mid : colours.pale);
+  paintBlock(context, cell, shell, colours.ink, busy ? colours.mid : colours.pale);
   const status = shellStatus(scene, step);
-  if (status === undefined || status === null) return;
+  if (status === undefined) return;
   for (let col = shell.x + 2; col < shell.x + shell.w - 2; col += 1) fillCell(context, col, shell.y + shell.h - 2, cell, statusColour(status));
 }
 
@@ -158,8 +157,7 @@ function shellLabels(context, cell, scene, step) {
   label(context, 'minishell', shell.x * cell, shell.y * cell - 4, shell.w * cell);
   label(context, `cwd ${shellCwd(scene, step)}`, right, (shell.y + 1) * cell, room);
   const status = shellStatus(scene, step);
-  if (status === null) label(context, '$? none, the shell is gone', right, (shell.y + 2.6) * cell, room, colours.accent);
-  else if (status !== undefined) label(context, `$? ${status}`, right, (shell.y + 2.6) * cell, room, statusColour(status));
+  if (status !== undefined) label(context, `$? ${status}`, right, (shell.y + 2.6) * cell, room, statusColour(status));
 }
 
 function childLabels(context, cell, scene, step) {

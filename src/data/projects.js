@@ -5,9 +5,9 @@ export const projects = [
     name: "options-pricing",
     title: "Options Pricing Engine",
     authorship: "SOLO",
-    what: "Prices European calls and puts in C++, by the Black–Scholes formula and by Monte Carlo.",
-    langs: ["C++17"],
-    tests: "76 cases",
+    what: "Prices European calls and puts by the Black–Scholes formula and by Monte Carlo, and Asian calls with control variates, in C++ on one asset on a CPU and in Python on a GPU for a ten-asset Heston basket.",
+    langs: ["C++17", "Python"],
+    tests: "106 C++ cases, 23 Python",
     source: "https://github.com/sakemyali/options-pricing",
     proofs: [
       { file: "tests/test_mc_antithetic.cpp", claim: "Variance of the antithetic estimator measured across 40 seeds" },
@@ -21,6 +21,14 @@ export const projects = [
           {
             type: "p",
             text: "It prices European calls and puts on one underlying with no dividends, either by the closed-form Black–Scholes formula or by Monte Carlo over the price at expiry, and it also works out the Greeks and solves back from a price to the implied volatility.",
+          },
+          {
+            type: "p",
+            text: "It also prices an arithmetic Asian call, where the payoff depends on the average price over twelve equally spaced dates, with classical control variates and with a small neural network used as one, and a study compares them at equal CPU time. The network did not pay for itself: the best one reached 0.41 of the efficiency of antithetic pairs with the geometric Asian control, because it runs once per path and date and each run costs far more than a simulation step.",
+          },
+          {
+            type: "p",
+            text: "A second study moves to a basket of ten assets under Heston, simulated on a GPU in one fused Triton kernel, with a network that learns a few directions in the random numbers, following El Filali Ech-Chafiq, Lelong and Reghai. Under a rule fixed before the runs, the network on top of the classical controls was 1.28 times as efficient as the best classical method on a case with strong stochastic volatility, and 1.24 times on the paper's parameters. But classical controls aimed at the variance path, which I built after seeing that result, close most of the gap on the strong case, and least squares on the network's own directions does about as well as the network there, though finding those directions still takes training it. Once training time is counted for one pricing the network loses everywhere, and against the original classical method it pays back only after about 1.6 million pricings on the strong case. The full write-up is the post in the writing section.",
           },
         ],
       },
@@ -71,7 +79,7 @@ export const projects = [
         blocks: [
           {
             type: "list",
-            items: ["European calls and puts only, on one underlying with no dividends.", "No continuous integration yet."],
+            items: ["The C++ engine prices one underlying with no dividends, and no American options.", "Each Asian case has its own network, and batched or SIMD inference was not tried.", "The Heston study covers one option family on one GPU, and the classical methods that came closest on the strong case were built after the result was known.", "No continuous integration yet."],
           },
         ],
       },
@@ -256,11 +264,11 @@ export const projects = [
     authorship: "TEAM OF 2",
     what: "A bash-like shell in C, with pipes, redirections, heredocs and signals.",
     langs: ["C"],
-    tests: "—",
+    tests: "27 cases",
     source: "https://github.com/sakemyali/minishell",
     proofs: [
-      { file: "exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
-      { file: "exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
+      { file: "src/exec/exec_pipeline.c", claim: "Fork and pipe loop that waits for every child and keeps the last one's status" },
+      { file: "src/exec/exec_child.c", claim: "Exit codes 126 and 127 for exec errors" },
     ],
     sections: [
       {
@@ -269,7 +277,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "It has a readline loop, a tokenizer and a parser, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling. About three quarters of the lines are mine, and my teammate wrote much of the parser, the PATH lookup, the signals and several of the built-ins.",
+            text: "It has a readline loop, a tokenizer and a parser, $VAR and $? expansion, pipes, redirections, heredocs, seven built-ins and signal handling. About four fifths of the lines are mine, and my teammate wrote much of the parser, the PATH lookup, the signals and several of the built-ins.",
           },
         ],
       },
@@ -283,7 +291,7 @@ export const projects = [
           },
           {
             type: "code",
-            file: "exec_pipeline.c",
+            file: "src/exec/exec_pipeline.c",
             lines: [
               "void\twait_pipeline(pid_t last_pid, t_shell *shell)",
               "{",
@@ -313,7 +321,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Bash looks at the quotes first, then expands, then removes only the quotes that were typed, and in ours quote removal runs over everything after expansion, so quotes that came from a variable's value get stripped too and an empty quoted argument is lost. A lone built-in with a redirection also runs in a forked child, so cd /tmp > f does not change the shell itself.",
+            text: "The hard part was finding where it differed from bash. A differential fuzzer in fuzzer/ generates shell input from a grammar and runs each case through our shell, built with AddressSanitizer, and through bash 5.2, then compares the output, the exit status and the files left behind. On seed 1, 6,440 of 10,000 cases failed before the fixes and 5 after, and those 5 are known differences listed in its README. It found most of the 24 bugs that were then fixed, one commit each, among them a use-after-free in the parser, quotes removed again after expansion, a lone built-in with a redirection run in a forked child, exit 42 ending the shell with status 0, and one heredoc file shared by every heredoc on the line.",
           },
         ],
       },
@@ -324,10 +332,10 @@ export const projects = [
           {
             type: "list",
             items: [
-              "No tests.",
-              "A double free on ls || wc, where the parser frees a token tail that the loop frees again.",
-              "exit 42 ends the shell with status 0.",
+              "A few known differences from bash, most often a heredoc on a line that also has a syntax error.",
+              "A very long line or unquoted heredoc line is slow, about 9 seconds for 100,000 characters.",
               "No &&, ||, ; or wildcards.",
+              "No continuous integration.",
             ],
           },
         ],

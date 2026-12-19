@@ -2,7 +2,8 @@ import Code from "./blocks/Code.jsx";
 import Numbers from "./blocks/Numbers.jsx";
 import FileRows from "./blocks/FileRows.jsx";
 import List from "./blocks/List.jsx";
-import { Paragraph, Formula, MarginNote } from "./blocks/Text.jsx";
+import Table from "./blocks/Table.jsx";
+import { Paragraph, Heading, Formula, MarginNote } from "./blocks/Text.jsx";
 
 export default function Block({ block, source }) {
   switch (block.type) {
@@ -14,6 +15,10 @@ export default function Block({ block, source }) {
       return <Numbers items={block.items} />;
     case "rows":
       return <FileRows rows={block.rows} source={source} />;
+    case "h":
+      return <Heading text={block.text} />;
+    case "table":
+      return <Table head={block.head} rows={block.rows} />;
     case "list":
       return <List items={block.items} />;
     case "formula":

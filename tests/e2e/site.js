@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { person, projects } from '../../src/data/index.js'
+import { person, posts, projects } from '../../src/data/index.js'
 
 export const MISSING = "I couldn't find this page."
 
@@ -7,6 +7,7 @@ export const ROUTES = [
   { path: '/', heading: person.headline.split('\n')[0] },
   ...projects.map((p) => ({ path: `/project/${p.slug}`, heading: p.title })),
   { path: '/writing', heading: 'Writing' },
+  ...posts.map((p) => ({ path: `/writing/${p.slug}`, heading: p.title })),
   { path: '/no-such-page', heading: MISSING },
   { path: '/project/no-such-project', heading: MISSING },
   { path: '/writing/the-cheapest-move', heading: MISSING },

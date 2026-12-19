@@ -9,3 +9,7 @@ export function Formula({ text }) {
 export function MarginNote({ text }) {
   return <p className="max-w-[60ch] font-mono text-[12px] leading-relaxed text-ink-soft">{text}</p>;
 }
+
+export function Heading({ text }) {
+  return <h2 className="pt-8 text-[26px] text-ink">{text}</h2>;
+}

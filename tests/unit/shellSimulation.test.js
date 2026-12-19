@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { lex, parse } from '../../src/figures/shellPipeline/lex.js'
+import { lex } from '../../src/figures/shellPipeline/lex.js'
 import { expandWord, removeQuotes } from '../../src/figures/shellPipeline/expand.js'
 import { HEREDOC_FILE, SHELL_PID, simulate } from '../../src/figures/shellPipeline/simulate.js'
 import { describeRun } from '../../src/figures/shellPipeline/describe.js'
@@ -24,23 +24,28 @@ describe('lexing and parsing', () => {
     const run = simulate('| wc')
     expect(run.status).toBe(2)
     expect(run.children).toEqual([])
-    expect(terminalText(run)).toBe("minishell: syntax error near unexpected token '|'\n")
+    expect(terminalText(run)).toBe('minishell: syntax error near unexpected token `|\'\n')
   })
 
-  test('a redirection with no file or an empty command at the end drops the line without a message', () => {
-    for (const line of ['echo >', 'echo hi | >', '> out']) {
-      expect(parse(lex(line))).toMatchObject({ commands: [], freedTwice: false })
-      expect(simulate(line).terminal).toEqual([])
+  test('a redirection with no file, a doubled pipe or a trailing pipe is a syntax error naming the token', () => {
+    for (const [line, token] of [['echo >', 'newline'], ['echo hi | >', 'newline'], ['echo hi |', 'newline'], ['echo a | | wc', '|'], ['cat < < x', '<']]) {
+      const run = simulate(line)
+      expect(run.status).toBe(2)
+      expect(run.children).toEqual([])
+      expect(terminalText(run)).toBe(`minishell: syntax error near unexpected token \`${token}'\n`)
     }
   })
 
-  test('a parse failure with tokens left after it is marked, since the shell frees those tokens twice', () => {
-    for (const line of ['echo a | | wc', 'echo > | wc', 'cat < < x', '> out | wc']) expect(parse(lex(line)).freedTwice).toBe(true)
-    expect(simulate('echo a | | wc').status).toBeNull()
+  test('a redirection with no words forks a child that creates the file and exits 0', () => {
+    const run = simulate('> out')
+    expect(run.children).toHaveLength(1)
+    expect(run.status).toBe(0)
+    expect(run.fs.files['/home/user/out']).toBe('')
   })
 
-  test('a trailing pipe is dropped and the command runs', () => {
-    expect(terminalText(simulate('echo hi |'))).toBe('hi\n')
+  test('nothing to run leaves the status alone', () => {
+    expect(simulate('').status).toBe(0)
+    expect(simulate('   ').children).toEqual([])
   })
 })
 
@@ -48,16 +53,28 @@ describe('expansion and quote removal', () => {
   const env = { USER: 'user', EMPTY: '' }
 
   test('variables expand outside single quotes and $? gives the status', () => {
-    expect(expandWord('$USER "$USER" \'$USER\' $? $ ${USER}x', env, 7)).toBe('user "user" \'$USER\' 7 $ userx')
+    expect(expandWord('$USER "$USER" \'$USER\' $? $ ${USER}x', env, 7)).toBe('user user $USER 7 $ userx')
   })
 
-  test('quote removal runs after expansion, so quotes inside a value are removed too', () => {
-    expect(removeQuotes(expandWord('$Q', { Q: '"a"' }, 0))).toBe('a')
+  test('quotes inside a value stay, since quotes are removed during the scan and not after it', () => {
+    expect(expandWord('$Q "$Q"', { Q: 'x\'y"z' }, 0)).toBe('x\'y"z x\'y"z')
+    expect(removeQuotes('"a b"\'c\'')).toBe('a bc')
   })
 
-  test('empty words are removed even when quoted', () => {
+  test('an empty quoted argument stays and an unquoted empty expansion goes', () => {
     const run = simulate('echo "" $NOPE x')
-    expect(run.commands[0].argv).toEqual(['echo', 'x'])
+    expect(run.commands[0].argv).toEqual(['echo', '', 'x'])
+    expect(terminalText(run)).toBe(' x\n')
+    expect(simulate("echo '' a").commands[0].argv).toEqual(['echo', '', 'a'])
+  })
+
+  test('a redirection target expands and loses its quotes', () => {
+    const run = simulate('echo hi > "$USER file"')
+    expect(run.fs.files['/home/user/user file']).toBe('hi\n')
+  })
+
+  test('a redirection target that expands to nothing fails as open("") does', () => {
+    for (const line of ['echo hi > $NOPE', 'cat < $NOPE']) expect(terminalText(simulate(line))).toBe('No such file or directory\n')
   })
 })
 
@@ -99,19 +116,28 @@ describe('fork and pipe wiring', () => {
     expect(terminalText(run)).toBe('missing.txt: No such file or directory\n')
   })
 
-  test('a heredoc is read by its own forked child into a file the command reads', () => {
+  test('a heredoc is read by its own forked child into a file the command reads, and the shell keeps it open until the line ends', () => {
     const run = simulate('cat << EOF | wc -l', 'one\n$USER\nEOF\nlater')
     expect(run.heredocs).toHaveLength(1)
-    expect(run.heredocs[0]).toMatchObject({ pid: SHELL_PID + 1, body: 'one\n$USER\n', closed: true, readFd: 3 })
+    expect(run.heredocs[0]).toMatchObject({ pid: SHELL_PID + 1, body: 'one\nuser\n', closed: true, writeFd: 3, readFd: 4 })
     expect(run.children[0].pid).toBe(SHELL_PID + 2)
-    expect(run.children[0].fds[0]).toMatchObject({ kind: 'heredoc', path: HEREDOC_FILE, fd: 3 })
-    expect(run.pipes[0]).toMatchObject({ read: 4, write: 5 })
+    expect(run.children[0].fds[0]).toMatchObject({ kind: 'heredoc', name: HEREDOC_FILE, fd: 4 })
+    expect(run.pipes[0]).toMatchObject({ read: 3, write: 5 })
     expect(terminalText(run)).toBe('2\n')
+    expect(run.fds).toEqual([0, 1, 2])
   })
 
-  test('two heredocs share one file, so both commands read the last body', () => {
+  test('a quoted limiter keeps the body as typed, an unquoted one expands it', () => {
+    expect(terminalText(simulate("cat << 'E'", '$USER $?\nE'))).toBe('$USER $?\n')
+    expect(terminalText(simulate('cat << "E"', '$USER\nE'))).toBe('$USER\n')
+    expect(terminalText(simulate('cat << E', '$USER $?\nE'))).toBe('user 0\n')
+  })
+
+  test('two heredocs each get their own file, so each command reads its own body', () => {
     const run = simulate('cat << A | cat << B', 'first\nA\nsecond\nB')
-    expect(run.pipes[0].bytes).toBe('second\n')
+    expect(run.heredocs.map((heredoc) => [heredoc.body, heredoc.readFd])).toEqual([['first\n', 4], ['second\n', 5]])
+    expect(run.children.map((child) => child.fds[0].fd)).toEqual([4, 5])
+    expect(run.pipes[0]).toMatchObject({ read: 3, write: 6 })
     expect(terminalText(run)).toBe('second\n')
   })
 })
@@ -146,9 +172,9 @@ describe('statuses', () => {
     expect(simulate('wc -l < sample.txt').children[0]).toMatchObject({ path: '/usr/bin/wc', status: 0 })
   })
 
-  test('a command whose words all expand to nothing exits 127 without a message', () => {
+  test('a command whose words all expand to nothing exits 0 without a message', () => {
     const run = simulate('$NOPE')
-    expect(run.children[0]).toMatchObject({ status: 127, kind: 'empty' })
+    expect(run.children[0]).toMatchObject({ status: 0, kind: 'empty' })
     expect(run.terminal).toEqual([])
   })
 
@@ -175,12 +201,19 @@ describe('built-ins', () => {
     expect(run.after.cwd).toBe('/tmp')
   })
 
-  test('a lone built-in with a redirection runs in a child, so cd does not change the shell', () => {
+  test('a lone built-in with a redirection still runs in the shell, so cd moves it', () => {
     const run = simulate('cd /tmp > f')
-    expect(run.forks).toBe(true)
-    expect(run.children[0]).toMatchObject({ cwd: '/tmp', status: 0 })
-    expect(run.after.cwd).toBe('/home/user')
+    expect(run.forks).toBe(false)
+    expect(run.children).toEqual([])
+    expect(run.after.cwd).toBe('/tmp')
     expect(run.fs.files['/home/user/f']).toBe('')
+    expect(simulate('export A=1 > f').after.env.A).toBe('1')
+  })
+
+  test('cd and export check their arguments', () => {
+    expect(simulate('cd /tmp /home').status).toBe(1)
+    expect(simulate('cd /tmp /home').after.cwd).toBe('/home/user')
+    expect(simulate('export A-B=x').status).toBe(1)
   })
 
   test('cd to a missing directory fails with status 1', () => {
@@ -194,19 +227,29 @@ describe('built-ins', () => {
     expect(simulate('export A=1 | wc').after.env.A).toBeUndefined()
   })
 
-  test('export of a name with no value clears the value, so env leaves it out', () => {
+  test('export of an existing name with no value keeps the value', () => {
     const run = simulate('export HOME')
-    expect(Object.hasOwn(run.after.env, 'HOME')).toBe(true)
-    expect(run.after.env.HOME).toBeUndefined()
+    expect(run.status).toBe(0)
+    expect(run.after.env.HOME).toBe('/home/user')
+  })
+
+  test('exit sets the status the shell ends with, and checks its arguments', () => {
+    expect(simulate('exit 42')).toMatchObject({ status: 42, forks: false })
+    const extra = simulate('exit 1 a')
+    expect(extra.status).toBe(1)
+    expect(terminalText(extra)).toBe('exit: too many arguments\n')
+    const word = simulate('exit a')
+    expect(word.status).toBe(2)
+    expect(terminalText(word)).toBe('exit: numeric argument required\n')
   })
 })
 
 describe('the line under the picture', () => {
-  test('a lone exit says the shell ends with its own status 0, as the limits list does', () => {
+  test('a lone exit says the shell ends with its status, and exit with too many arguments does not end it', () => {
     const text = describeRun(simulate('exit 42'))
-    expect(text).toContain('sets $? to 42')
-    expect(text).toContain("the shell's own exit status is 0")
+    expect(text).toContain('The shell ends with status 42.')
     expect(text).not.toContain('cwd')
+    expect(describeRun(simulate('exit 1 a'))).not.toContain('ends')
   })
 
   test('a child whose command is empty after expansion is named without a double space', () => {
