@@ -5,9 +5,9 @@ export const projects = [
     name: "options-pricing",
     title: "Options Pricing Engine",
     authorship: "SOLO",
-    what: "Prices European calls and puts in C++, by the Black–Scholes formula and by Monte Carlo, and an arithmetic Asian call with control variates.",
-    langs: ["C++17"],
-    tests: "106 cases",
+    what: "Prices European calls and puts by the Black–Scholes formula and by Monte Carlo, and Asian calls with control variates, in C++ on one asset on a CPU and in Python on a GPU for a ten-asset Heston basket.",
+    langs: ["C++17", "Python"],
+    tests: "106 C++ cases, 23 Python",
     source: "https://github.com/sakemyali/options-pricing",
     proofs: [
       { file: "tests/test_mc_antithetic.cpp", claim: "Variance of the antithetic estimator measured across 40 seeds" },
@@ -24,7 +24,11 @@ export const projects = [
           },
           {
             type: "p",
-            text: "It also prices an arithmetic Asian call, where the payoff depends on the average price over twelve monthly dates, with classical control variates and with a small neural network used as one, and a study compares them at equal CPU time. The network did not pay for itself: the best one reached 0.41 of the efficiency of antithetic pairs with the geometric Asian control, because it runs once per path and date and each run costs far more than a simulation step.",
+            text: "It also prices an arithmetic Asian call, where the payoff depends on the average price over twelve equally spaced dates, with classical control variates and with a small neural network used as one, and a study compares them at equal CPU time. The network did not pay for itself: the best one reached 0.41 of the efficiency of antithetic pairs with the geometric Asian control, because it runs once per path and date and each run costs far more than a simulation step.",
+          },
+          {
+            type: "p",
+            text: "A second study moves to a basket of ten assets under Heston, simulated on a GPU in one fused Triton kernel, with a network that learns a few directions in the random numbers, following El Filali Ech-Chafiq, Lelong and Reghai. Under a rule fixed before the runs, the network on top of the classical controls was 1.28 times as efficient as the best classical method on a case with strong stochastic volatility, and 1.24 times on the paper's parameters. But classical controls aimed at the variance path, which I built after seeing that result, close most of the gap on the strong case, and least squares on the network's own directions does about as well as the network there, though finding those directions still takes training it. Once training time is counted for one pricing the network loses everywhere, and against the original classical method it pays back only after about 1.6 million pricings on the strong case. The full write-up is the post in the writing section.",
           },
         ],
       },
@@ -75,7 +79,7 @@ export const projects = [
         blocks: [
           {
             type: "list",
-            items: ["One underlying with no dividends, and no American options.", "Each Asian case has its own network, and batched or SIMD inference was not tried.", "No continuous integration yet."],
+            items: ["The C++ engine prices one underlying with no dividends, and no American options.", "Each Asian case has its own network, and batched or SIMD inference was not tried.", "The Heston study covers one option family on one GPU, and the classical methods that came closest on the strong case were built after the result was known.", "No continuous integration yet."],
           },
         ],
       },
