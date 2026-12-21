@@ -428,4 +428,108 @@ export const projects = [
       },
     ],
   },
+  {
+    slug: "nn-verify",
+    no: "06",
+    name: "nn-verify",
+    title: "Neural Network Verifier",
+    authorship: "SOLO",
+    what: "A verifier in C++17 that proves a property of a small ReLU network over a box of inputs, or finds an input that breaks it.",
+    langs: ["C++17", "Python"],
+    tests: "27 cases, 15 planted bugs",
+    source: null,
+    proofs: [
+      { file: "src/rounding.h", claim: "Outward steps of at least one double, and an overflowed bound turned into no bound" },
+      { file: "results/mutants.txt", claim: "Fifteen planted bugs and the test line that caught each" },
+    ],
+    sections: [
+      {
+        id: "what",
+        title: "What it is",
+        blocks: [
+          {
+            type: "p",
+            text: "It takes a network of fully connected ReLU layers, a box of inputs and a property of the outputs, and answers proved, falsified with a counterexample, or unknown. It has interval bounds, linear bounds by back-substitution (the CROWN or DeepPoly relaxation), branch and bound over input splits or ReLU splits with a timeout, and a counterexample search that samples at random and then runs projected gradient ascent.",
+          },
+          {
+            type: "p",
+            text: "All the numbers here come from one run of reproduce.sh on a Linux server (AMD EPYC 9224), each job pinned to one hardware thread, with up to four jobs at a time on two cores. On 2,000 random small networks decided by a MILP in scipy's HiGHS, no method gave a verdict that disagreed with it, and branch and bound with input splits, a 10 s timeout and no counterexample search left 2 of the 2,000 unknown. On the 186 ACAS Xu instances from VNN-COMP 2021, with 116 s each, branch and bound with input splits proved 117, falsified 46 and left 23 unknown, none against the published ground truth, and all 46 counterexamples also broke the property when the original ONNX network ran in onnxruntime in float32. The timeouts ran on one hardware thread each, so these counts cannot be compared with VNN-COMP results.",
+          },
+          {
+            type: "p",
+            text: "On a 784-100-100-10 MNIST network trained with plain cross-entropy and no robustness training, with 97.36% test accuracy, I checked the first 100 test images against L-infinity perturbations with pixels in [0, 1]. Branch and bound with ReLU splits and a 30 s timeout certified 99 at eps 0.005, the same number the attack left standing, but at eps 0.04 the attack left 50 standing and only 13 were certified, so the other 37 stayed unknown.",
+          },
+        ],
+      },
+      {
+        id: "how",
+        title: "How it works",
+        blocks: [
+          {
+            type: "p",
+            text: "Every bound is rounded outward, so it holds in exact arithmetic for the double weights in the network file. Each product and sum is worked out in double and then stepped outward by at least one double, down for a lower bound and up for an upper one, and a bound that is not finite becomes minus or plus infinity, so it can never lead to a proof. A counterexample is reported only after a plain forward pass shows the violation and an outward-rounded pass at the same point confirms it.",
+          },
+          {
+            type: "code",
+            file: "src/bounds.cpp",
+            lines: [
+              "double lo = layer.bias[i];",
+              "double hi = layer.bias[i];",
+              "for (int j = 0; j < layer.inputs; j++)",
+              "{",
+              "    if (w[j] >= 0.0)",
+              "    {",
+              "        lo = add_down(lo, mul_down(w[j], in.lower[j]));",
+              "        hi = add_up(hi, mul_up(w[j], in.upper[j]));",
+              "    }",
+              "    else",
+              "    {",
+              "        lo = add_down(lo, mul_down(w[j], in.upper[j]));",
+              "        hi = add_up(hi, mul_up(w[j], in.lower[j]));",
+              "    }",
+              "}",
+              "out.lower[i] = lower_or_none(lo);",
+              "out.upper[i] = upper_or_none(hi);",
+            ],
+          },
+          {
+            type: "margin",
+            key: "step",
+            text: "down(x) is (x - |x|·2⁻⁵²) - 2⁻¹⁰⁷⁴, and a test over a million random doubles checks that it lands at or below nextafter(x, -inf).",
+          },
+        ],
+      },
+      {
+        id: "hard",
+        title: "What was hard",
+        blocks: [
+          {
+            type: "p",
+            text: "One bug let a violated property be proved. A lower bound that overflowed became NaN, and because NaN < 0 is false the rounding charge was skipped. Now a bound that is not finite counts as no bound, and a test builds 100,000 random networks scaled up close to the overflow limit and checks that neither interval nor linear bounds prove a violated property on any of them.",
+          },
+          {
+            type: "p",
+            text: "Two smaller fixes were in the build and in the ONNX replay. Setting CXXFLAGS on the make command line used to drop -ffp-contract=off, the flag that stops the compiler fusing a multiply and an add into one operation with a single rounding, so the Makefile now adds its flags with override and every operation is rounded on its own as the code is written. And an ACAS Xu counterexample was replayed in onnxruntime after a plain cast to float32, which can move it just outside the box, so the point is now moved to the nearest float32 point inside the box first.",
+          },
+        ],
+      },
+      {
+        id: "limits",
+        title: "Limits",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "Sound in exact arithmetic for the double weights in the .nnv file, not for the float32 arithmetic the ONNX model runs in. ACAS Xu counterexamples are replayed in onnxruntime as a check.",
+              "Lower ReLU slopes are fixed at 0 or 1 rather than optimised, and ReLU splits only clamp bounds. The three VNN-COMP 2021 tools used as ground truth decided all 186 ACAS Xu instances, so I expect these to be the main reasons 23 stay unknown here, but I have not measured it.",
+              "Fully connected ReLU layers only, on one thread and no GPU.",
+              "No other verifier was run for comparison.",
+              "Strict inequalities in VNN-LIB are read as non-strict, and decimal bounds as the nearest double.",
+              "No continuous integration.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ];
