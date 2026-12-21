@@ -437,10 +437,10 @@ export const projects = [
     what: "A verifier in C++17 that proves a property of a small ReLU network over a box of inputs, or finds an input that breaks it.",
     langs: ["C++17", "Python"],
     tests: "27 cases, 15 planted bugs",
-    source: "https://github.com/sakemyali/nn-verify",
+    source: null,
     proofs: [
-      { file: "src/rounding.h", claim: "Outward steps that pass the neighbouring double, and an overflowed bound turned into no bound" },
-      { file: "tests/mutants.txt", claim: "Fifteen planted bugs, each caught by a named test" },
+      { file: "src/rounding.h", claim: "Outward steps of at least one double, and an overflowed bound turned into no bound" },
+      { file: "results/mutants.txt", claim: "Fifteen planted bugs and the test line that caught each" },
     ],
     sections: [
       {
@@ -453,11 +453,11 @@ export const projects = [
           },
           {
             type: "p",
-            text: "All the numbers here come from one run of reproduce.sh on a Linux server (AMD EPYC 9224), one core per job. On 2,000 random small networks decided by a MILP in scipy's HiGHS, which works to a tolerance of about 1e-6, no method gave a verdict that disagreed with it, and branch and bound with input splits, a 10 s timeout and no counterexample search left 2 of the 2,000 unknown. On the 186 ACAS Xu instances from VNN-COMP 2021, with 116 s each, branch and bound with input splits proved 117, falsified 46 and left 23 unknown, none against the published ground truth, and all 46 counterexamples also broke the property when the original ONNX network ran in onnxruntime in float32. These times are for one core and cannot be compared with VNN-COMP times.",
+            text: "All the numbers here come from one run of reproduce.sh on a Linux server (AMD EPYC 9224), each job pinned to one hardware thread, four jobs on two cores. On 2,000 random small networks decided by a MILP in scipy's HiGHS, no method gave a verdict that disagreed with it, and branch and bound with input splits, a 10 s timeout and no counterexample search left 2 of the 2,000 unknown. On the 186 ACAS Xu instances from VNN-COMP 2021, with 116 s each, branch and bound with input splits proved 117, falsified 46 and left 23 unknown, none against the published ground truth, and all 46 counterexamples also broke the property when the original ONNX network ran in onnxruntime in float32. The timeouts ran on one hardware thread each, so these counts cannot be compared with VNN-COMP results.",
           },
           {
             type: "p",
-            text: "On a 784-100-100-10 MNIST network trained the normal way, with 97.36% test accuracy, I checked the first 100 test images against L-infinity perturbations with pixels in [0, 1]. Branch and bound with ReLU splits and a 30 s timeout certified 99 at eps 0.005, the same number the attack left standing, but at eps 0.04 the attack left 50 standing and only 13 were certified, so the other 37 stayed unknown.",
+            text: "On a 784-100-100-10 MNIST network trained with plain cross-entropy and no robustness training, with 97.36% test accuracy, I checked the first 100 test images against L-infinity perturbations with pixels in [0, 1]. Branch and bound with ReLU splits and a 30 s timeout certified 99 at eps 0.005, the same number the attack left standing, but at eps 0.04 the attack left 50 standing and only 13 were certified, so the other 37 stayed unknown.",
           },
         ],
       },
@@ -467,7 +467,7 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "Every bound is rounded outward, so it holds in exact arithmetic for the double weights in the network file. Each product and sum is worked out in double and then stepped past the neighbouring double, down for a lower bound and up for an upper one, and a bound that is not finite becomes minus or plus infinity, which can never support proved. A counterexample is reported only after a plain forward pass shows the violation and an outward-rounded pass at the same point confirms it.",
+            text: "Every bound is rounded outward, so it holds in exact arithmetic for the double weights in the network file. Each product and sum is worked out in double and then stepped outward by at least one double, down for a lower bound and up for an upper one, and a bound that is not finite becomes minus or plus infinity, so it can never lead to a proof. A counterexample is reported only after a plain forward pass shows the violation and an outward-rounded pass at the same point confirms it.",
           },
           {
             type: "code",
@@ -505,11 +505,11 @@ export const projects = [
         blocks: [
           {
             type: "p",
-            text: "The worst bug turned a wrong answer into a proof. A lower bound that overflowed became NaN, and because NaN < 0 is false the rounding charge was skipped, so a violated property could be proved. Now a bound that is not finite counts as no bound, and a test builds 100,000 random networks scaled up close to the overflow limit and checks that no violated property among them is proved.",
+            text: "One bug let a violated property be proved. A lower bound that overflowed became NaN, and because NaN < 0 is false the rounding charge was skipped. Now a bound that is not finite counts as no bound, and a test builds 100,000 random networks scaled up close to the overflow limit and checks that neither interval nor linear bounds prove a violated property on any of them.",
           },
           {
             type: "p",
-            text: "Two smaller fixes were about trusting the wrong arithmetic. Setting CXXFLAGS on the make command line used to drop -ffp-contract=off, and without it the compiler may fuse a multiply and an add into one operation, while the outward steps assume each one is rounded on its own, so the Makefile now adds the flags with override. And an ACAS Xu counterexample was replayed in onnxruntime after a plain cast to float32, which can move it just outside the box, so each coordinate is now nudged to the nearest float32 inside the box first.",
+            text: "Two smaller fixes were in the build and in the ONNX replay. Setting CXXFLAGS on the make command line used to drop -ffp-contract=off, the flag that stops the compiler fusing a multiply and an add into one operation with a single rounding, so the Makefile now adds its flags with override and every operation is rounded on its own as the code is written. And an ACAS Xu counterexample was replayed in onnxruntime after a plain cast to float32, which can move it just outside the box, so the point is now moved to the nearest float32 point inside the box first.",
           },
         ],
       },
@@ -521,7 +521,7 @@ export const projects = [
             type: "list",
             items: [
               "Sound in exact arithmetic for the double weights in the .nnv file, not for the float32 arithmetic the ONNX model runs in. ACAS Xu counterexamples are replayed in onnxruntime as a check.",
-              "Lower ReLU slopes are fixed at 0 or 1 rather than optimised, and ReLU splits only clamp bounds, which is why some instances stay unknown that current verifiers solve.",
+              "Lower ReLU slopes are fixed at 0 or 1 rather than optimised, and ReLU splits only clamp bounds. The three VNN-COMP 2021 tools used as ground truth decided all 186 ACAS Xu instances, so I expect these to be the main reasons 23 stay unknown here, but I have not measured it.",
               "Fully connected ReLU layers only, on one thread and no GPU.",
               "No other verifier was run for comparison.",
               "Strict inequalities in VNN-LIB are read as non-strict, and decimal bounds as the nearest double.",
