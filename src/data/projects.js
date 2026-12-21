@@ -453,7 +453,7 @@ export const projects = [
           },
           {
             type: "p",
-            text: "All the numbers here come from one run of reproduce.sh on a Linux server (AMD EPYC 9224), each job pinned to one hardware thread, four jobs on two cores. On 2,000 random small networks decided by a MILP in scipy's HiGHS, no method gave a verdict that disagreed with it, and branch and bound with input splits, a 10 s timeout and no counterexample search left 2 of the 2,000 unknown. On the 186 ACAS Xu instances from VNN-COMP 2021, with 116 s each, branch and bound with input splits proved 117, falsified 46 and left 23 unknown, none against the published ground truth, and all 46 counterexamples also broke the property when the original ONNX network ran in onnxruntime in float32. The timeouts ran on one hardware thread each, so these counts cannot be compared with VNN-COMP results.",
+            text: "All the numbers here come from one run of reproduce.sh on a Linux server (AMD EPYC 9224), each job pinned to one hardware thread, with up to four jobs at a time on two cores. On 2,000 random small networks decided by a MILP in scipy's HiGHS, no method gave a verdict that disagreed with it, and branch and bound with input splits, a 10 s timeout and no counterexample search left 2 of the 2,000 unknown. On the 186 ACAS Xu instances from VNN-COMP 2021, with 116 s each, branch and bound with input splits proved 117, falsified 46 and left 23 unknown, none against the published ground truth, and all 46 counterexamples also broke the property when the original ONNX network ran in onnxruntime in float32. The timeouts ran on one hardware thread each, so these counts cannot be compared with VNN-COMP results.",
           },
           {
             type: "p",
