@@ -13,7 +13,10 @@ const ORDER = [
   'fract-ol',
   'minishell',
   'japonette',
+  'nn-verify',
 ]
+
+const WITH_FIGURE = ORDER.filter((slug) => slug !== 'nn-verify')
 
 const SUSPENDED_BOUNDARY = /<!--\$[!?]-->/
 const BOUNDARY_MARKERS = /<!--\/?\$-->/g
@@ -52,7 +55,7 @@ function figureMarkup(html) {
 }
 
 describe('projects', () => {
-  test('five projects in the stated order, numbered in turn', () => {
+  test('six projects in the stated order, numbered in turn', () => {
     expect(projects.map((p) => p.slug)).toEqual(ORDER)
     expect(projects.map((p) => p.no)).toEqual(ORDER.map((_, k) => numbered(k)))
   })
@@ -67,7 +70,7 @@ describe('projects', () => {
     }
   })
 
-  test.each(ORDER)('%s has a figure that loads and renders', async (slug) => {
+  test.each(WITH_FIGURE)('%s has a figure that loads and renders', async (slug) => {
     await preloadFigure(slug)
     const html = renderFigure(slug)
     expect(html).not.toMatch(SUSPENDED_BOUNDARY)
