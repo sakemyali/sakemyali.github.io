@@ -6,6 +6,7 @@ const LOADERS = {
   'fract-ol': () => import('./Fractol.jsx'),
   japonette: () => import('./Terminal.jsx'),
   minishell: () => import('./ShellPipeline.jsx'),
+  philosophers: () => import('./Philosophers.jsx'),
   'push-swap': () => import('./PushSwap.jsx'),
   stack: () => import('./StackStrip.jsx'),
 }
