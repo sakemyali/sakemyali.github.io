@@ -13,6 +13,7 @@ const ORDER = [
   'fract-ol',
   'minishell',
   'japonette',
+  'philosophers',
 ]
 
 const SUSPENDED_BOUNDARY = /<!--\$[!?]-->/
@@ -52,7 +53,7 @@ function figureMarkup(html) {
 }
 
 describe('projects', () => {
-  test('five projects in the stated order, numbered in turn', () => {
+  test('six projects in the stated order, numbered in turn', () => {
     expect(projects.map((p) => p.slug)).toEqual(ORDER)
     expect(projects.map((p) => p.no)).toEqual(ORDER.map((_, k) => numbered(k)))
   })
