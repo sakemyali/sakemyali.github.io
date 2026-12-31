@@ -3,9 +3,9 @@ import { SEATS, tableAt } from './replay.js';
 
 export const STATE_COLOURS = { eating: colours.ink, sleeping: colours.mid, thinking: colours.pale, died: colours.accent };
 
-const FULL = { ring: 5, body: 2, fork: 1 };
-const SMALL = { ring: 3, body: 1, fork: 0 };
-const WIDEST = 1.5;
+const FULL = { ring: 5, body: 2, fork: 1, margin: 2 };
+const SMALL = { ring: 3, body: 1, fork: 0, margin: 1 };
+const WIDEST = 2;
 const FONT = '"Geist Mono", ui-monospace, monospace';
 
 function ringCells(radius) {
@@ -20,12 +20,12 @@ function ringCells(radius) {
 const RINGS = new Map([FULL, SMALL].map((shape) => [shape, ringCells(shape.ring)]));
 
 function planTable(cols, rows, shape) {
-  const node = 2 * shape.ring + 1;
+  const edges = 2 * (shape.ring + shape.margin) + 1;
   const lowest = Math.cos(Math.PI / SEATS);
   const widest = Math.sin((2 * Math.PI) / SEATS);
-  const down = (rows - node) / (1 + lowest);
-  const across = Math.min((cols - node) / (2 * widest), down * WIDEST);
-  const centre = { x: (cols - 1) / 2, y: shape.ring + down };
+  const down = (rows - edges) / (1 + lowest);
+  const across = Math.min((cols - edges) / (2 * widest), down * WIDEST);
+  const centre = { x: (cols - 1) / 2, y: shape.margin + shape.ring + down };
   const at = (place) => {
     const angle = (2 * Math.PI * place) / SEATS;
     return { x: centre.x + across * Math.sin(angle), y: centre.y - down * Math.cos(angle) };
@@ -89,10 +89,15 @@ function paintWords(context, cell, plan, seats, clock) {
 
 export function drawTable(context, frame, { run, clock, cell, small }) {
   const shape = small ? SMALL : FULL;
-  const plan = planTable(Math.floor(frame.width / cell), Math.floor(frame.height / cell), shape);
+  const rows = Math.floor(frame.height / cell);
+  const cols = Math.floor((frame.width / cell - 1) / 2) * 2 + 1;
+  const plan = planTable(cols, rows, shape);
   const { seats, forks } = tableAt(run, clock);
   context.clearRect(0, 0, frame.width, frame.height);
+  context.save();
+  context.translate((frame.width - cols * cell) / 2, (frame.height - rows * cell) / 2);
   paintForks(context, cell, shape, plan, forks);
   seats.forEach((seat, index) => paintSeat(context, cell, shape, plan.seats[index], seat));
   if (!small) paintWords(context, cell, plan, seats, clock);
+  context.restore();
 }
