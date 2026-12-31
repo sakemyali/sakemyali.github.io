@@ -372,11 +372,11 @@ export const posts = [{
     },
     {
       "type": "p",
-      "text": "The other three predictions that went wrong are in Part B. I expected the control with no handling to deadlock at every small N, and it did at N = 2 and 3, in 2 and 3 runs of 5, but never at N = 4, 5 or 7. Looking at the traces afterwards, from N = 4 on the last philosopher asks for its first fork at least 9 microseconds after the start, and by then somebody may already hold both forks, so I think the number of CPUs had more to do with it than the strategy, but I have not tested that."
+      "text": "The other three predictions that went wrong are in Part B. I expected the control with no handling to deadlock at every small N, and it did at N = 2 and 3, in 2 and 3 runs of 5, but never at N = 4, 5 or 7. Looking at the traces afterwards, at N = 4, 5 and 7 the last philosopher asks for its first fork at least 9 microseconds after the start, and by then somebody may already hold both forks, so I think the number of CPUs had more to do with it than the strategy, but I have not tested that."
     },
     {
       "type": "p",
-      "text": "I expected the tighter admission limit to be the fairer one and it was the other way round at every N, with a median longest gap between two meals of about 1,400 ms against 600 ms at N = 5."
+      "text": "I expected the tighter admission limit to be the fairer one and it was the other way round at all four N I tested, with a median longest gap between two meals of about 1,400 ms against 600 ms at N = 5."
     },
     {
       "type": "p",

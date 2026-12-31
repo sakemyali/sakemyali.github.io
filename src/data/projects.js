@@ -453,11 +453,11 @@ export const projects = [
           },
           {
             type: "p",
-            text: "The grid and eleven predictions were written down before any counted run, and then I ran ten strategies over 592 cells and 29,485 runs on up to four logical CPUs of a Linux server (AMD EPYC 9224). Four of the strategies keep to the 42 rules, with mutexes and usleep only, and the other six lift them. Seven predictions held and four were refuted, and the full write-up is the post in the writing section.",
+            text: "The grid and eleven predictions were written down before any counted run, and then I ran ten strategies over 592 cells and 29,485 runs on up to four logical CPUs of a Linux server (AMD EPYC 9224). Four of the strategies keep to the 42 rules, with mutexes and usleep only, and the other six lift them. Seven predictions held, three of them being only checks on my own code, and four were refuted, and the full write-up is the post in the writing section.",
           },
           {
             type: "p",
-            text: "At five philosophers with e = s = 200 ms, the time-triggered schedule survives from 505 ms (1 %), my own 42 submission from 600 ms (20 %) and ordered forks, the textbook fix, from 610 ms (22 %). For odd N from 5 up the last two stay near 600 ms while the bound falls towards 400, so at N = 199 both survive from 604 ms, which is 50 % above D*, and for even N they sit within 1 % of it.",
+            text: "At five philosophers with e = s = 200 ms, the time-triggered schedule survives from 505 ms, a margin of 1 %, while my own 42 submission and ordered forks, the textbook fix, need 600 ms and 610 ms, which is 20 % and 22 %. For odd N from 5 up those two stay near 600 ms while the bound falls towards 400, so at N = 199 both survive from 604 ms, which is 50 % above D*, and for even N they sit within 1 % of it.",
           },
         ],
       },
@@ -514,7 +514,7 @@ export const projects = [
           },
           {
             type: "p",
-            text: "Afterwards I looked in the traces for what lies behind H6, and this part is not pre-registered. From N = 4 on, the last philosopher asks for its first fork at least 9 microseconds after the start, and by then somebody may already hold both forks, so I think the number of CPUs had more to do with it than the strategy, but no experiment here tests that.",
+            text: "Afterwards I looked in the traces for what lies behind H6, and this part is not pre-registered. At N = 4, 5 and 7 the last philosopher asks for its first fork at least 9 microseconds after the start, and by then somebody may already hold both forks, so I think the number of CPUs had more to do with it than the strategy, but no experiment here tests that.",
           },
         ],
       },
