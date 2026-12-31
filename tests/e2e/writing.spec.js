@@ -10,6 +10,11 @@ test.describe('writing', () => {
     await expect(page.getByRole('link', { name: /IGI Global/ })).toHaveAttribute('href', paper.url)
   })
 
+  test('/writing lists the later posts below the first', async ({ page }) => {
+    await open(page, '/writing')
+    for (const post of posts.slice(1)) await expect(page.getByRole('link', { name: post.title })).toBeVisible()
+  })
+
   test('the top bar counts the posts', async ({ page }) => {
     await open(page, '/')
     await expect(navLink(page, 'Writing')).toHaveText(`Writing(${posts.length})`)
@@ -20,5 +25,14 @@ test.describe('writing', () => {
     await expect(page.getByRole('heading', { level: 1, name: posts[0].title })).toBeVisible()
     await expect(page.getByRole('img', { name: /arrow/i })).toBeVisible()
     await expect(page.locator('article table')).toHaveCount(posts[0].blocks.filter((b) => b.type === 'table').length)
+  })
+
+  test('the philosophers post opens with its replay, formula, table and references', async ({ page }) => {
+    const post = posts.find((p) => p.slug === 'dining-philosophers')
+    await open(page, `/writing/${post.slug}`)
+    await expect(page.getByRole('img', { name: /Five philosophers/ })).toBeVisible()
+    await expect(page.getByText(post.blocks.find((b) => b.type === 'formula').text, { exact: true })).toBeVisible()
+    await expect(page.locator('article table')).toHaveCount(1)
+    await expect(page.locator('article li').filter({ hasText: /^\[\d\]/ })).toHaveCount(5)
   })
 })

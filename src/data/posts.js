@@ -251,6 +251,168 @@ export const posts = [{
       ]
     }
   ]
+}, {
+  "slug": "dining-philosophers",
+  "no": "02",
+  "title": "Ten ways to avoid deadlock at the philosophers' table, measured against the bound",
+  "dek": "A study where I wrote the predictions down before running it, and four of them did not hold. This has not been peer reviewed.",
+  "tag": "PHILOSOPHERS",
+  "figure": "philosophers",
+  "state": "DRAFT",
+  "blocks": [
+    {
+      "type": "p",
+      "text": "In the philosophers project at 42 I found the timing harder than the deadlock, since a philosopher who gets its forks a few milliseconds late dies, and I wanted to know how close a real program can get to the shortest time_to_die that is survivable in theory, and then what happens once the 42 rules are lifted and the fixes come from other fields, from databases and networks, and from a paper on a trading exchange. I wrote the strategies, the grid of cases and eleven predictions down before any counted run, three of them being only checks on my own code, and then ran ten strategies over 592 cells and 29,485 runs on up to four logical CPUs of a Linux server (AMD EPYC 9224). A time-triggered schedule survived within about 1 % of the bound in every cell, the usual ordered-forks fix and my own 42 submission both ended near a cycle of three meals for odd N, and four of the eleven predictions were refuted, which I go through below."
+    },
+    {
+      "type": "h",
+      "text": "Why I looked at this"
+    },
+    {
+      "type": "p",
+      "text": "The subject is Dijkstra's problem, N philosophers at a round table with one fork between each pair, and each one needs both of its forks to eat. In the 42 version a philosopher also dies if more than time_to_die passes since the start of its last meal, so avoiding deadlock is not enough, the meals have to come round in time. It started from notes I had taken on how other fields deal with deadlock, where PostgreSQL, by its documentation [2], lets it happen and aborts one transaction, credit-based flow control in networks [4] lets a sender send only what the next buffer can take, and the LMAX paper [5] has a single thread do all the writes to a resource, and I wanted to run them on the same problem and measure them the same way."
+    },
+    {
+      "type": "p",
+      "text": "There is a bound to measure against. With eating time e and sleeping time s, in a run that never ends nothing survives a time_to_die below"
+    },
+    {
+      "type": "formula",
+      "text": "D* = max(e + s, N / ⌊N/2⌋ · e)"
+    },
+    {
+      "type": "p",
+      "text": "The first term is there because between two of its meals a philosopher has to eat and then sleep. The second is there because two neighbours cannot eat together, so at most ⌊N/2⌋ philosophers eat at once, on average a philosopher can be eating for only ⌊N/2⌋ / N of the time, its meals are then on average at least N / ⌊N/2⌋ · e apart, and time_to_die has to cover the longest gap, which is at least the average. With e = s = 200 ms this is 400 ms for even N, 600 ms at N = 3 and 500 ms at N = 5, and it falls back towards 400 as odd N grows."
+    },
+    {
+      "type": "h",
+      "text": "What I measured"
+    },
+    {
+      "type": "p",
+      "text": "For each strategy and eight values of N from 2 to 200 I ran a grid of time_to_die values around D*, and looked for the smallest value from which every run survived. I call that the measured boundary, and its distance above D* the margin. Every log went through a separate checker for the 42 output rules, so a run that survived while printing something illegal does not count as survived."
+    },
+    {
+      "type": "p",
+      "text": "Part A stays inside the 42 rules, mutexes and usleep only, with four strategies: my 42 submission unchanged, the textbook fix of taking the lower-numbered fork first, a time-triggered schedule where each philosopher eats at fixed times computed from its id, and the clean and dirty forks of Chandy and Misra [1]. Part B lifts the rules and takes six, a control with no handling and five from elsewhere: detecting a cycle and aborting one philosopher, which is what the PostgreSQL documentation describes for transactions [2], the wound-wait rule [3], an admission limit of N − 1 or of ⌊N/2⌋ philosophers in the spirit of credit-based flow control [4], and one arbiter thread that owns every fork and talks to busy-polling philosophers over ring buffers, after the single-writer design in the LMAX paper [5]. These are my own small versions of those ideas, and I do not think they say much about how the real systems behave."
+    },
+    {
+      "type": "h",
+      "text": "Under the 42 rules"
+    },
+    {
+      "type": "p",
+      "text": "Margin over D*, in percent, with e = s = 200 ms on four logical CPUs, 10 runs per point:"
+    },
+    {
+      "type": "table",
+      "head": [
+        "strategy",
+        "N = 4",
+        "N = 5",
+        "N = 7",
+        "N = 31",
+        "N = 199",
+        "N = 200"
+      ],
+      "rows": [
+        [
+          "my 42 submission",
+          "1",
+          "20",
+          "30",
+          "45",
+          "50",
+          "1"
+        ],
+        [
+          "ordered forks",
+          "1",
+          "22",
+          "30",
+          "48",
+          "50",
+          "1"
+        ],
+        [
+          "time-triggered schedule",
+          "1",
+          "1",
+          "0.07",
+          "0.16",
+          "0.24",
+          "1"
+        ],
+        [
+          "Chandy-Misra",
+          "150",
+          "30",
+          "80",
+          "200",
+          "above 200",
+          "above 200"
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "The first grid step above D* is 1 % or less, so a 1 here means the strategy survived at the first value I tried above the bound. The schedule gets there everywhere, which I expected, since it runs the schedule from the proof of the bound. Ordered forks and my submission sit on the bound for even N, and for odd N their boundary stays near 600 ms whatever N is, so the margin grows from about 20 % at N = 5 to 50 % at N = 199 while the bound itself falls towards 400. Ordered forks makes a philosopher think for a whole extra meal, which gives a cycle of three meals, and my submission ends at about the same place although its think time is shorter, which I have not looked into. For ordered forks I had that from its think time, and for my submission I had only a band from a pilot run on my Mac, and both held in every cell. It means the usual think time for odd N survived in all my runs but leaves about a third of the time_to_die unused at large N."
+    },
+    {
+      "type": "p",
+      "text": "Chandy-Misra did badly. Built from mutexes and polling, at the start its philosophers can fall into a chain and eat one after another, and it fails one of the four standard evaluation cases, 4 410 200 200, in 8 of 10 runs, which I knew before the counted runs and wrote into the protocol."
+    },
+    {
+      "type": "p",
+      "text": "One prediction went wrong here. I expected fewer CPUs to cost the schedule some margin at N = 199 and 200, and its boundary was the same on one hardware thread as on four."
+    },
+    {
+      "type": "h",
+      "text": "With the rules lifted"
+    },
+    {
+      "type": "p",
+      "text": "The other three predictions that went wrong are in Part B. I expected the control with no handling to deadlock at every small N, and it did at N = 2 and 3, in 2 and 3 runs of 5, but never at N = 4, 5 or 7. Looking at the traces afterwards, from N = 4 on the last philosopher asks for its first fork at least 9 microseconds after the start, and by then somebody may already hold both forks, so I think the number of CPUs had more to do with it than the strategy, but I have not tested that."
+    },
+    {
+      "type": "p",
+      "text": "I expected the tighter admission limit to be the fairer one and it was the other way round at every N, with a median longest gap between two meals of about 1,400 ms against 600 ms at N = 5."
+    },
+    {
+      "type": "p",
+      "text": "The arbiter is the one I was most curious about. Its median handover is under one microsecond, but two other strategies tie with it at the resolution of my trace, so the prediction that it would be the lowest is not decided, and it keeps about three of the four logical CPUs busy at N = 2, about 595 ms of CPU time per meal where the others use between 1.3 and 2.6 ms. I had predicted that on a single hardware thread it would not survive at all from N = 31 up, and at N = 31 it survived at one grid point, which refutes that. At N = 199 and 200 on four logical CPUs, in the block where I measured latency and CPU time, every one of its runs ended with one or two philosophers who had never eaten, and on two cores the same cases survived but with longest gaps of 3.8 to 4.8 seconds between two meals. My arbiter serves the hungriest philosopher whose two forks are free and reserves nothing for one who is still waiting on a neighbour, so I believe this is starvation in my version of the design, and I cannot say from this whether the idea has it too."
+    },
+    {
+      "type": "p",
+      "text": "None of the five handlers was stopped by the watchdog on two cores, and the detector did find a cycle where the control had deadlocked. But most of Part B needed far more margin than plain ordered forks. With Chandy-Misra at N = 4, in 126 of the 150 runs between the bound and 800 ms on four logical CPUs the first meals came one at a time, and in 1 of 45 on fewer, so that a full round takes N meals, and that is how I read the boundaries of 1,000 ms at N = 4, and of 1,250 ms at N = 5 for the control and the detector."
+    },
+    {
+      "type": "h",
+      "text": "What I would not claim"
+    },
+    {
+      "type": "p",
+      "text": "Seven of the eleven predictions held and four did not, and I left the four as they are, since the reason for writing them down first was to not be able to move them afterwards. The explanations I give for the refuted ones came after I had seen the results, they are readings of the logs, and no experiment here tests them."
+    },
+    {
+      "type": "p",
+      "text": "All of this is one machine, with five or ten runs per point and runs of 20 meals, so a boundary means that every run I made survived there, and with five runs that only says the survival rate is probably above a half. During the last block something other than my runs used the CPUs I had been given, on and off for about two hours. The harness caught it from the CPU accounting, 23 cells were flagged and run again, and 3 were still disturbed the second time, which are marked in the results, and they enter only two of the verdicts, the floor check and the watchdog one, neither of which would change without them. The priority inheritance case from my notes is missing, because showing it needs real-time priorities that I did not have on the server."
+    },
+    {
+      "type": "h",
+      "text": "References"
+    },
+    {
+      "type": "list",
+      "items": [
+        "[1] K. M. Chandy and J. Misra, The drinking philosophers problem, ACM TOPLAS 6(4), 1984.",
+        "[2] PostgreSQL documentation, \"Explicit Locking\", section \"Deadlocks\".",
+        "[3] D. J. Rosenkrantz, R. E. Stearns and P. M. Lewis, System level concurrency control for distributed database systems, ACM TODS 3(2), 1978.",
+        "[4] H. T. Kung and R. Morris, Credit-based flow control for ATM networks, IEEE Network 9(2), 1995.",
+        "[5] M. Thompson, D. Farley, M. Barker, P. Gee and A. Stewart, Disruptor: High performance alternative to bounded queues for exchanging data between concurrent threads, LMAX technical paper, 2011."
+      ]
+    }
+  ]
 }];
 
 export const paper = {
