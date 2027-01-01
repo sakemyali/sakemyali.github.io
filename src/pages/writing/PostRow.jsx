@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { GlitchBox, MorphLink, useMorph } from "../../ui";
 import { sentenceCase } from "../shared/format.js";
 import { FIGURES } from "./figures.js";
@@ -17,15 +18,22 @@ function PostFacts({ post }) {
 }
 
 export default function PostRow({ post }) {
+  const link = useRef(null);
   const morph = useMorph(`post-${post.slug}`);
   const Figure = FIGURES[post.figure];
   return (
-    <li className="border-b border-line">
-      <MorphLink to={`/writing/${post.slug}`} morph={`post-${post.slug}`} style={morph.box} className={`group grid content-start gap-4 py-6 ${POST_COLS}`}>
+    <li
+      style={morph.box}
+      onClick={(event) => event.target.closest("a") || link.current.click()}
+      className="group cursor-pointer border-b border-line"
+    >
+      <div className={`grid content-start gap-4 py-6 ${POST_COLS}`}>
         <div className="flex items-baseline gap-4 lg:contents">
           <span className="label text-ink-soft lg:col-start-2">{post.no}</span>
           <h2 style={morph.title} className="text-lg text-ink underline-offset-4 group-hover:underline">
-            {post.title}
+            <MorphLink ref={link} to={`/writing/${post.slug}`} morph={`post-${post.slug}`}>
+              {post.title}
+            </MorphLink>
           </h2>
         </div>
         <PostFacts post={post} />
@@ -36,7 +44,7 @@ export default function PostRow({ post }) {
             </GlitchBox>
           </div>
         )}
-      </MorphLink>
+      </div>
     </li>
   );
 }

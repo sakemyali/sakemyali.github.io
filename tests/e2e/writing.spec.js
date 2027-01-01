@@ -43,6 +43,19 @@ test.describe('writing', () => {
     })
   }
 
+  test('each row has one link, named by its post title, and opens it from anywhere', async ({ page }) => {
+    await open(page, '/writing')
+    for (const post of posts) {
+      await expect(page.getByRole('link', { name: post.title, exact: true })).toHaveAttribute('href', `/writing/${post.slug}`)
+    }
+    await expect(page.locator('li').filter({ has: page.getByRole('heading', { name: posts[0].title }) }).getByRole('link')).toHaveCount(1)
+    await page.getByRole('img', { name: /price estimate/ }).click()
+    await expect(page).toHaveURL(`/writing/${posts[0].slug}`)
+    await expect(page.getByRole('heading', { level: 1, name: posts[0].title })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('link', { name: posts[0].title, exact: true })).toBeFocused()
+  })
+
   test('the chapter has a page, reached from its entry, and Back returns to the entry', async ({ page }) => {
     await open(page, '/writing')
     const entry = page.getByRole('link', { name: paper.title })
