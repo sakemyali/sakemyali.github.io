@@ -32,7 +32,7 @@ export default function Article() {
         <Headline post={post} morph={own} />
         {Figure && (
           <div className={`${ARTICLE_GRID} mt-14`}>
-            <Plan name="figure" className="min-w-0 lg:col-start-2">
+            <Plan name="figure" data-grid-skip="" className="min-w-0 lg:col-start-2">
               <Figure />
             </Plan>
           </div>

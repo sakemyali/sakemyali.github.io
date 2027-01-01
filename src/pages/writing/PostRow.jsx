@@ -13,19 +13,19 @@ export default function PostRow({ post }) {
         className="group grid grid-cols-1 gap-3 py-6 md:grid-cols-[40px_minmax(0,1fr)_auto_80px] md:gap-4"
       >
         <span className="label text-[12px] text-ink-faint">{post.no}</span>
-        <span>
-          <span style={morph.title} className="block text-[20px] text-ink underline-offset-4 group-hover:underline">
+        <div>
+          <h2 style={morph.title} className="block text-[20px] text-ink underline-offset-4 group-hover:underline">
             {post.title}
-          </span>
+          </h2>
           <span className="mt-2 block text-[14px] text-ink-soft">{post.dek}</span>
-        </span>
+        </div>
         <span className="whitespace-nowrap">
           <Tag>{post.tag}</Tag>
         </span>
         <span className="label text-[12px] text-ink-faint md:text-right">{post.state}</span>
       </MorphLink>
       {Figure && (
-        <div className="@container max-w-[280px] pb-8 md:ml-14">
+        <div data-grid-skip="" className="@container max-w-[280px] pb-8 md:ml-14">
           <Figure />
         </div>
       )}
