@@ -10,7 +10,7 @@ export default function Posts({ posts }) {
       </Plan>
     );
   }
-  const [featured, ...rest] = posts;
+  const [featured, ...rest] = [...posts].reverse();
   return (
     <>
       <Plan name="featured" className="mt-10 border-t-2 border-ink pt-8">

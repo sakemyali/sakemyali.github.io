@@ -10,9 +10,25 @@ test.describe('writing', () => {
     await expect(page.getByRole('link', { name: /IGI Global/ })).toHaveAttribute('href', paper.url)
   })
 
-  test('/writing lists the later posts below the first', async ({ page }) => {
+  test('/writing puts the newest post first, and the older ones below it', async ({ page }) => {
     await open(page, '/writing')
-    for (const post of posts.slice(1)) await expect(page.getByRole('link', { name: post.title })).toBeVisible()
+    const tops = []
+    for (const post of [...posts].reverse()) {
+      const link = page.getByRole('link', { name: post.title })
+      await expect(link).toBeVisible()
+      tops.push((await link.boundingBox()).y)
+    }
+    expect(tops).toEqual([...tops].sort((a, b) => a - b))
+  })
+
+  test('/writing shows the philosophers figure large and working, and the arrow figure at its article size', async ({ page }) => {
+    await open(page, '/writing')
+    const table = page.getByRole('img', { name: /Five philosophers/ })
+    expect((await table.boundingBox()).width).toBeGreaterThan(450)
+    expect((await page.getByRole('img', { name: /arrow/i }).boundingBox()).width).toBeLessThanOrEqual(280)
+    await page.getByRole('button', { name: 'Run: Schedule, 500 ms' }).click()
+    await expect(table).toHaveAccessibleName(/philosopher 5 died at 800 ms/)
+    await expect(page.getByText('0 of 10', { exact: true })).toBeVisible()
   })
 
   test('the top bar counts the posts', async ({ page }) => {

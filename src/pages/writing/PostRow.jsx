@@ -1,7 +1,9 @@
 import { Tag, MorphLink, useMorph } from "../../ui";
+import { FIGURES } from "./figures.js";
 
 export default function PostRow({ post }) {
   const morph = useMorph(`post-${post.slug}`);
+  const Figure = FIGURES[post.figure];
   return (
     <li className="border-b border-line">
       <MorphLink
@@ -22,6 +24,11 @@ export default function PostRow({ post }) {
         </span>
         <span className="label text-[12px] text-ink-faint md:text-right">{post.state}</span>
       </MorphLink>
+      {Figure && (
+        <div className="max-w-[280px] pb-8 md:ml-14">
+          <Figure />
+        </div>
+      )}
     </li>
   );
 }

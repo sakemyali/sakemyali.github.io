@@ -1,4 +1,4 @@
-import { Glitch, GlitchBox, Notch, MorphLink, useMorph } from "../../ui";
+import { Glitch, Notch, MorphLink, useMorph } from "../../ui";
 import { setMorphKey } from "../../lib/morph.js";
 import { sentenceCase } from "../shared/format.js";
 import MirroredPairs from "./MirroredPairs";
@@ -8,10 +8,10 @@ export default function Featured({ post }) {
   const morph = useMorph(`post-${post.slug}`);
   const Figure = FIGURES[post.figure];
   return (
-    <div style={morph.box} className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <GlitchBox className="min-w-0">
+    <div style={morph.box} className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="min-w-0">
         {Figure ? <Figure /> : <MirroredPairs count={28} height={200} />}
-      </GlitchBox>
+      </div>
       <div>
         <div className="flex items-center gap-2 font-mono text-[12px] text-ink-soft">
           <span className="inline-block size-[6px] shrink-0 bg-accent" aria-hidden="true" />
