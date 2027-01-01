@@ -10,6 +10,11 @@ test.describe('writing', () => {
     await expect(page.getByRole('link', { name: /IGI Global/ })).toHaveAttribute('href', paper.url)
   })
 
+  test('/writing lists the later posts below the first', async ({ page }) => {
+    await open(page, '/writing')
+    for (const post of posts.slice(1)) await expect(page.getByRole('link', { name: post.title })).toBeVisible()
+  })
+
   test('the top bar counts the posts', async ({ page }) => {
     await open(page, '/')
     await expect(navLink(page, 'Writing')).toHaveText(`Writing(${posts.length})`)
@@ -20,5 +25,24 @@ test.describe('writing', () => {
     await expect(page.getByRole('heading', { level: 1, name: posts[0].title })).toBeVisible()
     await expect(page.getByRole('img', { name: /arrow/i })).toBeVisible()
     await expect(page.locator('article table')).toHaveCount(posts[0].blocks.filter((b) => b.type === 'table').length)
+  })
+
+  test('the philosophers post opens with its replay, formula, table and references', async ({ page }) => {
+    const post = posts.find((p) => p.slug === 'dining-philosophers')
+    await open(page, `/writing/${post.slug}`)
+    await expect(page.getByRole('img', { name: /Five philosophers/ })).toBeVisible()
+    await expect(page.locator('figure').getByText('ring: time since the last meal, full at time_to_die')).toBeVisible()
+    await expect(page.getByText(post.blocks.find((b) => b.type === 'formula').text, { exact: true })).toBeVisible()
+    await expect(page.locator('article table')).toHaveCount(1)
+    await expect(page.locator('article li').filter({ hasText: /^\[\d\]/ })).toHaveCount(5)
+  })
+  test('a post links to the next one, and only the last post offers an email', async ({ page }) => {
+    const offer = page.getByText(/^To hear when it is out/)
+    await open(page, `/writing/${posts.at(-1).slug}`)
+    await expect(offer).toBeVisible()
+    await open(page, `/writing/${posts[0].slug}`)
+    await expect(offer).toHaveCount(0)
+    await page.getByRole('link', { name: new RegExp(posts[1].title, 'i') }).click()
+    await expect(page.getByRole('heading', { level: 1, name: posts[1].title })).toBeVisible()
   })
 })

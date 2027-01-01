@@ -428,4 +428,112 @@ export const projects = [
       },
     ],
   },
+  {
+    slug: "philosophers",
+    no: "06",
+    name: "philosophers",
+    title: "Dining Philosophers",
+    authorship: "SOLO",
+    what: "A study of how close ten ways to avoid deadlock at the philosophers' table get to the shortest time_to_die that is survivable in theory, with the predictions written down before the runs.",
+    langs: ["C", "Python"],
+    tests: "175 Python cases",
+    source: null,
+    proofs: [
+      { file: "docs/bound.md", claim: "Proof that no endless run survives below D*, with a schedule that survives at it" },
+      { file: "harness/checker.py", claim: "Log checker that rejects a run where two neighbours eat at once or a death is reported more than 10 ms late" },
+    ],
+    sections: [
+      {
+        id: "what",
+        title: "What it is",
+        blocks: [
+          {
+            type: "p",
+            text: "In the philosophers project at 42 a philosopher dies if more than time_to_die passes since the start of its last meal, so avoiding deadlock is not enough, and this study measures how close a real program can get to the shortest time_to_die that is survivable in theory. With eating time e and sleeping time s, in a run that never ends nothing survives below D* = max(e + s, N / ⌊N/2⌋ · e), which is 500 ms for five philosophers with e = s = 200 ms, and every margin on this page is a percentage above D*.",
+          },
+          {
+            type: "p",
+            text: "The grid and eleven predictions were written down before any counted run, and then I ran ten strategies over 592 cells and 29,485 runs on up to four logical CPUs of a Linux server (AMD EPYC 9224). Four of the strategies keep to the 42 rules, with mutexes and usleep only, and the other six lift them. Seven predictions held, three of them being only checks on my own code, and four were refuted, and the full write-up is the post in the writing section.",
+          },
+          {
+            type: "p",
+            text: "At five philosophers with e = s = 200 ms, the time-triggered schedule survives from 505 ms, a margin of 1 %, while my own 42 submission and ordered forks, the textbook fix, need 600 ms and 610 ms, which is 20 % and 22 %. For odd N from 5 up those two stay near 600 ms while the bound falls towards 400, so at N = 199 both survive from 604 ms, which is 50 % above D*, and for even N they sit within 1 % of it.",
+          },
+        ],
+      },
+      {
+        id: "how",
+        title: "How it works",
+        blocks: [
+          {
+            type: "p",
+            text: "Every run prints its events in the 42 format and a separate checker reads the log, so a run that survives while printing something illegal does not count as survived. The boundary of a strategy is the smallest time_to_die on the grid from which every run survived, with ten runs per value for the 42-rules strategies on four logical CPUs and five runs everywhere else.",
+          },
+          {
+            type: "p",
+            text: "The time-triggered schedule comes from the proof of the bound. A philosopher computes when each of its meals is due from its id and the arguments, and it still takes both mutexes before eating, because a neighbour that is running late can be holding one.",
+          },
+          {
+            type: "code",
+            file: "src/a/scheduled.c",
+            lines: [
+              "\tk = t->n / 2;",
+              "\tperiod = (t->eat + t->sleep) * k;",
+              "\tif (t->n * t->eat > period)",
+              "\t\tperiod = t->n * t->eat;",
+              "\tif (t->n % 2)",
+              "\t\toffset = ((long)p->id * k % t->n) * t->eat;",
+              "\telse",
+              "\t\toffset = (p->id % 2) * t->eat * k;",
+              "\treturn (t->start + (meal_index * period + offset) * 1000 / k);",
+            ],
+          },
+          {
+            type: "margin",
+            key: "drift",
+            text: "period and offset are kept multiplied by k and divided only at the end, so the timetable does not drift.",
+          },
+        ],
+      },
+      {
+        id: "hard",
+        title: "What was hard",
+        blocks: [
+          {
+            type: "p",
+            text: "Four of the predictions were refuted, and I left them as they are, since the reason for writing them down first was to not be able to move them afterwards.",
+          },
+          {
+            type: "list",
+            items: [
+              "H5: I expected fewer CPUs to cost the schedule some margin at N = 199 and 200, and its boundary was the same on one hardware thread as on four logical CPUs.",
+              "H6: I expected the control with no deadlock handling to deadlock at N = 2, 3, 4, 5 and 7, and it did at N = 2 and 3, in 2 and 3 runs of 5, but never at the other three.",
+              "H8: I expected the tighter admission limit to be the fairer one, and it was the other way round at all four N I tested, with a median longest gap between two meals of 1,401 ms against 601 ms at N = 5.",
+              "H9: One part of it said that the arbiter, one thread that owns every fork, would survive nowhere on one hardware thread at N = 31, 199 and 200, and at N = 31 all five runs survived at 1,240 ms, the largest value in the grid, which is enough to refute it.",
+            ],
+          },
+          {
+            type: "p",
+            text: "Afterwards I looked in the traces for what lies behind H6, and this part is not pre-registered. At N = 4, 5 and 7 the last philosopher asks for its first fork at least 9 microseconds after the start, and by then somebody may already hold both forks, so I think the number of CPUs had more to do with it than the strategy, but no experiment here tests that.",
+          },
+        ],
+      },
+      {
+        id: "limits",
+        title: "Limits",
+        blocks: [
+          {
+            type: "list",
+            items: [
+              "One machine with five or ten runs per point, so a boundary only means that every run I made survived there.",
+              "A run is 20 meals long, so a rare delay that a longer run would meet is missed.",
+              "The true boundary lies somewhere between the value I give and the grid value below it.",
+              "The server was shared, and 3 of the 592 cells were still disturbed by other load after their one rerun.",
+              "The strategies that come from other fields are my own small versions, and I do not think they say much about how the real systems behave.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ];
