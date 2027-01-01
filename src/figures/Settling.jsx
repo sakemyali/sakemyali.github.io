@@ -8,14 +8,14 @@ import { meanAt, REFERENCE, SECONDS, SETUP_SECONDS } from './settling/means.js';
 const SLOWDOWN = 4;
 const MAX_FRAME_SECONDS = 0.1;
 const HEIGHT = 'clamp(216px, min(30vw, 80cqw), 296px)';
-const TERMS = { plain: 'Plain', classical: 'Classical', network: 'With network' };
+const TERMS = { plain: 'Plain', classical: 'Classical', network: 'Network added' };
 const VIEWS = [
-  { names: ['plain', 'classical'], reach: 0.004 },
-  { names: ['classical', 'network'], reach: 0.0004 },
+  { names: ['plain', 'classical'], reach: 0.004, shown: 'plain simulation and for classical controls' },
+  { names: ['classical', 'network'], reach: 0.0004, shown: 'classical controls with and without the network' },
 ];
 const PRESETS = [
   { label: 'Plain and classical', value: 0 },
-  { label: 'Classical and network', value: 1 },
+  { label: 'Adding the network', value: 1 },
 ];
 
 function estimate(mean) {
@@ -55,7 +55,7 @@ export default function Settling() {
   const [index, setIndex] = useState(0);
   const [clock, setClock] = useState(() => (reducedMotion() ? SECONDS : 0));
   const scene = useRef({ index: -1, clock: 0, time: 0 });
-  const { names, reach } = VIEWS[index];
+  const { names, reach, shown } = VIEWS[index];
 
   const draw = useCallback((context, frame) => {
     const now = reducedMotion() ? SECONDS : advance(scene.current, index, frame.time);
@@ -75,13 +75,13 @@ export default function Settling() {
       <canvas
         ref={ref}
         role="img"
-        aria-label={`The price estimate against GPU time for ${names.map((name) => TERMS[name].toLowerCase()).join(' and ')}, within ${reach} of the reference price.`}
+        aria-label={`The price estimate against GPU time for ${shown}, on an axis of ±${reach} around the reference price.`}
         className="mt-4 block w-full"
         style={{ height: HEIGHT }}
       />
       <Readout names={names} clock={clock} />
       <figcaption className="mt-4 border-t border-line pt-3 font-mono text-xs leading-relaxed text-ink-soft">
-        Fig. 01. Recorded pricings of case B, averaged in the order they ran, four times slower. Grey line: the reference price, {REFERENCE.toFixed(5)}. The second view is ten times closer, and there the two end nearer to each other than their standard errors (±) can tell apart. The time leaves out the network&apos;s setup, {SETUP_SECONDS.toFixed(1)} s to train it and compute its mean.
+        Fig. 01. One option (case B in the post) priced by simulation: the average of the recorded runs so far, against GPU time, four times slower. Grey line: the price from a much longer run, {REFERENCE.toFixed(5)}. The second view is ten times closer. What counts is the standard error (±): in these runs it ends about the same with and without the network, and that the network ends on the line is chance. Its setup, {SETUP_SECONDS.toFixed(1)} s to train it and compute its mean, is not in the time.
       </figcaption>
     </figure>
   );

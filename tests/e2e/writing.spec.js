@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { paper, posts } from '../../src/data/index.js'
+import { litIn, mostLitOverFrames } from './grid.js'
 import { navLink, open } from './site.js'
 
 test.describe('writing', () => {
@@ -29,8 +30,8 @@ test.describe('writing', () => {
     await page.getByRole('button', { name: 'Run: Schedule, 500 ms' }).click()
     await expect(table).toHaveAccessibleName(/philosopher 5 died at 800 ms/)
     await expect(page.getByText('0 of 10', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Compare: Classical and network' }).click()
-    await expect(settling).toHaveAccessibleName(/classical and with network/)
+    await page.getByRole('button', { name: 'Compare: Adding the network' }).click()
+    await expect(settling).toHaveAccessibleName(/with and without the network/)
     await expect(page).toHaveURL(/\/writing$/)
   })
 
@@ -52,11 +53,23 @@ test.describe('writing', () => {
     const readout = page.locator('article figure dl')
     await expect(readout).toContainText('1.45 s', { timeout: 15_000 })
     await expect(readout).toContainText('5.48182 ± 0.000824')
-    await page.getByRole('button', { name: 'Compare: Classical and network' }).click()
+    await page.getByRole('button', { name: 'Compare: Adding the network' }).click()
     await expect(readout).not.toContainText('1.45 s')
     await expect(readout).toContainText('1.45 s', { timeout: 15_000 })
     await expect(readout).toContainText('5.48147 ± 0.000058')
     await expect(readout).toContainText('5.48143 ± 0.000056')
+  })
+
+  test('the page grid stays dark under a figure while the pointer crosses it', async ({ page }) => {
+    for (const path of ['/writing', `/writing/${posts[0].slug}`]) {
+      await open(page, path)
+      const figure = page.getByRole('img', { name: /price estimate/ })
+      await figure.evaluate((canvas) => canvas.scrollIntoView({ block: 'center' }))
+      const { x, y, width, height } = await figure.boundingBox()
+      await page.mouse.move(x + 20, y + height / 2)
+      await page.mouse.move(x + width - 20, y + height / 2, { steps: 20 })
+      expect(await mostLitOverFrames(page, litIn(page, [x, y, width, height]), 10)).toBe(0)
+    }
   })
 
   test('the top bar counts the posts', async ({ page }) => {

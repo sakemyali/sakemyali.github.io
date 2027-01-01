@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
+import { drawSettling, METHOD_COLOURS } from '../../src/figures/settling/drawSettling.js'
 import { MEANS, meanAt, REFERENCE, SECONDS, SETUP_SECONDS } from '../../src/figures/settling/means.js'
+import { colours } from '../../src/lib/pixel.js'
 
 test('the running mean is the mean of the pricings done by then, and the end shows every pricing', () => {
   for (const [name, means] of Object.entries(MEANS)) expect(meanAt(name, SECONDS)).toBe(means.at(-1))
@@ -8,9 +10,25 @@ test('the running mean is the mean of the pricings done by then, and the end sho
   expect(MEANS.plain.at(-1).error).toBeCloseTo(0.0116487 / Math.sqrt(200), 6)
 })
 
-test('the caption holds: at the end the classical and network means are within their errors', () => {
+test('between two pricings the mean is the one of the last finished pricing', () => {
+  const [, second, third] = MEANS.network
+  expect(meanAt('network', (second.time + third.time) / 2)).toBe(second)
+})
+
+test('the caption holds: the standard errors end about equal, the reference is the one named', () => {
   const [classical, network] = ['classical', 'network'].map((name) => MEANS[name].at(-1))
-  expect(Math.abs(classical.offset - network.offset)).toBeLessThan(Math.hypot(classical.error, network.error))
+  expect(network.error / classical.error).toBeCloseTo(1, 1)
+  expect(Math.abs(network.offset)).toBeLessThan(network.error)
   expect(REFERENCE).toBeCloseTo(5.48143, 5)
-  expect(SETUP_SECONDS).toBeGreaterThan(SECONDS)
+  expect(SETUP_SECONDS).toBeCloseTo(18.1, 1)
+})
+
+test('a mean above the reference is drawn above the line, in its own colour', () => {
+  const cells = []
+  const context = { clearRect() {}, fillText() {}, fillRect(x, y) { cells.push({ x, y, colour: this.fillStyle }) } }
+  drawSettling(context, { width: 560, height: 296 }, { names: ['classical', 'network'], reach: 0.0004, clock: SECONDS, cell: 8 })
+  const last = Math.max(...cells.map((one) => one.x))
+  const rowOf = (colour) => cells.find((one) => one.x === last && one.colour === colour).y
+  expect(rowOf(METHOD_COLOURS.classical)).toBeLessThan(rowOf(colours.pale))
+  expect(rowOf(METHOD_COLOURS.network)).toBe(rowOf(colours.pale))
 })
