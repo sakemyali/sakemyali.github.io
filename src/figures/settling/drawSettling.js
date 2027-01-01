@@ -2,6 +2,7 @@ import { colours, fillCell } from '../../lib/pixel.js';
 import { meanAt, SECONDS } from './means.js';
 
 export const METHOD_COLOURS = { plain: colours.mid, classical: colours.ink, network: colours.accent };
+export const REFERENCE_COLOUR = colours.pale;
 
 const FONT = '12px "Geist Mono", ui-monospace, monospace';
 
@@ -30,11 +31,11 @@ export function drawSettling(context, frame, { names, reach, clock, cell }) {
   const rows = Math.floor((frame.height / cell - 1) / 2) * 2 + 1;
   const grid = { cell, rows, cols: Math.floor(frame.width / cell), middle: (rows - 1) / 2 };
   context.clearRect(0, 0, frame.width, frame.height);
-  for (let col = 0; col < grid.cols; col += 1) fillCell(context, col, grid.middle, cell, colours.pale);
+  for (let col = 0; col < grid.cols; col += 1) fillCell(context, col, grid.middle, cell, REFERENCE_COLOUR);
   for (const name of names) paintTrace(context, grid, name, reach, clock);
   context.font = FONT;
   context.fillStyle = colours.dark;
   context.textAlign = 'right';
-  write(context, `+${reach}`, frame.width, 2, 'top');
-  write(context, `−${reach}`, frame.width, rows * cell - 2, 'bottom');
+  write(context, `+${reach} from reference`, frame.width, 2, 'top');
+  write(context, `−${reach} from reference`, frame.width, rows * cell - 2, 'bottom');
 }

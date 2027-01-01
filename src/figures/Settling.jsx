@@ -2,8 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { reducedMotion, usePixelCanvas } from '../lib/pixel.js';
 import { useStillRepaint } from './useStillRepaint.js';
 import { PresetChoice } from './PresetChoice.jsx';
-import { drawSettling, METHOD_COLOURS } from './settling/drawSettling.js';
-import { meanAt, REFERENCE, SECONDS, SETUP_SECONDS } from './settling/means.js';
+import { drawSettling, METHOD_COLOURS, REFERENCE_COLOUR } from './settling/drawSettling.js';
+import { meanAt, REFERENCE, REFERENCE_ERROR, SECONDS, SETUP_SECONDS } from './settling/means.js';
 
 const SLOWDOWN = 4;
 const MAX_FRAME_SECONDS = 0.1;
@@ -32,15 +32,19 @@ function advance(scene, index, time) {
 }
 
 function Readout({ names, clock }) {
+  const rows = [
+    ...names.map((name) => ({ term: TERMS[name], colour: METHOD_COLOURS[name], value: estimate(meanAt(name, clock)) })),
+    { term: 'Reference', colour: REFERENCE_COLOUR, value: estimate({ offset: 0, error: REFERENCE_ERROR }) },
+  ];
   return (
     <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-1 font-mono text-xs leading-relaxed">
-      {names.map((name) => (
-        <div key={name} className="flex gap-2">
+      {rows.map(({ term, colour, value }) => (
+        <div key={term} className="flex gap-2">
           <dt className="flex shrink-0 items-baseline gap-2 text-ink-soft">
-            <span className="inline-block h-[8px] w-[8px]" style={{ background: METHOD_COLOURS[name] }} aria-hidden="true" />
-            {TERMS[name]}
+            <span className="inline-block h-[8px] w-[8px]" style={{ background: colour }} aria-hidden="true" />
+            {term}
           </dt>
-          <dd className="min-w-[18ch] text-ink">{estimate(meanAt(name, clock))}</dd>
+          <dd className="min-w-[18ch] text-ink">{value}</dd>
         </div>
       ))}
       <div className="flex gap-2">
@@ -81,7 +85,7 @@ export default function Settling() {
       />
       <Readout names={names} clock={clock} />
       <figcaption className="mt-4 border-t border-line pt-3 font-mono text-xs leading-relaxed text-ink-soft">
-        Fig. 01. One option (case B in the post) priced by simulation: the average of the recorded runs so far, against GPU time, four times slower. Grey line: the price from a much longer run, {REFERENCE.toFixed(5)}. The second view is ten times closer. What counts is the standard error (±): in these runs it ends about the same with and without the network, and that the network ends on the line is chance. Its setup, {SETUP_SECONDS.toFixed(1)} s to train it and compute its mean, is not in the time.
+        Fig. 01. One option (case B in the post) priced by simulation: the average of the recorded runs so far, against GPU time, four times slower. Reference: a much longer run, the pale line under the others. The second view is ten times closer. What counts is the standard error (±), which here ends about the same with and without the network. That the network ends on the line is chance, and the reference&apos;s own ± is too large to measure it. The network&apos;s setup, {SETUP_SECONDS.toFixed(1)} s to train it and compute its mean, is not in the time.
       </figcaption>
     </figure>
   );

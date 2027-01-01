@@ -1,6 +1,7 @@
 import DATA from './pricings.json';
 
 export const REFERENCE = DATA.reference;
+export const REFERENCE_ERROR = DATA.referenceError;
 export const SETUP_SECONDS = DATA.runs.network.setup;
 
 function running({ prices, micros }) {

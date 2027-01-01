@@ -53,6 +53,7 @@ test.describe('writing', () => {
     const readout = page.locator('article figure dl')
     await expect(readout).toContainText('1.45 s', { timeout: 15_000 })
     await expect(readout).toContainText('5.48182 ± 0.000824')
+    await expect(readout).toContainText('5.48143 ± 0.000027')
     await page.getByRole('button', { name: 'Compare: Adding the network' }).click()
     await expect(readout).not.toContainText('1.45 s')
     await expect(readout).toContainText('1.45 s', { timeout: 15_000 })
