@@ -6,6 +6,12 @@ export const education = [
     desc: null,
   },
   {
+    period: "Oct 2026 – Jun 2029",
+    school: "The Open University",
+    degree: "BSc (Hons) Mathematics",
+    desc: null,
+  },
+  {
     period: "Sep 2025 – Present",
     school: "42 Tokyo",
     degree: "Software Engineering Program",

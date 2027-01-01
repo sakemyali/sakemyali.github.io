@@ -4,7 +4,7 @@ export const experience = [
     title: "AI/ML Engineer Intern",
     company: "Dassault Systèmes",
     lines: [
-      "Serving open-weight LLMs on in-house hardware, alongside 3D physics simulation models",
+      "Serving open-weight LLMs on in-house hardware, alongside 3D physics simulation and physical AI models",
       "Turning requests written in plain language into inputs those models can run",
       "Building MCP servers that connect LLM agents to internal tools and data",
       "Working on internal AI tooling, including knowledge search across the company's data sources",
