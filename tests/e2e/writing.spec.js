@@ -57,6 +57,22 @@ test.describe('writing', () => {
     await expect(page.locator('article table')).toHaveCount(1)
     await expect(page.locator('article li').filter({ hasText: /^\[\d\]/ })).toHaveCount(5)
   })
+
+  for (const width of [390, 800, 1024, 1280]) {
+    test(`the writing pages fit a ${width} px screen, figures included`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      for (const path of ['/writing', ...posts.map((post) => `/writing/${post.slug}`)]) {
+        await open(page, path)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+        for (const figure of await page.locator('figure').all()) {
+          const box = await figure.boundingBox()
+          expect(box.x).toBeGreaterThanOrEqual(0)
+          expect(box.x + box.width).toBeLessThanOrEqual(width)
+        }
+      }
+    })
+  }
+
   test('a post links to the next one, and only the last post offers an email', async ({ page }) => {
     const offer = page.getByText(/^To hear when it is out/)
     await open(page, `/writing/${posts.at(-1).slug}`)

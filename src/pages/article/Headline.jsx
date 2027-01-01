@@ -10,7 +10,7 @@ export default function Headline({ post, morph }) {
           <span className="inline-block size-[6px] shrink-0 bg-accent" aria-hidden="true" />
           Notes · {post.tag.toLowerCase()} · {sentenceCase(post.state)}
         </div>
-        <h1 style={morph.title} className="mt-4 break-words text-[40px] leading-[1.05] tracking-[-0.02em] text-ink md:text-[64px]">
+        <h1 style={morph.title} className="mt-4 break-words text-[40px] leading-[1.05] tracking-[-0.02em] text-ink md:text-[64px] lg:text-[48px] xl:text-[64px]">
           <Glitch>{post.title}</Glitch>
         </h1>
         <p className="mt-6 text-[18px] leading-snug text-ink-soft">{post.dek}</p>
