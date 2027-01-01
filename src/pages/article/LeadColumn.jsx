@@ -2,8 +2,8 @@ import { Plan } from "../../ui";
 import MirroredPairs from "../writing/MirroredPairs";
 import { FIGURES } from "../writing/figures.js";
 
-export default function LeadColumn({ first, figure }) {
-  if (!first) return <div className="hidden lg:block" />;
+export default function LeadColumn({ shown, figure }) {
+  if (!shown) return <div className="hidden lg:block" />;
   const Figure = FIGURES[figure];
   return (
     <div className="mb-8 max-w-[280px] lg:mb-0">

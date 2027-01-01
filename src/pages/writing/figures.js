@@ -1,7 +1,9 @@
 import LearnedDirection from "./LearnedDirection";
-import PhilosophersReplay from "./PhilosophersReplay";
+import Philosophers from "../../figures/Philosophers.jsx";
 
 export const FIGURES = {
   directions: LearnedDirection,
-  philosophers: PhilosophersReplay,
+  philosophers: Philosophers,
 };
+
+export const IN_TEXT_COLUMN = new Set(["philosophers"]);

@@ -30,7 +30,12 @@ test.describe('writing', () => {
   test('the philosophers post opens with its replay, formula, table and references', async ({ page }) => {
     const post = posts.find((p) => p.slug === 'dining-philosophers')
     await open(page, `/writing/${post.slug}`)
-    await expect(page.getByRole('img', { name: /Five philosophers/ })).toBeVisible()
+    const table = page.getByRole('img', { name: /Five philosophers/ })
+    await expect(table).toHaveCount(1)
+    expect((await table.boundingBox()).width).toBeGreaterThan(500)
+    await expect(page.getByRole('group', { name: 'Run' }).getByRole('button')).toHaveCount(4)
+    await page.getByRole('button', { name: 'Run: Ordered forks, 600 ms' }).click()
+    await expect(table).toHaveAccessibleName(/philosopher 5 died at 600 ms/)
     await expect(page.locator('figure').getByText('ring: time since the last meal, full at time_to_die')).toBeVisible()
     await expect(page.getByText(post.blocks.find((b) => b.type === 'formula').text, { exact: true })).toBeVisible()
     await expect(page.locator('article table')).toHaveCount(1)
