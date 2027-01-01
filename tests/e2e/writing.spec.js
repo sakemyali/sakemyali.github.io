@@ -7,6 +7,7 @@ test.describe('writing', () => {
     await open(page, '/writing')
     await expect(page.getByRole('link', { name: posts[0].title }).first()).toBeVisible()
     await expect(page.getByRole('heading', { name: paper.title })).toBeVisible()
+    await expect(page.getByRole('link', { name: /IGI Global/ })).toHaveAttribute('href', paper.url)
   })
 
   test('the top bar counts the posts', async ({ page }) => {
