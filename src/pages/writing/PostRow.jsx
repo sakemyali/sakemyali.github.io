@@ -25,7 +25,7 @@ export default function PostRow({ post }) {
         <span className="label text-[12px] text-ink-faint md:text-right">{post.state}</span>
       </MorphLink>
       {Figure && (
-        <div className="max-w-[280px] pb-8 md:ml-14">
+        <div className="@container max-w-[280px] pb-8 md:ml-14">
           <Figure />
         </div>
       )}

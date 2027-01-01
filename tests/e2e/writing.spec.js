@@ -21,14 +21,42 @@ test.describe('writing', () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b))
   })
 
-  test('/writing shows the philosophers figure large and working, and the arrow figure at its article size', async ({ page }) => {
+  test('/writing shows every post in the same form, with its figure at the same size and working', async ({ page }) => {
     await open(page, '/writing')
     const table = page.getByRole('img', { name: /Five philosophers/ })
-    expect((await table.boundingBox()).width).toBeGreaterThan(450)
-    expect((await page.getByRole('img', { name: /arrow/i }).boundingBox()).width).toBeLessThanOrEqual(280)
+    const settling = page.getByRole('img', { name: /price estimate/ })
+    for (const figure of [table, settling]) expect((await figure.boundingBox()).width).toBe(280)
     await page.getByRole('button', { name: 'Run: Schedule, 500 ms' }).click()
     await expect(table).toHaveAccessibleName(/philosopher 5 died at 800 ms/)
     await expect(page.getByText('0 of 10', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Compare: Classical and network' }).click()
+    await expect(settling).toHaveAccessibleName(/classical and with network/)
+    await expect(page).toHaveURL(/\/writing$/)
+  })
+
+  test('both articles show their figure at the same place and width', async ({ page }) => {
+    const boxes = []
+    for (const post of posts) {
+      await open(page, `/writing/${post.slug}`)
+      const figure = await page.locator('article figure').boundingBox()
+      const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+      expect(figure.y).toBeGreaterThan(title.y + title.height)
+      boxes.push({ x: figure.x, width: figure.width })
+    }
+    expect(boxes[0].width).toBeGreaterThan(500)
+    expect(boxes[1]).toEqual(boxes[0])
+  })
+
+  test('the settling figure plays its recorded pricings to the end, and again for each view', async ({ page }) => {
+    await open(page, `/writing/${posts[0].slug}`)
+    const readout = page.locator('article figure dl')
+    await expect(readout).toContainText('1.45 s', { timeout: 15_000 })
+    await expect(readout).toContainText('5.48182 ± 0.000824')
+    await page.getByRole('button', { name: 'Compare: Classical and network' }).click()
+    await expect(readout).not.toContainText('1.45 s')
+    await expect(readout).toContainText('1.45 s', { timeout: 15_000 })
+    await expect(readout).toContainText('5.48147 ± 0.000058')
+    await expect(readout).toContainText('5.48143 ± 0.000056')
   })
 
   test('the top bar counts the posts', async ({ page }) => {
@@ -39,7 +67,7 @@ test.describe('writing', () => {
   test('the post opens with its figure, headings and tables', async ({ page }) => {
     await open(page, `/writing/${posts[0].slug}`)
     await expect(page.getByRole('heading', { level: 1, name: posts[0].title })).toBeVisible()
-    await expect(page.getByRole('img', { name: /arrow/i })).toBeVisible()
+    await expect(page.getByRole('img', { name: /price estimate/ })).toBeVisible()
     await expect(page.locator('article table')).toHaveCount(posts[0].blocks.filter((b) => b.type === 'table').length)
   })
 

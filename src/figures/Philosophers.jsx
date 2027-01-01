@@ -6,7 +6,7 @@ import { drawTable, STATE_COLOURS } from './philosophers/drawTable.js';
 import { clockAt, deathOf, RUNS } from './philosophers/replay.js';
 
 const SMALL = { row: { cell: 5, height: 126 }, card: { cell: 6, height: 200 } };
-const HERO_HEIGHT = 'clamp(252px, 34vw, 336px)';
+const HERO_HEIGHT = 'clamp(252px, min(34vw, 90cqw), 336px)';
 const CELLS = { across: 44, down: 42 };
 const BOUND_MS = 500;
 const FIRST_SHOWN = 1;

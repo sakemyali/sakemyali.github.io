@@ -5,5 +5,3 @@ export const FIGURES = {
   settling: Settling,
   philosophers: Philosophers,
 };
-
-export const IN_TEXT_COLUMN = new Set(["philosophers"]);
