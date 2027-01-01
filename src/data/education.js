@@ -1,6 +1,6 @@
 export const education = [
   {
-    period: "Oct 2026 – Jun 2028",
+    period: "Oct 2026 – Dec 2028",
     school: "Georgia Institute of Technology",
     degree: "M.S. Computer Science, Computing Systems",
     desc: null,
