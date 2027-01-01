@@ -1,8 +1,8 @@
 import { Notch } from "../../ui";
 
-function MetaCell({ label, value }) {
+export function MetaCell({ label, value, className = "" }) {
   return (
-    <div className="min-w-0">
+    <div className={`min-w-0 ${className}`}>
       <dt className="label text-[12px] text-ink-faint">{label}</dt>
       <dd className="mt-2 break-words text-[14px] text-ink">{value}</dd>
     </div>

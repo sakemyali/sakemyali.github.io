@@ -1,5 +1,4 @@
 import { Plan } from "../../ui";
-import Featured from "./Featured.jsx";
 import PostList from "./PostList.jsx";
 
 export default function Posts({ posts }) {
@@ -10,17 +9,9 @@ export default function Posts({ posts }) {
       </Plan>
     );
   }
-  const [featured, ...rest] = posts;
   return (
-    <>
-      <Plan name="featured" className="mt-10 border-t-2 border-ink pt-8">
-        <Featured post={featured} />
-      </Plan>
-      {rest.length > 0 && (
-        <Plan name="posts" className="mt-20">
-          <PostList posts={rest} />
-        </Plan>
-      )}
-    </>
+    <Plan name="posts" className="mt-10">
+      <PostList posts={[...posts].reverse()} />
+    </Plan>
   );
 }

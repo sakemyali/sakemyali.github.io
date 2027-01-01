@@ -1,7 +1,7 @@
-import LearnedDirection from "./LearnedDirection";
-import PhilosophersReplay from "./PhilosophersReplay";
+import Philosophers from "../../figures/Philosophers.jsx";
+import Settling from "../../figures/Settling.jsx";
 
 export const FIGURES = {
-  directions: LearnedDirection,
-  philosophers: PhilosophersReplay,
+  settling: Settling,
+  philosophers: Philosophers,
 };

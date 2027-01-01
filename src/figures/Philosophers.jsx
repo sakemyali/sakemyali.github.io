@@ -7,7 +7,6 @@ import { clockAt, deathOf, RUNS } from './philosophers/replay.js';
 
 const SMALL = { row: { cell: 5, height: 126 }, card: { cell: 6, height: 200 } };
 const HERO_HEIGHT = 'clamp(252px, 34vw, 336px)';
-const POST_HEIGHT = 168;
 const CELLS = { across: 44, down: 42 };
 const BOUND_MS = 500;
 const FIRST_SHOWN = 1;
@@ -24,7 +23,7 @@ function margin(run) {
   return percent ? `${percent} % above D*` : 'at D*';
 }
 
-function Table({ run, startedAt, small, height }) {
+function Table({ run, startedAt, small }) {
   const [mountedAt] = useState(() => performance.now());
   const start = startedAt ?? mountedAt;
   const draw = useCallback((context, frame) => {
@@ -40,7 +39,7 @@ function Table({ run, startedAt, small, height }) {
       role="img"
       aria-label={`Five philosophers around a table, replayed from a logged run. ${NAMES[run.strategy]}, time_to_die ${run.timeToDie} ms: ${outcome(run)}.`}
       className="block w-full"
-      style={{ height: small ? small.height : height }}
+      style={{ height: small ? small.height : HERO_HEIGHT }}
     />
   );
 }
@@ -85,7 +84,7 @@ function Replay() {
     <figure className="m-0 w-full text-ink">
       <PresetChoice name="Run" presets={PRESETS} value={index} onChoose={(next) => setShown({ index: next, startedAt: performance.now() })} />
       <div className="mt-4">
-        <Table run={run} startedAt={startedAt} height={HERO_HEIGHT} />
+        <Table run={run} startedAt={startedAt} />
       </div>
       <Readout run={run} />
       <Legend />
@@ -96,20 +95,7 @@ function Replay() {
   );
 }
 
-function PostFigure() {
-  const run = RUNS[FIRST_SHOWN];
-  return (
-    <figure className="m-0 w-full">
-      <Table run={run} height={POST_HEIGHT} />
-      <Legend />
-      <figcaption className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">
-        Fig. 01 · A logged run of the time-triggered schedule at {run.timeToDie} ms, four times slower.
-      </figcaption>
-    </figure>
-  );
-}
-
 export default function Philosophers({ size = 'hero' }) {
   if (SMALL[size]) return <Table run={RUNS[FIRST_SHOWN]} small={SMALL[size]} />;
-  return size === 'post' ? <PostFigure /> : <Replay />;
+  return <Replay />;
 }

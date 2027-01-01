@@ -1,4 +1,5 @@
 import { matchPath } from 'react-router-dom'
+import { paper } from '../data/index.js'
 import { preloadFigure } from '../figures/index.jsx'
 import { ownKey } from './morph.js'
 
@@ -8,6 +9,7 @@ export const PAGES = [
   { path: '/', load: () => import('../pages/Home.jsx') },
   { path: '/project/:slug', load: () => import('../pages/Project.jsx') },
   { path: '/writing', load: () => import('../pages/Writing.jsx') },
+  { path: `/writing/${paper.slug}`, load: () => import('../pages/Chapter.jsx') },
   { path: '/writing/:slug', load: () => import('../pages/Article.jsx') },
   { path: '*', load: () => import('../pages/NotFound.jsx') },
 ]

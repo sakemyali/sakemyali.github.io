@@ -7,9 +7,11 @@ export default function BackBar({ to, morph, label, number, total }) {
       <MorphLink to={to} morph={morph} state={{ returning: true }} className="hover:text-ink">
         {`← ${label}`}
       </MorphLink>
-      <span className="text-ink-faint">
-        {number} / {twoDigits(total)}
-      </span>
+      {number && (
+        <span className="text-ink-faint">
+          {number} / {twoDigits(total)}
+        </span>
+      )}
     </div>
   );
 }
