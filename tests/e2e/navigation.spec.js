@@ -14,6 +14,8 @@ const LAST_ROW = projectBySlug('philosophers')
 const ROW_TOP = 150
 const SECTION_OFFSET = 96
 const MAX_TABS = 80
+const SCROLL_REST_MS = 300
+const REVEAL_SCROLL = 120
 
 const TARGETS = [
   { name: 'Work', url: '/#work', section: '#work' },
@@ -31,6 +33,29 @@ function rowLink(page, project) {
 
 function scrollY(page) {
   return page.evaluate(() => Math.round(window.scrollY))
+}
+
+function restingScrollY(page) {
+  return page.evaluate((quiet) => new Promise((resolve) => {
+    let timer = 0
+    const rest = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        window.removeEventListener('scroll', rest)
+        resolve(Math.round(window.scrollY))
+      }, quiet)
+    }
+    window.addEventListener('scroll', rest, { passive: true })
+    rest()
+  }), SCROLL_REST_MS)
+}
+
+async function revealTopBar(page) {
+  await restingScrollY(page)
+  await page.mouse.wheel(0, -REVEAL_SCROLL)
+  await expect(page.locator('[data-topbar]')).toHaveAttribute('data-reveal', 'shown')
+  await expect(navLink(page, 'Home')).toBeInViewport({ ratio: 1 })
+  return restingScrollY(page)
 }
 
 function workTop(page) {
@@ -155,6 +180,7 @@ test.describe('project rows', () => {
     await navLink(page, 'Experience').click()
     await expect(page).toHaveURL('/#experience')
     await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBeGreaterThan(200)
+    expect(await revealTopBar(page)).toBeGreaterThan(200)
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
     await navLink(page, 'Home').click({ modifiers: [modifier] })
     await expect(page).toHaveURL('/#experience')
