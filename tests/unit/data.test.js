@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest'
 import * as data from '../../src/data/index.js'
 import { Figure, preloadFigure } from '../../src/figures/index.jsx'
 
-const { experience, person, posts, projects } = data
+const { experience, paper, person, posts, projects } = data
 
 const ORDER = [
   'options-pricing',
@@ -82,7 +82,7 @@ describe('projects', () => {
 
 describe('posts and experience', () => {
   test('post slugs are unique and numbered in turn', () => {
-    expect(unique(posts.map((p) => p.slug))).toBe(true)
+    expect(unique([...posts, paper].map((p) => p.slug))).toBe(true)
     expect(posts.map((p) => p.no)).toEqual(posts.map((_, k) => numbered(k)))
   })
 

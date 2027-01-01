@@ -43,6 +43,20 @@ test.describe('writing', () => {
     })
   }
 
+  test('the chapter has a page, reached from its entry, and Back returns to the entry', async ({ page }) => {
+    await open(page, '/writing')
+    const entry = page.getByRole('link', { name: paper.title })
+    await entry.click()
+    await expect(page).toHaveURL(`/writing/${paper.slug}`)
+    await expect(page.getByRole('heading', { level: 1, name: paper.title })).toBeVisible()
+    for (const fact of [paper.authors, paper.book, paper.chapter, paper.pages, paper.publisher, paper.desc]) {
+      await expect(page.locator('article').getByText(fact, { exact: true })).toBeVisible()
+    }
+    await expect(page.getByRole('link', { name: /IGI Global/ })).toHaveAttribute('href', paper.url)
+    await page.goBack()
+    await expect(entry).toBeFocused()
+  })
+
   test('both articles show their figure at the same place and width', async ({ page }) => {
     const boxes = []
     for (const post of posts) {
@@ -111,7 +125,7 @@ test.describe('writing', () => {
   for (const width of [390, 800, 1024, 1280]) {
     test(`the writing pages fit a ${width} px screen, figures included`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
-      for (const path of ['/writing', ...posts.map((post) => `/writing/${post.slug}`)]) {
+      for (const path of ['/writing', ...[...posts, paper].map(({ slug }) => `/writing/${slug}`)]) {
         await open(page, path)
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
         for (const figure of await page.locator('figure, main canvas[role="img"]').all()) {
