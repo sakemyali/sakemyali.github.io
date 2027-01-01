@@ -4,7 +4,7 @@ export const posts = [{
   "title": "Neural control variates against classical ones, for Asian options",
   "dek": "Two experiments from my options pricing repository. This has not been peer reviewed.",
   "tag": "OPTIONS-PRICING",
-  "figure": "directions",
+  "figure": "settling",
   "state": "DRAFT",
   "blocks": [
     {

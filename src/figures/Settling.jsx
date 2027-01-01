@@ -1,0 +1,88 @@
+import { useCallback, useRef, useState } from 'react';
+import { reducedMotion, usePixelCanvas } from '../lib/pixel.js';
+import { useStillRepaint } from './useStillRepaint.js';
+import { PresetChoice } from './PresetChoice.jsx';
+import { drawSettling, METHOD_COLOURS } from './settling/drawSettling.js';
+import { meanAt, REFERENCE, SECONDS, SETUP_SECONDS } from './settling/means.js';
+
+const SLOWDOWN = 4;
+const MAX_FRAME_SECONDS = 0.1;
+const HEIGHT = 'clamp(216px, min(30vw, 80cqw), 296px)';
+const TERMS = { plain: 'Plain', classical: 'Classical', network: 'With network' };
+const VIEWS = [
+  { names: ['plain', 'classical'], reach: 0.004 },
+  { names: ['classical', 'network'], reach: 0.0004 },
+];
+const PRESETS = [
+  { label: 'Plain and classical', value: 0 },
+  { label: 'Classical and network', value: 1 },
+];
+
+function estimate(mean) {
+  if (!mean) return '…';
+  const price = (REFERENCE + mean.offset).toFixed(5);
+  return mean.error === null ? price : `${price} ± ${mean.error.toFixed(6)}`;
+}
+
+function advance(scene, index, time) {
+  if (scene.index !== index) Object.assign(scene, { index, clock: 0, time });
+  scene.clock = Math.min(SECONDS, scene.clock + Math.min(MAX_FRAME_SECONDS, time - scene.time) / SLOWDOWN);
+  scene.time = time;
+  return scene.clock;
+}
+
+function Readout({ names, clock }) {
+  return (
+    <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-1 font-mono text-xs leading-relaxed">
+      {names.map((name) => (
+        <div key={name} className="flex gap-2">
+          <dt className="flex shrink-0 items-baseline gap-2 text-ink-soft">
+            <span className="inline-block h-[8px] w-[8px]" style={{ background: METHOD_COLOURS[name] }} aria-hidden="true" />
+            {TERMS[name]}
+          </dt>
+          <dd className="min-w-[18ch] text-ink">{estimate(meanAt(name, clock))}</dd>
+        </div>
+      ))}
+      <div className="flex gap-2">
+        <dt className="shrink-0 text-ink-soft">GPU time</dt>
+        <dd className="text-ink">{clock.toFixed(2)} s</dd>
+      </div>
+    </dl>
+  );
+}
+
+export default function Settling() {
+  const [index, setIndex] = useState(0);
+  const [clock, setClock] = useState(() => (reducedMotion() ? SECONDS : 0));
+  const scene = useRef({ index: -1, clock: 0, time: 0 });
+  const { names, reach } = VIEWS[index];
+
+  const draw = useCallback((context, frame) => {
+    const now = reducedMotion() ? SECONDS : advance(scene.current, index, frame.time);
+    drawSettling(context, frame, { ...VIEWS[index], clock: now, cell: frame.width < 400 ? 6 : 8 });
+    setClock(now);
+  }, [index]);
+  const choose = (next) => {
+    scene.current.index = -1;
+    setIndex(next);
+  };
+  const { ref, pointer } = usePixelCanvas(draw);
+  useStillRepaint(ref, draw, pointer);
+
+  return (
+    <figure className="m-0 w-full text-ink">
+      <PresetChoice name="Compare" presets={PRESETS} value={index} onChoose={choose} />
+      <canvas
+        ref={ref}
+        role="img"
+        aria-label={`The price estimate against GPU time for ${names.map((name) => TERMS[name].toLowerCase()).join(' and ')}, within ${reach} of the reference price.`}
+        className="mt-4 block w-full"
+        style={{ height: HEIGHT }}
+      />
+      <Readout names={names} clock={clock} />
+      <figcaption className="mt-4 border-t border-line pt-3 font-mono text-xs leading-relaxed text-ink-soft">
+        Fig. 01. Recorded pricings of case B, averaged in the order they ran, four times slower. Grey line: the reference price, {REFERENCE.toFixed(5)}. The second view is ten times closer, and there the two end nearer to each other than their standard errors (±) can tell apart. The time leaves out the network&apos;s setup, {SETUP_SECONDS.toFixed(1)} s to train it and compute its mean.
+      </figcaption>
+    </figure>
+  );
+}

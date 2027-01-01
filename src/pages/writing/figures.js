@@ -1,8 +1,8 @@
-import LearnedDirection from "./LearnedDirection";
 import Philosophers from "../../figures/Philosophers.jsx";
+import Settling from "../../figures/Settling.jsx";
 
 export const FIGURES = {
-  directions: LearnedDirection,
+  settling: Settling,
   philosophers: Philosophers,
 };
 
