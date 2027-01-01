@@ -1,34 +1,42 @@
-import { Tag, MorphLink, useMorph } from "../../ui";
+import { GlitchBox, MorphLink, useMorph } from "../../ui";
+import { sentenceCase } from "../shared/format.js";
 import { FIGURES } from "./figures.js";
+import { POST_COLS } from "./layout.js";
+
+function PostFacts({ post }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-ink-soft">{post.dek}</p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <span className="notch notch-sm inline-flex h-6 items-center px-2 font-mono text-xs text-ink-soft">{post.tag.toLowerCase()}</span>
+        <span className="font-mono text-sm text-ink">{sentenceCase(post.state)}</span>
+        <span className="text-sm text-ink underline underline-offset-4 group-hover:decoration-accent group-hover:decoration-2">Read →</span>
+      </div>
+    </div>
+  );
+}
 
 export default function PostRow({ post }) {
   const morph = useMorph(`post-${post.slug}`);
   const Figure = FIGURES[post.figure];
   return (
     <li className="border-b border-line">
-      <MorphLink
-        to={`/writing/${post.slug}`}
-        morph={`post-${post.slug}`}
-        style={morph.box}
-        className="group grid grid-cols-1 gap-3 py-6 md:grid-cols-[40px_minmax(0,1fr)_auto_80px] md:gap-4"
-      >
-        <span className="label text-[12px] text-ink-faint">{post.no}</span>
-        <div>
-          <h2 style={morph.title} className="block text-[20px] text-ink underline-offset-4 group-hover:underline">
+      <MorphLink to={`/writing/${post.slug}`} morph={`post-${post.slug}`} style={morph.box} className={`group grid content-start gap-4 py-6 ${POST_COLS}`}>
+        <div className="flex items-baseline gap-4 lg:contents">
+          <span className="label text-ink-soft lg:col-start-2">{post.no}</span>
+          <h2 style={morph.title} className="text-lg text-ink underline-offset-4 group-hover:underline">
             {post.title}
           </h2>
-          <span className="mt-2 block text-[14px] text-ink-soft">{post.dek}</span>
         </div>
-        <span className="whitespace-nowrap">
-          <Tag>{post.tag}</Tag>
-        </span>
-        <span className="label text-[12px] text-ink-faint md:text-right">{post.state}</span>
+        <PostFacts post={post} />
+        {Figure && (
+          <div data-grid-skip="" className="w-full max-w-[240px] md:col-start-1 md:row-[1/span_2] md:max-w-none lg:row-[1]">
+            <GlitchBox className="w-full">
+              <Figure size="row" />
+            </GlitchBox>
+          </div>
+        )}
       </MorphLink>
-      {Figure && (
-        <div data-grid-skip="" className="@container max-w-[280px] pb-8 md:ml-14">
-          <Figure />
-        </div>
-      )}
     </li>
   );
 }

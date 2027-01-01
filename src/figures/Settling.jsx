@@ -7,12 +7,14 @@ import { meanAt, REFERENCE, REFERENCE_ERROR, SECONDS, SETUP_SECONDS } from './se
 
 const SLOWDOWN = 4;
 const MAX_FRAME_SECONDS = 0.1;
-const HEIGHT = 'clamp(216px, min(30vw, 80cqw), 296px)';
+const SMALL = { row: { cell: 5, height: 126 } };
+const HEIGHT = 'clamp(216px, 30vw, 296px)';
 const TERMS = { plain: 'Plain', classical: 'Classical', network: 'Network added' };
 const VIEWS = [
   { names: ['plain', 'classical'], reach: 0.004, shown: 'plain simulation and for classical controls' },
   { names: ['classical', 'network'], reach: 0.0004, shown: 'classical controls with and without the network' },
 ];
+const FIRST_SHOWN = { index: 0 };
 const PRESETS = [
   { label: 'Plain and classical', value: 0 },
   { label: 'Adding the network', value: 1 },
@@ -24,11 +26,32 @@ function estimate(mean) {
   return mean.error === null ? price : `${price} ± ${mean.error.toFixed(6)}`;
 }
 
-function advance(scene, index, time) {
-  if (scene.index !== index) Object.assign(scene, { index, clock: 0, time });
+function advance(scene, shown, time) {
+  if (scene.shown !== shown) Object.assign(scene, { shown, clock: 0, time });
   scene.clock = Math.min(SECONDS, scene.clock + Math.min(MAX_FRAME_SECONDS, time - scene.time) / SLOWDOWN);
   scene.time = time;
   return scene.clock;
+}
+
+function Plot({ shown, small, onClock }) {
+  const scene = useRef({});
+  const view = VIEWS[shown.index];
+  const draw = useCallback((context, frame) => {
+    const clock = reducedMotion() ? SECONDS : advance(scene.current, shown, frame.time);
+    drawSettling(context, frame, { ...view, clock, cell: small?.cell ?? (frame.width < 400 ? 6 : 8), small: Boolean(small) });
+    onClock?.(clock);
+  }, [shown, view, small, onClock]);
+  const { ref, pointer } = usePixelCanvas(draw);
+  useStillRepaint(ref, draw, pointer);
+  return (
+    <canvas
+      ref={ref}
+      role="img"
+      aria-label={`The price estimate against GPU time for ${view.shown}, on an axis of ±${view.reach} around the reference price.`}
+      className="block w-full"
+      style={{ height: small ? small.height : HEIGHT }}
+    />
+  );
 }
 
 function Readout({ names, clock }) {
@@ -55,38 +78,24 @@ function Readout({ names, clock }) {
   );
 }
 
-export default function Settling() {
-  const [index, setIndex] = useState(0);
+function Replay() {
+  const [shown, setShown] = useState(FIRST_SHOWN);
   const [clock, setClock] = useState(() => (reducedMotion() ? SECONDS : 0));
-  const scene = useRef({ index: -1, clock: 0, time: 0 });
-  const { names, reach, shown } = VIEWS[index];
-
-  const draw = useCallback((context, frame) => {
-    const now = reducedMotion() ? SECONDS : advance(scene.current, index, frame.time);
-    drawSettling(context, frame, { ...VIEWS[index], clock: now, cell: frame.width < 400 ? 6 : 8 });
-    setClock(now);
-  }, [index]);
-  const choose = (next) => {
-    scene.current.index = -1;
-    setIndex(next);
-  };
-  const { ref, pointer } = usePixelCanvas(draw);
-  useStillRepaint(ref, draw, pointer);
-
   return (
     <figure className="m-0 w-full text-ink">
-      <PresetChoice name="Compare" presets={PRESETS} value={index} onChoose={choose} />
-      <canvas
-        ref={ref}
-        role="img"
-        aria-label={`The price estimate against GPU time for ${shown}, on an axis of ±${reach} around the reference price.`}
-        className="mt-4 block w-full"
-        style={{ height: HEIGHT }}
-      />
-      <Readout names={names} clock={clock} />
+      <PresetChoice name="Compare" presets={PRESETS} value={shown.index} onChoose={(index) => setShown({ index })} />
+      <div className="mt-4">
+        <Plot shown={shown} onClock={setClock} />
+      </div>
+      <Readout names={VIEWS[shown.index].names} clock={clock} />
       <figcaption className="mt-4 border-t border-line pt-3 font-mono text-xs leading-relaxed text-ink-soft">
         Fig. 01. One option (case B in the post) priced by simulation: the average of the recorded runs so far, against GPU time, four times slower. Reference: a much longer run, the pale line under the others. The second view is ten times closer. What counts is the standard error (±), which here ends about the same with and without the network. That the network ends on the line is chance, and the reference&apos;s own ± is too large to measure it. The network&apos;s setup, {SETUP_SECONDS.toFixed(1)} s to train it and compute its mean, is not in the time.
       </figcaption>
     </figure>
   );
+}
+
+export default function Settling({ size = 'hero' }) {
+  if (SMALL[size]) return <Plot shown={FIRST_SHOWN} small={SMALL[size]} />;
+  return <Replay />;
 }

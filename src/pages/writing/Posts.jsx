@@ -10,7 +10,7 @@ export default function Posts({ posts }) {
     );
   }
   return (
-    <Plan name="posts" className="mt-10 border-t-2 border-ink pt-8">
+    <Plan name="posts" className="mt-10">
       <PostList posts={[...posts].reverse()} />
     </Plan>
   );

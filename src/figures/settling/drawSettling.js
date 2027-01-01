@@ -27,12 +27,13 @@ function write(context, text, x, y, baseline) {
   context.fillText(text, x, y);
 }
 
-export function drawSettling(context, frame, { names, reach, clock, cell }) {
+export function drawSettling(context, frame, { names, reach, clock, cell, small }) {
   const rows = Math.floor((frame.height / cell - 1) / 2) * 2 + 1;
   const grid = { cell, rows, cols: Math.floor(frame.width / cell), middle: (rows - 1) / 2 };
   context.clearRect(0, 0, frame.width, frame.height);
   for (let col = 0; col < grid.cols; col += 1) fillCell(context, col, grid.middle, cell, REFERENCE_COLOUR);
   for (const name of names) paintTrace(context, grid, name, reach, clock);
+  if (small) return;
   context.font = FONT;
   context.fillStyle = colours.dark;
   context.textAlign = 'right';

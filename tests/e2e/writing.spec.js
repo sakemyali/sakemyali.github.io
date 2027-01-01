@@ -22,18 +22,26 @@ test.describe('writing', () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b))
   })
 
-  test('/writing shows every post in the same form, with its figure at the same size and working', async ({ page }) => {
-    await open(page, '/writing')
-    const table = page.getByRole('img', { name: /Five philosophers/ })
-    const settling = page.getByRole('img', { name: /price estimate/ })
-    for (const figure of [table, settling]) expect((await figure.boundingBox()).width).toBe(280)
-    await page.getByRole('button', { name: 'Run: Schedule, 500 ms' }).click()
-    await expect(table).toHaveAccessibleName(/philosopher 5 died at 800 ms/)
-    await expect(page.getByText('0 of 10', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Compare: Adding the network' }).click()
-    await expect(settling).toHaveAccessibleName(/with and without the network/)
-    await expect(page).toHaveURL(/\/writing$/)
-  })
+  for (const width of [390, 800, 1024, 1280]) {
+    test(`at ${width} px every post is a row of one size with its figure on the left`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await open(page, '/writing')
+      const boxes = []
+      for (const post of posts) {
+        const row = page.locator('li').filter({ has: page.getByRole('heading', { name: post.title }) })
+        const box = await row.boundingBox()
+        const figure = await row.getByRole('img').boundingBox()
+        const title = await row.getByRole('heading').boundingBox()
+        expect(figure.x).toBe(box.x)
+        if (width >= 768) {
+          expect(figure.x + figure.width).toBeLessThan(title.x)
+          expect(Math.abs(figure.y - title.y)).toBeLessThan(10)
+        }
+        boxes.push({ width: box.width, height: box.height, figure: [figure.width, figure.height] })
+      }
+      expect(boxes[1]).toEqual(boxes[0])
+    })
+  }
 
   test('both articles show their figure at the same place and width', async ({ page }) => {
     const boxes = []
@@ -106,7 +114,7 @@ test.describe('writing', () => {
       for (const path of ['/writing', ...posts.map((post) => `/writing/${post.slug}`)]) {
         await open(page, path)
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-        for (const figure of await page.locator('figure').all()) {
+        for (const figure of await page.locator('figure, main canvas[role="img"]').all()) {
           const box = await figure.boundingBox()
           expect(box.x).toBeGreaterThanOrEqual(0)
           expect(box.x + box.width).toBeLessThanOrEqual(width)

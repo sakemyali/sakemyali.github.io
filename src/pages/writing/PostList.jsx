@@ -1,15 +1,16 @@
 import PostRow from "./PostRow.jsx";
+import { POST_COLS } from "./layout.js";
 
 export default function PostList({ posts }) {
   return (
     <>
-      <div className="label hidden grid-cols-[40px_minmax(0,1fr)_auto_80px] gap-4 border-b border-line pb-3 text-[12px] text-ink-faint md:grid">
+      <div className={`label hidden pb-3 text-ink-faint lg:grid ${POST_COLS}`}>
+        <span />
         <span>No.</span>
         <span>Post</span>
         <span>About</span>
-        <span className="text-right">State</span>
       </div>
-      <ul>
+      <ul className="grid auto-rows-fr border-t-2 border-ink">
         {posts.map((post) => (
           <PostRow key={post.slug} post={post} />
         ))}

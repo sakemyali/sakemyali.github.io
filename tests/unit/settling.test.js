@@ -35,3 +35,10 @@ test('a mean above the reference is drawn above the line, in its own colour', ()
   expect(rowOf(METHOD_COLOURS.classical)).toBeLessThan(rowOf(colours.pale))
   expect(rowOf(METHOD_COLOURS.network)).toBe(rowOf(colours.pale))
 })
+
+test('the small version leaves out the axis words, which do not fit', () => {
+  const words = []
+  const context = { clearRect() {}, fillRect() {}, fillText: (text) => words.push(text) }
+  drawSettling(context, { width: 168, height: 126 }, { names: ['plain', 'classical'], reach: 0.004, clock: SECONDS, cell: 5, small: true })
+  expect(words).toEqual([])
+})
